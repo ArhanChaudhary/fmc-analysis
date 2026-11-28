@@ -78,39 +78,53 @@ impl Lsida {
         Lsida { ce, ec, esub, csub }
     }
 
+    /// The heuristic: a lower bound on the leave-slice finish of (corner coordinate, edge coordinate).
     #[inline]
-    fn h(&self, c: usize, e: usize) -> u8 {
+    pub fn h(&self, c: usize, e: usize) -> u8 {
         self.ce[c * NSUB + self.esub[e] as usize].max(self.ec[e * NSUB + self.csub[c] as usize])
     }
 
     /// Move `m` may follow a move of face `prev` (6: none): not the same face, and of two faces that commute (U/D,
     /// R/L, F/B) only the lower one first.
     #[inline]
-    fn allowed(prev: usize, m: usize) -> bool {
+    pub fn allowed(prev: usize, m: usize) -> bool {
         let f = MOVE_FACE[m];
         prev == 6 || (f != prev && !(f ^ 1 == prev && f < prev))
     }
 
-    fn dfs(&self, core: &Core, c: usize, e: usize, g: u8, bound: u8, prev: usize) -> bool {
+    /// Depth-first within `bound`; on success `path` holds the moves.
+    fn dfs(&self, core: &Core, c: usize, e: usize, g: u8, bound: u8, prev: usize, path: &mut Vec<usize>) -> bool {
         if g + self.h(c, e) > bound {
             return false;
         }
         if c == 0 && e == 0 {
             return true;
         }
-        (0..NMOVES).any(|m| {
-            Self::allowed(prev, m)
-                && self.dfs(core, core.cmove[m][c] as usize, core.emove[m][e] as usize, g + 1, bound, MOVE_FACE[m])
-        })
+        for m in 0..NMOVES {
+            if Self::allowed(prev, m) {
+                path.push(m);
+                if self.dfs(core, core.cmove[m][c] as usize, core.emove[m][e] as usize, g + 1, bound, MOVE_FACE[m], path) {
+                    return true;
+                }
+                path.pop();
+            }
+        }
+        false
     }
 
     /// Optimal leave-slice DR finish of `s`.
     pub fn opt(&self, core: &Core, s: &St) -> u8 {
+        self.solution(core, s).len() as u8
+    }
+
+    /// An optimal leave-slice DR finish of `s`: DR moves that solve its corners and U/D edges.
+    pub fn solution(&self, core: &Core, s: &St) -> Vec<usize> {
         let (c, e) = (rank_perm(&s.c), rank_perm(&s.e));
         let mut bound = self.h(c, e);
-        while !self.dfs(core, c, e, 0, bound, 6) {
+        let mut path = Vec::new();
+        while !self.dfs(core, c, e, 0, bound, 6, &mut path) {
             bound += 1;
         }
-        bound
+        path
     }
 }
