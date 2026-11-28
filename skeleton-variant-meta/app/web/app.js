@@ -134,7 +134,13 @@ function show(m) {
 
 function solve() {
   const scramble = $('scramble').value.trim();
-  if (!scramble || busy || !defaults) return;
+  if (busy || !defaults) return;
+  if (!scramble) {
+    // the grey text in the box is only an example
+    setStatus('Paste a scramble into the box first.', true);
+    $('scramble').focus();
+    return;
+  }
   history.replaceState(null, '', permalink());
   setBusy(true);
   setStatus('Reading the scramble…');

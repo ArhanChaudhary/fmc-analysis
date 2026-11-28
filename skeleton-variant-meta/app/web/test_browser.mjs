@@ -4,7 +4,8 @@
 //   node web/test_browser.mjs BUILD_DIR [CHROME]     CHROME: the browser binary (default: Google Chrome on macOS)
 //   SHOT=FILE.png: also save a screenshot of the page after the first solve
 //
-// Checks: an example scramble is solved and the page shows annotate.py's last line for it (from MD_DIR, as in
+// Checks: Solve with the box empty asks for a scramble, and Solve with one typed in solves it; an example scramble
+// opened by permalink is solved and the page shows annotate.py's last line for it (from MD_DIR, as in
 // test_node.mjs); the same scramble as a DR on F/B is solved with the note about holding the cube turned; a scramble
 // that is no DR is refused on the status line.  A throwaway profile is used (a temporary directory).  Exits 1 on any
 // failure.
@@ -116,6 +117,21 @@ try {
   const p = await page();
   const x = JSON.parse((await readFile(new URL('../../examples/data/scrambles.jsonl', import.meta.url), 'utf8')).split('\n')[0]);
   const last = (await readFile(`${mdDir}/${x.id}.md`, 'utf8')).trim().split('\n').at(-1);
+
+  // the Solve button, as a visitor uses it
+  await p.open('about:blank');
+  await sleep(300);
+  await p.open(site);
+  const status = () => p.evaluate("document.getElementById('status').textContent");
+  for (let i = 0; i < 120 && (await status()) !== 'Ready.'; i++) await sleep(500);
+  await p.evaluate("document.getElementById('run').click()");
+  await sleep(300);
+  let s = await status();
+  check(s.startsWith('Paste a scramble'), `Solve with the box empty: "${s}"`);
+  await p.evaluate(`document.getElementById('scramble').value = ${JSON.stringify(x.scramble)}; document.getElementById('run').click()`);
+  for (let i = 0; i < 120 && !/^Done|^Can’t|wrong/.test((s = await status())); i++) await sleep(500);
+  const shown = (await p.evaluate("document.getElementById('output').innerText")) ?? '';
+  check(s.startsWith('Done') && shown.includes(last), `Solve with a scramble typed in: "${s}"`);
 
   let r = await solveAt(p, x.scramble);
   check(r.status.startsWith('Done') && r.output.includes(last), `${x.id}: "${r.status}" in ${r.seconds.toFixed(0)} s, shows "${last}"`);
