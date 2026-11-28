@@ -734,7 +734,12 @@ def render(x, rows, max_skeletons=SKELETONS, min_spare=SPARE, hard=HARD, log=sys
         parts_out = [(b, show, lines(b, show, note, num)) for b, show, note in parts_out]
         if later:
             # the other near misses, one per approach, nested under one line (collapsed in the web app)
-            body = [l for b in bs for l in lines(b, [v for bb, v in later if bb is b], {id(v): 'no good' for _, v in later}, num)]
+            # one entry per approach, in alphabetical order of the approach as written (parentheses aside; a
+            # skeleton of 2 quarter turns has no approach line, and its entries go by their setup line)
+            notes = {id(v): 'no good' for _, v in later}
+            entries = [lines(bb, [v], notes, num) for bb, v in later]
+            key = lambda e: (e[0].lstrip('- ').replace('*', '').replace('(', '').replace(')', ''), e[0])
+            body = [l for e in sorted(entries, key=key) for l in e]
             n = len(later)
             more = [f"- {NEAR_MISS.format(n=n, s='s' * (n != 1))}"] + ['    ' + l for l in body]
         else:
@@ -847,21 +852,21 @@ SAMPLE = """Skeleton #8 based on corner solution D B2 D L2 U R2 B2 U. L=7, 5 spa
     - After R2, 1qt edges will be RH (good) and FH (good): +0+0+3(+0)
         - **R2 U L2 B2 L2 B2 U L2 R2 // 12**
 - 5 more near-miss HTRs
-    - (U') U'
-        - After R2 B2 R2 U2 B2, 1qt edges will be RD (good) and FD (good): +0+4+0(+1)
-            - R2 B2 R2 U2 B2 U' B2 U' // no good
     - D B2 D
         - After L2, 1qt edges will be RH (good) and FH (good): +0+0+3(+0)
             - L2 U B2 L2 B2 L2 U' // no good
-    - D (D')
-        - After (B2 L2 B2 L2), 1qt edges will be FD (good) and RH (good): +0+3+2(+0)
-            - (B2 L2 B2 L2 U' F2 R2 L2 D) // no good
     - D (D)
         - After (F2 L2 B2 U2 L2), 1qt edges will be FD (good) and RD (good): +0+4+0(+1)
             - (F2 L2 B2 U2 L2 U' L2 U') // no good
+    - D (D')
+        - After (B2 L2 B2 L2), 1qt edges will be FD (good) and RH (good): +0+3+2(+0)
+            - (B2 L2 B2 L2 U' F2 R2 L2 D) // no good
     - (U' L2 U)
         - After (F2 R2 B2 R2), 1qt edges will be RH (good) and FH (good): +0+3+0(+0)
             - (F2 R2 B2 R2 U' B2 U) // no good
+    - (U') U'
+        - After R2 B2 R2 U2 B2, 1qt edges will be RD (good) and FD (good): +0+4+0(+1)
+            - R2 B2 R2 U2 B2 U' B2 U' // no good
 """
 
 INTRO = """# The skeleton/variant meta: example solves
