@@ -57,7 +57,11 @@ for (const id of ids) {
   for (const [axis, map] of Object.entries(ON)) {
     const pasted = rename(x.scramble, map);
     const s = await pipeline.solve(pasted, defaults);
-    const turned = r.text.replace(/(?<![\w=])([URFDLB])(2|')?(?![\w=/])/g, (_, f, suf) => map[f] + (suf ?? ''));
+    // moves renamed; the axis letter of case names too (the text's F and R axes are other axes on F/B or R/L)
+    const axisOf = { U: 'U', D: 'U', F: 'F', B: 'F', R: 'R', L: 'R' };
+    const turned = r.text
+      .replace(/(?<![\w=])([URFDLB])(2|')?(?![\w=/])/g, (_, f, suf) => map[f] + (suf ?? ''))
+      .replace(/(?<![\w=])([FR])([HVD])(?= corners| \((?:good|bad)\))/g, (_, a, t) => axisOf[map[a]] + t);
     check(s.prepared.axis === axis && s.text === turned && s.text.split('  // ')[0] === pasted.trim().split(/\s+/).join(' '),
       `${id} as a DR on ${axis}: read as ${s.prepared.axis}, the text with its moves turned onto ${axis}`);
   }
@@ -70,6 +74,9 @@ for (const bad of ["R U R' U'", 'R U F2 x']) {
     check(e.name === 'InputError', `"${bad}" refused as input: ${e.message}`);
   }
 }
+// the goal option reaches the solver: a 2qt DR (4b2) with goals 11/13/14 is solved with goal 11
+const g = await pipeline.solve(examples.get('4b2-01').scramble, { ...defaults, goal_2: 11 });
+check(/, goal 11$/m.test(g.text.split('\n')[0]), `goal option: "${g.text.split('\n')[0].split('  // ')[1]}"`);
 // options reach annotate.py: fewer skeletons gone through means fewer skeleton lines before "Hard to find"
 const few = await pipeline.solve(examples.get(ids[0]).scramble, { ...defaults, skeletons: 2 });
 const listed = (text) => (text.split('Hard to find')[0].match(/^Skeleton #/gm) ?? []).length;

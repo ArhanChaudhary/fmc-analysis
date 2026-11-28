@@ -31,7 +31,8 @@ _opts = {}
 
 
 def defaults():
-    return json.dumps(dict(skeletons=A.SKELETONS, spare=A.SPARE, hard=A.HARD, hh=A.HH, cap=A.CAP or 0,
+    return json.dumps(dict(goal_2=A.GOALS[0], goal_3=A.GOALS[1], goal_4=A.GOALS[2],
+                           skeletons=A.SKELETONS, spare=A.SPARE, hard=A.HARD, hh=A.HH, cap=A.CAP or 0,
                            hcap=A.HCAP, slack=A.SLACK, ext_order=A.EXT_ORDER, null_ext=A.NULL_EXT,
                            unsolved=A.UNSOLVED, keep_order=not A.REVERSE))
 
@@ -44,6 +45,7 @@ def configure(opts_json='{}'):
     A.HH, A.CAP, A.EXT_ORDER, A.NULL_EXT = a['hh'], a['cap'] or None, a['ext_order'], bool(a['null_ext'])
     A.UNSOLVED, A.REVERSE, A.SLACK = (None if a['unsolved'] is None or a['unsolved'] < 0 else a['unsolved']), not a['keep_order'], a['slack']
     A.HCAP = int(a['hcap'])          # a number on the command line, a checkbox in the app (on: 1)
+    A.GOALS = (int(a['goal_2']), int(a['goal_3']), int(a['goal_4']))
     _opts = a
     _done.clear()
 
@@ -58,7 +60,7 @@ def section_of(subset):
 def solver_args(x_json):
     """As `dump()`: [dr moves, m, pmax, cap, goal], '-' for no override."""
     x = json.loads(x_json)
-    m, g = A.SOLVE.get(x['section'], ('-', '-'))
+    m, g = A.solver_args(x)
     return json.dumps([x['dr_scramble'], m, A.PMAX, A.CAP or A.OPEN, g])
 
 
@@ -78,10 +80,17 @@ def render(x_json, rows_path):
 MOVE = re.compile(r"(?<![\w=])([URFDLB])(2|')?(?![\w=/])")
 
 
+# a corner or edge case name: F or R (the side axes), then the type: "FV corners", "RD (good)"
+CASE = re.compile(r"(?<![\w=])([FR])([HVD])(?= corners| \((?:good|bad)\))")
+AXIS_FACE = {'U': 'U', 'D': 'U', 'F': 'F', 'B': 'F', 'R': 'R', 'L': 'R'}
+
+
 def unrotate(text, rename):
-    """The text with each move's face renamed back (corner and edge case names, named after the DR axis, stay)."""
+    """The text with each move's face renamed back, and the axis letter of each corner and edge case name: the
+    text's F and R axes are other axes of the pasted scramble (on F/B, the text's F axis is U/D)."""
     back = {to: face for face, to in zip('URFDLB', rename)}
-    return MOVE.sub(lambda m: back[m.group(1)] + (m.group(2) or ''), text)
+    text = MOVE.sub(lambda m: back[m.group(1)] + (m.group(2) or ''), text)
+    return CASE.sub(lambda m: AXIS_FACE[back[m.group(1)]] + m.group(2), text)
 
 
 def document():

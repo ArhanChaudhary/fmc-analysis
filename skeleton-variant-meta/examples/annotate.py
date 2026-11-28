@@ -98,10 +98,12 @@ EASY_FIRST = True         # the examples of a corner case by the skeleton their 
 # a section of the scramble lists under the name it has in the document: the "4b3" scrambles of the Advanced DR
 # Bounding Examples doc are the subset generator's 4c3 (4a3 and 4b3 together)
 NAME = {'4b3': '4c3'}
-# a section whose DRs are not solved by their own quarter turns and the goal that goes with them (10 + quarter
-# turns): (quarter turns, goal) as the solver takes them, `-` for its own.  A 0c0 DR is gone through as a 2qt one,
-# goal 12; a 4a1 DR as the 1qt DR it is, with goal 12
-SOLVE = {'0c0': ('2', '-'), '4a1': ('-', '12')}
+# a section whose DRs are not gone through with their own quarter turns: the quarter turns the solver takes them
+# with.  A 0c0 DR is gone through as a 2qt one
+SOLVE_QT = {'0c0': '2'}
+# the goal, in moves to leave-slice, for a DR of 0-2 / 3 / 4 or more quarter turns (the quarter turns are the last
+# digit of the corner case: 4a1 has 1, 2c3 has 3).  A 0c0 DR has goal 12 with these, and so has a 4a1 DR
+GOALS = (12, 13, 14)
 QT = {'U', "U'", 'D', "D'"}
 F_FIRST = {'F-D', 'F-V', 'D-D'}     # corner kinds whose F edges are named first, as in the doc
 
@@ -113,10 +115,16 @@ def scrambles():
     return {x['id']: x for f in files if os.path.exists(f) for x in map(json.loads, open(f))}
 
 
+def solver_args(x):
+    """The quarter turns (`-`: the DR's own) and the goal the solver takes scramble x with."""
+    qt = int(x['section'][-1])
+    return SOLVE_QT.get(x['section'], '-'), str(GOALS[min(max(qt, 2), 4) - 2])
+
+
 def dump(x, outdir, fresh=False):
     """The solver's lines for one scramble (cached)."""
     path = f'{outdir}/{x["id"]}.jsonl'
-    m, g = SOLVE.get(x['section'], ('-', '-'))
+    m, g = solver_args(x)
     if fresh or not os.path.exists(path):
         cmd = [DRVAR, 'metaannot', RULES, x['dr_scramble'], m, str(PMAX), str(CAP or OPEN), g]
         r = subprocess.run(cmd, capture_output=True, text=True)
@@ -922,7 +930,7 @@ INTRO = """# The skeleton/variant meta: example solves
 
 {date}
 
-Example solves using the meta from [Advanced DR Bounding](https://docs.google.com/document/d/13F8HonrKJyHjU9EwfiHDRyY4X77vPriYeaVSrh5guq0), using a computer implementation of the meta. The goal is 12/13/14 moves to leave-slice for a 0-2qt/3qt/4qt DR.
+Example solves using the meta from [Advanced DR Bounding](https://docs.google.com/document/d/13F8HonrKJyHjU9EwfiHDRyY4X77vPriYeaVSrh5guq0), using a computer implementation of the meta. The goal is {goals} moves to leave-slice for a 0-2qt/3qt/4qt DR.
 
 Every scramble is a DR on U/D, generated using JTuu's [subset generator](https://jtuu.be/subsets.html). For each corner case, the scrambles are given from easiest to hardest: by the skeleton on which the solver first finds its shortest solution.
 
@@ -962,7 +970,7 @@ def document(done, max_skeletons=SKELETONS, min_spare=SPARE, hard=HARD):
     o = [INTRO.format(date=DATE, skeletons=max_skeletons, sample=SAMPLE.rstrip('\n'), under='<' if SLACK else '<=',
                       ext_after=', the extensions to extra qt after all the others.' if after else '.',
                       ext_top='' if after else f' (if they are among the top {max_skeletons})',
-                      null_ext='Include' if NULL_EXT else 'Leave out')]
+                      null_ext='Include' if NULL_EXT else 'Leave out', goals='/'.join(map(str, GOALS)))]
     # the corner cases in the document's order (ORDER; as they come in with REVERSE off); in each, the examples with
     # a within-goal solution from easiest to hardest (EASY_FIRST: by the skeleton the shortest solution found is
     # first found on; with none found, the one of the shortest hard-to-find solution, numbered after the skeletons
@@ -1013,7 +1021,7 @@ def cut_form(form, nq, setup=False):
 
 
 def main():
-    global HH, CAP, UNSOLVED, REVERSE, SLACK, HCAP, EXT_ORDER, NULL_EXT
+    global HH, CAP, UNSOLVED, REVERSE, SLACK, HCAP, EXT_ORDER, NULL_EXT, GOALS
     ap = argparse.ArgumentParser()
     ap.add_argument('ids', nargs='+')
     ap.add_argument('--skeletons', type=int, default=SKELETONS, help='skeletons gone through (0: all)')
@@ -1022,6 +1030,7 @@ def main():
     ap.add_argument('--hh', choices=['premove', 'both', 'full'], default=HH, help='HH skeletons of 3+ quarter turns: the premove in place of the skeleton, both, or the skeleton only')
     ap.add_argument('--cap', type=int, default=CAP or 0, help='drop the variants with P+S+T over this, as the write-up does with 5 (0: no cap)')
     ap.add_argument('--ext-order', choices=['length', 'after'], default=EXT_ORDER, help='extensions to extra qt ordered among the other skeletons by HTR length, or only after all of them')
+    ap.add_argument('--goals', default=','.join(map(str, GOALS)), help='goals for DRs of 0-2, 3, and 4 or more quarter turns (default 12,13,14)')
     ap.add_argument('--no-null-ext', action='store_true', help='leave out the extensions with a null insertion (two quarter turns in a row)')
     ap.add_argument('--doc')
     ap.add_argument('--hcap', type=int, default=HCAP, help='check a variant only when its HTR is at most G minus this many moves away (the write-up has 1; 0: no cap)')
@@ -1033,6 +1042,8 @@ def main():
     ap.add_argument('--reread', action='store_true', help='have the solver read every printed within-goal solution')
     a = ap.parse_args()
     HH, CAP, EXT_ORDER, NULL_EXT = a.hh, a.cap or None, a.ext_order, not a.no_null_ext
+    GOALS = tuple(int(g) for g in a.goals.split(','))
+    assert len(GOALS) == 3, '--goals: three goals, for 0-2, 3 and 4+ quarter turns'
     UNSOLVED, REVERSE, SLACK = (None if a.unsolved < 0 else a.unsolved), not a.keep_order, a.slack
     HCAP = a.hcap
     sc = scrambles()

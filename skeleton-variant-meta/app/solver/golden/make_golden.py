@@ -7,13 +7,14 @@ annotate.py's `dump()` gives it, one line per scramble in golden.tsv:
 usage: make_golden.py DRVAR RULES [OUTDIR] > golden.tsv      run the native solver, write its outputs to OUTDIR
        make_golden.py --check golden.tsv OUTDIR              compare the outputs in OUTDIR (ID.jsonl) with golden.tsv
 
-The arguments copy annotate.py (SOLVE, PMAX, CAP/OPEN); annotate.py itself is not imported, because it imports
-fmccube from a fixed path at load time.  If annotate.py changes them, change them here and remake golden.tsv."""
+The arguments are the ones annotate.py gave when this was made (its SOLVE then, PMAX, CAP/OPEN); annotate.py itself
+is not imported, because it imports fmccube from a fixed path at load time.  annotate.py now always passes the goal
+(its GOALS), which with the default goals is the solver's own (`-` here), so the output is the same."""
 import sys, os, json, hashlib, subprocess
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 EXAMPLES = os.path.join(HERE, '../../../examples/data')
-SOLVE = {'0c0': ('2', '-'), '4a1': ('-', '12')}     # annotate.SOLVE
+SOLVE = {'0c0': ('2', '-'), '4a1': ('-', '12')}     # annotate.SOLVE when golden.tsv was made
 PMAX = '1'                                          # annotate.PMAX
 CAP = '99'                                          # annotate.CAP is None, so annotate.OPEN
 

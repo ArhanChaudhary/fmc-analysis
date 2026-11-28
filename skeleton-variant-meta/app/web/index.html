@@ -23,6 +23,11 @@
       placeholder="e.g. R' U' F U F R2 F2 L' D2 L2 U2 B2 L' D2 U2 L F D L2 D2 F' L2 U2 R' U' F"></textarea>
     <details id="options">
       <summary>Options</summary>
+      <div class="svm-goals">Goal (moves to leave-slice) for
+        <label>0–2qt <input name="goal_2" type="number" min="8" max="20"></label>
+        <label>3qt <input name="goal_3" type="number" min="8" max="20"></label>
+        <label>4qt+ <input name="goal_4" type="number" min="8" max="20"></label>
+      </div>
       <div class="svm-grid">
         <label>Skeletons to check (ordered by HTR length) <input name="skeletons" type="number" min="0" max="50"></label>
         <label>Minimum spare moves per skeleton <input name="spare" type="number" min="0" max="10"></label>
