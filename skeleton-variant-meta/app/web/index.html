@@ -23,12 +23,11 @@
     <details id="options">
       <summary>Options</summary>
       <div class="svm-grid">
-        <label>Skeletons gone through <input name="skeletons" type="number" min="0" max="50"></label>
-        <label>… with at least this many spare moves <input name="spare" type="number" min="0" max="10"></label>
-        <label>Hard-to-find solutions shown <input name="hard" type="number" min="0" max="20"></label>
-        <label>Cap on P+S+T (0: none) <input name="cap" type="number" min="0" max="20"></label>
+        <label>Skeletons to check (ordered by HTR length) <input name="skeletons" type="number" min="0" max="50"></label>
+        <label>Minimum spare moves per skeleton <input name="spare" type="number" min="0" max="10"></label>
+        <label>Maximum extra moves to HTR <input name="cap" type="number" min="0" max="20" title="0: no maximum"></label>
         <label>Moves left for the finish at HTR (0: no cap) <input name="hcap" type="number" min="0" max="5"></label>
-        <label>Bound must stay this far under the spare moves <input name="slack" type="number" min="0" max="5"></label>
+        <label>Spare moves must exceed lower bound by <input name="slack" type="number" min="0" max="5"></label>
         <label>HH skeletons of 3+ quarter turns
           <select name="hh"><option value="both">premove, then linearly</option><option value="premove">premove only</option><option value="full">linearly only</option></select></label>
         <label class="svm-check"><input name="no_pair_end" type="checkbox"> Leave out HH skeletons that end with two quarter turns</label>
