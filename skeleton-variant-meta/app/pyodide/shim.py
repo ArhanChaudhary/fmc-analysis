@@ -28,7 +28,7 @@ _opts = {}
 
 
 def defaults():
-    return json.dumps(dict(skeletons=A.SKELETONS, spare=A.SPARE, hard=A.HARD, nogood=A.NOGOOD, hh=A.HH,
+    return json.dumps(dict(skeletons=A.SKELETONS, spare=A.SPARE, hard=A.HARD, hh=A.HH,
                            cap=A.CAP or 0, no_pair_end=not A.PAIR_END, hcap=A.HCAP, slack=A.SLACK,
                            unsolved=A.UNSOLVED, keep_order=not A.REVERSE))
 
@@ -37,8 +37,8 @@ def configure(opts_json='{}'):
     """`main()`'s globals from its options (argparse names; missing ones keep their defaults)."""
     global _opts
     a = dict(json.loads(defaults()), **json.loads(opts_json))
-    # as main(): HH, PAIR_END, NOGOOD, CAP = ...; UNSOLVED, REVERSE, SLACK = ...; HCAP = ...
-    A.HH, A.PAIR_END, A.NOGOOD, A.CAP = a['hh'], not a['no_pair_end'], a['nogood'], a['cap'] or None
+    # as main(): HH, PAIR_END, CAP = ...; UNSOLVED, REVERSE, SLACK = ...; HCAP = ...
+    A.HH, A.PAIR_END, A.CAP = a['hh'], not a['no_pair_end'], a['cap'] or None
     A.UNSOLVED, A.REVERSE, A.SLACK = (None if a['unsolved'] is None or a['unsolved'] < 0 else a['unsolved']), not a['keep_order'], a['slack']
     A.HCAP = a['hcap']
     _opts = a

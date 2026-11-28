@@ -15,4 +15,6 @@
 #output ul { padding-left: 1.4rem; }
 #output li { margin: 0.1rem 0; }
 #output code { word-break: break-word; }
+#output li.svm-more { list-style: none; margin-left: -1.1rem; }
+#output li.svm-more summary { cursor: pointer; opacity: 0.85; }
 .svm-about { margin-top: 2.5rem; font-size: 0.95em; }

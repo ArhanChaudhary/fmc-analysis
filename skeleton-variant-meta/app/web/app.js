@@ -120,6 +120,22 @@ function escapeHtml(s) {
   return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 
+/** annotate.py nests the near misses after a skeleton's first under one item, "N more near-miss HTRs": show each
+ *  such item as a collapsed block. */
+function collapseNearMisses(root) {
+  for (const li of root.querySelectorAll('li')) {
+    const head = li.firstChild;
+    const list = li.querySelector(':scope > ul');
+    if (!list || head?.nodeType !== Node.TEXT_NODE || !/^\s*\d+ more near-miss HTRs?\s*$/.test(head.textContent)) continue;
+    const details = document.createElement('details');
+    const summary = document.createElement('summary');
+    summary.textContent = head.textContent.trim();
+    details.append(summary, list);
+    li.replaceChildren(details);
+    li.classList.add('svm-more');
+  }
+}
+
 function show(m) {
   const p = m.prepared;
   let note = '';
@@ -129,6 +145,7 @@ function show(m) {
   markdown = note + asMarkdown(m.text);
   // the text is the app's own (moves, numbers, fixed words), but never let it carry markup
   $('output').innerHTML = marked.parse(escapeHtml(markdown));
+  collapseNearMisses($('output'));
   $('result').hidden = false;
 }
 

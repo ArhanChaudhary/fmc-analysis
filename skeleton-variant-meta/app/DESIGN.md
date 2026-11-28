@@ -90,7 +90,7 @@ a plain C ABI; built in phase 1) on top. The CLI keeps working exactly as it doe
 `render(x, rows, …)` needs only `id`, `section`, `scramble` and `dr_scramble` in `x`, plus the solver rows:
 
 - `section` comes from the solver's `subset`. Keep the 4b3/4c3 alias that `label()` already expects.
-- The options are module globals (`HH`, `NOGOOD`, `CAP`, `SLACK`, `HCAP`, `SKELETONS`, …). A roughly 30-line shim
+- The options are module globals (`HH`, `CAP`, `SLACK`, `HCAP`, `SKELETONS`, …). A roughly 30-line shim
   sets them from the UI, as `main()` does from argparse.
 - The shim reads `A.SOLVE`, `A.PMAX`, `A.CAP`/`A.OPEN` to build the solver arguments. Python calls the solver
   synchronously through Pyodide's JS bridge, so `dump()`'s subprocess call is simply never reached.
@@ -108,7 +108,8 @@ only if load time turns out to matter, and only once the meta settles.
 
 - **Input:** a full scramble or a DR-move word. If the scramble is a DR on another axis, rotate it automatically and
   say so. If it isn't a DR, explain why.
-- **Options:** skeletons, spare, hard, cap, hcap, slack, nogood, hh. These are `annotate.py`'s argparse flags, with
+- **Options:** skeletons, spare, hard, cap, hcap, slack, hh (no-good variants: since 28 Nov, one per approach,
+  the ones after a skeleton's first collapsed under "N more near-miss HTRs", in place of the `nogood` option). These are `annotate.py`'s argparse flags, with
   the same defaults.
 - **Output:** the markdown rendered with `marked`, with one collapsible block per skeleton. Buttons to copy the
   markdown and to make a permalink (`#s=<scramble>&…`, so no server is needed).

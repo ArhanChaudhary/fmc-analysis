@@ -135,6 +135,11 @@ try {
 
   let r = await solveAt(p, x.scramble);
   check(r.status.startsWith('Done') && r.output.includes(last), `${x.id}: "${r.status}" in ${r.seconds.toFixed(0)} s, shows "${last}"`);
+  // the near misses after each skeleton's first are in closed blocks "N more near-miss HTRs"
+  const blocks = await p.evaluate("[...document.querySelectorAll('#output details')].map((d) => [d.open, d.querySelector('summary').textContent])");
+  const groups = (await readFile(`${mdDir}/${x.id}.md`, 'utf8')).match(/^- \d+ more near-miss HTRs?$/gm) ?? [];
+  check(blocks.length === groups.length && blocks.length > 0 && blocks.every(([open, t]) => !open && /^\d+ more near-miss HTRs?$/.test(t)),
+    `${x.id}: ${blocks.length} near-miss block(s), closed, for ${groups.length} in the text`);
   if (env.SHOT) await p.screenshot(env.SHOT);
 
   const fb = x.scramble.replace(/[URFDLB]/g, (c) => ({ U: 'F', B: 'U', D: 'B', F: 'D', R: 'R', L: 'L' })[c]);
