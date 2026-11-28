@@ -352,6 +352,8 @@ struct Pass<'a> {
     dir: Option<usize>,
     /// write the members of each class out
     members: bool,
+    /// `lean` output (see `annotate`)
+    lean: bool,
 }
 
 /// Fewest half turns that solve the U and D layers of `s` against each other, up to a turn of both.
@@ -475,9 +477,10 @@ fn side_lines(cx: &Ctx, sec: &Sec, fm: &Forms, names: &[[usize; 10]; 4], out: &m
             format!("{mroute:x}")
         });
         let (pr, hpr) = pairs_after_insertion(&y, &wvec(&c.w, c.wl), r);
+        let hpairs = if p.lean { String::new() } else { format!(",\"hpairs\":{hpr}") };
         write!(
             out,
-            "{{\"t\":\"{}\",\"side\":\"{side}\"{dirs},\"key\":\"{k:x}\",\"route\":\"{:x}\",\"mirror\":\"{mirror}\",\"q\":{q},\"kind\":\"{}\",\"L\":{},\"lc\":{},\"e\":[{}],\"shape\":[{}],\"a2\":{},\"wl\":{},\"total\":{},\"nb\":[{}],\"pairs\":{pr},\"hpairs\":{hpr},\"pre2\":\"{pre2:x}\"",
+            "{{\"t\":\"{}\",\"side\":\"{side}\"{dirs},\"key\":\"{k:x}\",\"route\":\"{:x}\",\"mirror\":\"{mirror}\",\"q\":{q},\"kind\":\"{}\",\"L\":{},\"lc\":{},\"e\":[{}],\"shape\":[{}],\"a2\":{},\"wl\":{},\"total\":{},\"nb\":[{}],\"pairs\":{pr}{hpairs},\"pre2\":\"{pre2:x}\"",
             p.cls,
             r.route,
             KIND_NAME[kind],
@@ -531,7 +534,7 @@ fn side_lines(cx: &Ctx, sec: &Sec, fm: &Forms, names: &[[usize; 10]; 4], out: &m
             let hcut = h.iter().enumerate().filter(|(_, &mv)| is_qt(mv)).nth(lastsec).unwrap().0;
             write!(
                 out,
-                ",\"h\":\"{}\",\"hfin\":\"{}\",\"htot\":{htot},\"hrot\":{hrot},\"hcut\":{hcut},\"ha2\":{},\"hL\":{},\"he\":[{}],\"hkind\":\"{}\",\"hfe\":\"{}\",\"hre\":\"{}\",\"hbf\":{hbf},\"hbr\":{hbr},\"hcsp\":{},\"hfr\":{},\"hn\":[{}]",
+                ",\"h\":\"{}\",\"hfin\":\"{}\",\"htot\":{htot},\"hrot\":{hrot},\"hcut\":{hcut},\"ha2\":{},\"hL\":{},\"he\":[{}],\"hkind\":\"{}\",\"hfe\":\"{}\",\"hre\":\"{}\",\"hbf\":{hbf},\"hbr\":{hbr},\"hcsp\":{},\"hfr\":{}{}",
                 wname(&h),
                 wname(&hfin),
                 hr.a2,
@@ -542,7 +545,7 @@ fn side_lines(cx: &Ctx, sec: &Sec, fm: &Forms, names: &[[usize; 10]; 4], out: &m
                 ET_NAME[hcs.re as usize],
                 hcs.cs,
                 hcs.fr,
-                nums(&cx.xpen[md.hcase[hz as usize] as usize])
+                if p.lean { String::new() } else { format!(",\"hn\":[{}]", nums(&cx.xpen[md.hcase[hz as usize] as usize])) }
             )
             .unwrap();
             if within {
@@ -552,8 +555,40 @@ fn side_lines(cx: &Ctx, sec: &Sec, fm: &Forms, names: &[[usize; 10]; 4], out: &m
                 let (l, ex) = read_solution(sec, &full);
                 write!(out, ",\"hread\":[{l},{}]", nums(&ex)).unwrap();
             }
-            write!(out, ",\"approach\":\"{}\",\"common\":{common}", wname(&rp.iter().map(|&mv| mv as usize).collect::<Vec<_>>())).unwrap();
-            if p.members {
+            if !p.lean {
+                write!(out, ",\"approach\":\"{}\",\"common\":{common}", wname(&rp.iter().map(|&mv| mv as usize).collect::<Vec<_>>())).unwrap();
+            }
+            if p.members && p.lean {
+                // lean: the shortest members only, with only what annotate.py's checks on them read, each distinct
+                // one once (first come first); those checks are all, min, set and first, so they come out the same
+                out.push_str(",\"members\":[");
+                let mut seen = std::collections::HashSet::new();
+                for (w, zi) in list.iter().filter(|(w, _)| w.len() == c.wl as usize) {
+                    let wu: Vec<usize> = w.iter().map(|&mv| mv as usize).collect();
+                    let cs = &md.cases[md.hcase[*zi as usize] as usize];
+                    let (bf, br) = bad_flags(cs.kind, cs.fe, cs.re);
+                    assert_eq!(u8::from(bf) + u8::from(br), cs.bad());
+                    let mr = read(sec, &y, &wu, &md.hg.st[*zi as usize]);
+                    let mq = mr.q as usize;
+                    let m = format!(
+                        "{{\"len\":{},\"L\":{},\"e\":[{}],\"fe\":\"{}\",\"re\":\"{}\",\"bf\":{bf},\"br\":{br},\"fr\":{},\"n\":[{}]}}",
+                        w.len(),
+                        mr.l,
+                        nums(&mr.e[..mq]),
+                        ET_NAME[cs.fe as usize],
+                        ET_NAME[cs.re as usize],
+                        cs.fr,
+                        nums(&cx.xpen[md.hcase[*zi as usize] as usize])
+                    );
+                    if seen.insert(m.clone()) {
+                        if seen.len() > 1 {
+                            out.push(',');
+                        }
+                        out.push_str(&m);
+                    }
+                }
+                out.push(']');
+            } else if p.members {
                 out.push_str(",\"members\":[");
                 for (i, (w, zi)) in list.iter().enumerate() {
                     let wu: Vec<usize> = w.iter().map(|&mv| mv as usize).collect();
@@ -592,13 +627,18 @@ fn side_lines(cx: &Ctx, sec: &Sec, fm: &Forms, names: &[[usize; 10]; 4], out: &m
 /// The JSON lines of one DR.  `pmax`, `cap`: members are written out for the classes with P <= pmax and
 /// P+S+T <= cap (the fixed part of the meta); the other classes get their line without members.
 ///
+/// `lean`: only what annotate.py (skeleton-variant-meta/examples) reads, for the web app, where the full output (up
+/// to 100 MB for one DR) is too much to hand to Python: no `hpairs`, `hn`, `approach` and `common`; of the members,
+/// only the shortest (the ones annotate.py checks), with only the fields it checks (len, L, e, fe, re, bf, br, fr,
+/// n), each distinct one once.  annotate.py prints the same from it.
+///
 /// After the two sides come the lines of the premove route ("rdr", "rskel", "rcls"), for the skeletons of 3 or more
 /// quarter turns that end with their last one (HH corners).  A solver does not go through such a skeleton as it
 /// stands: the last quarter turn is made first on the other side, and what is left on this side is a DR with one
 /// quarter turn fewer, one move closer to the goal.  That turn can go either way (the two differ by a U2 before
 /// it), so the DR that is left is listed for both, `dir` 0 and 1, with the same paths; a reader takes the better
 /// of the two for each path.
-fn annotate(cx: &Ctx, sec: &Sec, fm: &Forms, scr: &str, x: &St, mwant: Option<usize>, gwant: Option<usize>, pmax: u8, cap: u8) -> String {
+fn annotate(cx: &Ctx, sec: &Sec, fm: &Forms, scr: &str, x: &St, mwant: Option<usize>, gwant: Option<usize>, pmax: u8, cap: u8, lean: bool) -> String {
     let md = cx.md;
     let m = mwant.unwrap_or_else(|| qt_count(md, x));
     let goal = gwant.unwrap_or_else(|| goal_of(m));
@@ -625,7 +665,7 @@ fn annotate(cx: &Ctx, sec: &Sec, fm: &Forms, scr: &str, x: &St, mwant: Option<us
         })
         .collect();
     for (i, (side, y, other)) in sides.iter().enumerate() {
-        let p = Pass { side, skel: "skel", cls: "cls", y: *y, other: Some(*other), qs: vec![m, m + 2], goal, red: Some(left[i].1), dir: None, members: true };
+        let p = Pass { side, skel: "skel", cls: "cls", y: *y, other: Some(*other), qs: vec![m, m + 2], goal, red: Some(left[i].1), dir: None, members: true, lean };
         side_lines(cx, sec, fm, &names, &mut out, &p, pmax, cap);
     }
     let qs: Vec<usize> = [m.wrapping_sub(1), m + 1].into_iter().filter(|q| (2..=6).contains(q)).collect();
@@ -644,7 +684,7 @@ fn annotate(cx: &Ctx, sec: &Sec, fm: &Forms, scr: &str, x: &St, mwant: Option<us
                     goal - 1
                 )
                 .unwrap();
-                let p = Pass { side, skel: "rskel", cls: "rcls", y: *y, other: None, qs: qs.clone(), goal: goal - 1, red: None, dir: Some(d), members: false };
+                let p = Pass { side, skel: "rskel", cls: "rcls", y: *y, other: None, qs: qs.clone(), goal: goal - 1, red: None, dir: Some(d), members: false, lean };
                 side_lines(cx, sec, fm, &names, &mut out, &p, pmax, cap);
             }
         }
@@ -652,7 +692,8 @@ fn annotate(cx: &Ctx, sec: &Sec, fm: &Forms, scr: &str, x: &St, mwant: Option<us
     out
 }
 
-/// drvar metaannot RULES "SCRAMBLE" [M] [PMAX] [CAP] [GOAL]     one DR, to standard output
+/// drvar metaannot RULES "SCRAMBLE" [M] [PMAX] [CAP] [GOAL] [lean]   one DR, to standard output (`lean`: see
+///                                                                     `annotate`)
 /// drvar metaannot RULES @LIST OUTDIR [PMAX] [CAP]              LIST: one `ID<tab>SCRAMBLE[<tab>M[<tab>GOAL]]` per line
 ///                                                              -> OUTDIR/ID.jsonl
 /// SCRAMBLE in DR moves; M overrides the DR's quarter turns (a 0c0 DR read as a 2qt one, goal 12), GOAL the goal
@@ -674,9 +715,10 @@ impl<'a> Annotator<'a> {
     }
 
     /// The lines of one DR given in DR moves, as `drvar metaannot RULES "SCRAMBLE" ...` prints them.
-    pub fn annotate(&self, scr: &str, mwant: Option<usize>, gwant: Option<usize>, pmax: u8, cap: u8) -> String {
+    /// `lean`: see `annotate`.
+    pub fn annotate(&self, scr: &str, mwant: Option<usize>, gwant: Option<usize>, pmax: u8, cap: u8, lean: bool) -> String {
         let x = word(&crate::core::parse_moves(scr.as_bytes(), 64).unwrap_or_else(|| fatal!("not DR moves: {scr}")));
-        annotate(&self.cx, &self.sec, &self.fm, scr, &x, mwant, gwant, pmax, cap)
+        annotate(&self.cx, &self.sec, &self.fm, scr, &x, mwant, gwant, pmax, cap, lean)
     }
 }
 
@@ -693,7 +735,7 @@ pub fn run(md: &Model, args: &[String]) {
             let mwant = f.get(2).and_then(|v| v.trim().parse().ok());
             let gwant = f.get(3).and_then(|v| v.trim().parse().ok());
             let t0 = std::time::Instant::now();
-            let s = an.annotate(f[1].trim(), mwant, gwant, pmax, cap);
+            let s = an.annotate(f[1].trim(), mwant, gwant, pmax, cap, false);
             let path = format!("{dir}/{}.jsonl", f[0].trim());
             std::fs::write(&path, s).unwrap_or_else(|e| fatal!("{path}: {e}"));
             eprintln!("{path}  {:.1}s", t0.elapsed().as_secs_f64());
@@ -701,7 +743,8 @@ pub fn run(md: &Model, args: &[String]) {
     } else {
         let mwant = args.get(2).and_then(|v| v.parse().ok());
         let gwant = args.get(5).and_then(|v| v.parse().ok());
-        print!("{}", an.annotate(&args[1], mwant, gwant, num(3, 1), num(4, 5)));
+        let lean = args.get(6).is_some_and(|a| a == "lean");
+        print!("{}", an.annotate(&args[1], mwant, gwant, num(3, 1), num(4, 5), lean));
     }
 }
 
