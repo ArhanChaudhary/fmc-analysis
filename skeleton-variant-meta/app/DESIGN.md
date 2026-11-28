@@ -297,8 +297,10 @@ unchanged. `pyodide/run_node.mjs` runs the whole pipeline in Node (Pyodide 314.0
 
 - A cubie model of the whole cube in Kociemba's conventions applies any face turns. DR on U/D is his phase-1 goal:
   every orientation 0 and the E-slice edges in the E slice.
-- A DR on F/B or R/L is turned onto U/D by renaming the scramble's faces by a cube rotation (x for F/B, z' for R/L),
-  so the moves printed are for the cube held turned; the page says how to hold it.
+- A DR on F/B or R/L is turned onto U/D by renaming the scramble's faces by a cube rotation (x for F/B, z' for R/L)
+  for the solver and annotate.py; the page then renames every move of the text back (`shim.unrotate`), so the
+  scramble, skeletons and solutions read on the axis the scramble was pasted on. Corner and edge case names, which
+  are named after the DR axis, stay as they are.
 - drtools numbers positions its own way. The map from its positions to Kociemba's was found by searching all
   position permutations against drtools' move tables (exactly one fits) and is checked by a test on 500 random words.
 - The solver needs DR moves: an optimal leave-slice finish (`Lsida::solution`), then a short search that solves the

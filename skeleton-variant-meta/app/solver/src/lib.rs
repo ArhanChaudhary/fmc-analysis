@@ -14,9 +14,10 @@
 //!                                               m or goal < 0: no override (the CLI's `-`); lean != 0: only what
 //!                                               annotate.py reads (drvar's annot.rs `annotate`), which the app uses
 //!   prepare(ptr, len)                           a pasted scramble (any face turns, UTF-8) read for the solver, as JSON:
-//!                                               {"ok":true,"axis","scramble","dr","subset","section","qt"} (cube.rs
-//!                                               `prepare`; scramble: renamed onto U/D when the DR is on another axis;
-//!                                               dr: DR moves for the solver) or {"ok":false,"error"}
+//!                                               {"ok":true,"axis","rename","scramble","dr","subset","section","qt"}
+//!                                               (cube.rs `prepare`; rename: the faces U R F D L B become, a cube.rs
+//!                                               AXES entry; scramble: so renamed onto U/D when the DR is on another
+//!                                               axis; dr: DR moves for the solver) or {"ok":false,"error"}
 //!   result_ptr(), result_len()                  the output of the last call, or the panic message after a trap
 //!
 //! A failure (not DR moves, any `fatal!` or assertion) panics; wasm32 panics abort, so the call traps.  The panic
@@ -75,9 +76,11 @@ pub fn prepare_json(scramble: &str) -> String {
         Ok(p) => {
             let subset = md.subset(&p.st);
             let section = subset.split_whitespace().next().unwrap_or("").to_string();
+            let rename = cube::AXES.iter().find(|(a, _)| *a == p.axis).map_or("URFDLB", |(_, to)| to);
             format!(
-                "{{\"ok\":true,\"axis\":{},\"scramble\":{},\"dr\":{},\"subset\":{},\"section\":{},\"qt\":{}}}",
+                "{{\"ok\":true,\"axis\":{},\"rename\":{},\"scramble\":{},\"dr\":{},\"subset\":{},\"section\":{},\"qt\":{}}}",
                 json_str(p.axis),
+                json_str(rename),
                 json_str(&p.scramble),
                 json_str(&drvar::model::wname(&p.dr)),
                 json_str(&subset),

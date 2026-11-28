@@ -10,10 +10,6 @@ const fields = [...form.querySelectorAll('[name]')];
 const names = [...new Set(fields.map((f) => f.name))];
 const inputs = (name) => fields.filter((f) => f.name === name);
 const truthy = (v) => v === true || v === 1 || v === '1' || v === 'true';
-const AXIS_NOTE = {
-  'F/B': 'x, with F on top',
-  'R/L': "z', with R on top",
-};
 
 let worker = null;
 let defaults = null;
@@ -145,12 +141,7 @@ function collapseNearMisses(root) {
 }
 
 function show(m) {
-  const p = m.prepared;
-  let note = '';
-  if (p.axis !== 'U/D') {
-    note = `The scramble is a DR on ${p.axis}. Hold the cube turned by ${AXIS_NOTE[p.axis]}: in that frame the scramble reads \`${p.scramble}\`, and the moves below are for it.\n\n`;
-  }
-  markdown = note + asMarkdown(m.text);
+  markdown = asMarkdown(m.text);
   // the text is the app's own (moves, numbers, fixed words), but never let it carry markup
   $('output').innerHTML = marked.parse(escapeHtml(markdown));
   collapseNearMisses($('output'));

@@ -69,7 +69,9 @@ export class Pipeline {
     status('rendering');
     this.py.FS.writeFile('/tmp/rows.jsonl', rows);
     const res = JSON.parse(this.shim.render(xj, '/tmp/rows.jsonl'));
-    return { prepared, x, text: res.text, info: res.info };
+    // a DR on F/B or R/L was solved turned onto U/D: every move of the text renamed back
+    const text = prepared.axis === 'U/D' ? res.text : this.shim.unrotate(res.text, prepared.rename);
+    return { prepared, x, text, info: res.info };
   }
 }
 

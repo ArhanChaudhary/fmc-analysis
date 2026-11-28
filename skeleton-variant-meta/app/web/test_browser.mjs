@@ -144,8 +144,8 @@ try {
 
   const fb = x.scramble.replace(/[URFDLB]/g, (c) => ({ U: 'F', B: 'U', D: 'B', F: 'D', R: 'R', L: 'L' })[c]);
   r = await solveAt(p, fb);
-  check(r.status.startsWith('Done') && r.output.includes('DR on F/B') && r.output.includes(last),
-    `${x.id} as a DR on F/B: "${r.status}", note shown`);
+  check(r.status.startsWith('Done') && r.output.startsWith(fb) && !r.output.includes('Hold the cube') && r.output.includes(last),
+    `${x.id} as a DR on F/B: "${r.status}", shown as pasted, moves on F/B`);
 
   // options from a permalink reach the form, and the defaults stay where they are
   await p.open('about:blank');

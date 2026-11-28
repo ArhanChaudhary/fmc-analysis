@@ -10,6 +10,8 @@ annotate.py does around `render` and `document`, in `main()` and `dump()`:
   solver_args(x)         the arguments `dump()` gives the solver for scramble x: dr moves, m, pmax, cap, goal
   render(x, rows_path)   annotate.render on the solver's lines (a JSONL file) -> {"text": markdown, "info": ...}
   document()             annotate.document on everything rendered since the last configure()
+  unrotate(text, rename) the text with every move renamed back: for a DR on another axis than U/D, which the app
+                         solves turned onto U/D by renaming faces (`rename`: what U R F D L B became)
 
 x is a scramble record as in examples/data/*.jsonl: id, section, scramble (any moves), dr_scramble (DR moves).
 Values go in and out as JSON strings, so the caller needs nothing of Pyodide's type conversion.
@@ -18,6 +20,7 @@ If annotate.py changes `main()`'s options or `dump()`'s solver arguments, change
 import io
 import json
 import os
+import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -69,6 +72,16 @@ def render(x_json, rows_path):
     text, info, _ = A.render(x, rows, _opts['skeletons'], _opts['spare'], _opts['hard'], log=log)
     _done.append((x, info, text))
     return json.dumps(dict(text=text, info=info, log=log.getvalue()))
+
+
+# a move in annotate.py's text: a face letter with 2 or ' or nothing, standing alone (not in "L=7", "RD", "FH")
+MOVE = re.compile(r"(?<![\w=])([URFDLB])(2|')?(?![\w=/])")
+
+
+def unrotate(text, rename):
+    """The text with each move's face renamed back (corner and edge case names, named after the DR axis, stay)."""
+    back = {to: face for face, to in zip('URFDLB', rename)}
+    return MOVE.sub(lambda m: back[m.group(1)] + (m.group(2) or ''), text)
 
 
 def document():

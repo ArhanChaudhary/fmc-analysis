@@ -4,8 +4,9 @@
 //   node web/test_node.mjs BUILD_DIR [IDS...]       IDS: example scrambles to solve (default: four of them)
 //
 // For each example: the text from its full scramble alone must be annotate.py's for it (the ID.md that
-// pyodide/run_node.mjs --out writes, from the data file's DR moves; MD_DIR below), and the same scramble as a DR on
-// F/B and on R/L must give the same text.  A scramble that is no DR must be refused as an input error.  Exits 1 on
+// pyodide/run_node.mjs --out or python/check_examples.py writes, from the data file's DR moves; MD_DIR below), and
+// the same scramble as a DR on F/B and on R/L must give that text with every move turned onto that axis, starting
+// with the scramble as it was pasted.  A scramble that is no DR must be refused as an input error.  Exits 1 on
 // any failure.
 import { readFile } from 'node:fs/promises';
 import { argv, exit, env } from 'node:process';
@@ -54,8 +55,11 @@ for (const id of ids) {
   check(r.text === want && r.prepared.axis === 'U/D' && r.x.section === x.section,
     `${id}: text as annotate.py's (${((performance.now() - t) / 1000).toFixed(1)} s)`);
   for (const [axis, map] of Object.entries(ON)) {
-    const s = await pipeline.solve(rename(x.scramble, map), defaults);
-    check(s.prepared.axis === axis && s.text === r.text, `${id} as a DR on ${axis}: read as ${s.prepared.axis}, same text`);
+    const pasted = rename(x.scramble, map);
+    const s = await pipeline.solve(pasted, defaults);
+    const turned = r.text.replace(/(?<![\w=])([URFDLB])(2|')?(?![\w=/])/g, (_, f, suf) => map[f] + (suf ?? ''));
+    check(s.prepared.axis === axis && s.text === turned && s.text.split('  // ')[0] === pasted.trim().split(/\s+/).join(' '),
+      `${id} as a DR on ${axis}: read as ${s.prepared.axis}, the text with its moves turned onto ${axis}`);
   }
 }
 for (const bad of ["R U R' U'", 'R U F2 x']) {
