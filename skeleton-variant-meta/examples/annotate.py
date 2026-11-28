@@ -74,7 +74,10 @@ HCAP = 1
 SKELETONS = 8             # skeletons gone through (a skeleton and its mirror on the other side count as one)
 SPARE = 2                 # ... among the ones with at least this many spare moves
 HARD = 3                  # finishes within goal shown from the skeletons that are not gone through
-NOGOOD = 'side'           # of the variants that are no good, one is shown per skeleton side ('side') or per approach
+# of the variants that are no good, one is shown per approach to 2qt: the first of a skeleton's list in its place,
+# the others together at the end of the list, under one line "N more near-miss HTRs" (NEAR_MISS) that the web app
+# shows collapsed
+NEAR_MISS = '{n} more near-miss HTR{s}'
 # a skeleton of 3 or more quarter turns that ends with its last one (HH corners): 'premove' = the DR left after that
 # quarter turn is made on the other side, in place of the skeleton; 'both' = that and then the skeleton in full;
 # 'full' = the skeleton in full, no premove
@@ -388,6 +391,119 @@ def on_axis(st):
     return all(AXIS[st[k]] == FACE_AXIS[tuple(k[1])] for k in st if k[0][1] != 0)
 
 
+# rotations that keep the U/D axis: a corners-only solution solves the corners up to one of them (a slice, R2 L2 or
+# F2 B2, is one of them on the corners)
+ROTATIONS = ['', 'y', 'y2', "y'", 'x2', 'x2 y', 'x2 y2', "x2 y'"]
+
+
+def corners_solved(st):
+    """Every corner in place, up to a rotation that keeps the U/D axis (sticker model)."""
+    sol = fc.solved()
+    return any(all(v == sol[k] for k, v in fc.apply(st, fc.parse(r)).items() if all(k[0])) for r in ROTATIONS)
+
+
+def simplify(moves):
+    """Moves with turns of one face merged, also across turns of the opposite face."""
+    out = []
+    for f, q in moves:
+        j = len(out) - 1
+        while j >= 0 and out[j][0] != f and AXIS[out[j][0]] == AXIS[f]:
+            j -= 1
+        if j >= 0 and out[j][0] == f:
+            q = (out[j][1] + q) % 4
+            if q:
+                out[j] = (f, q)
+            else:
+                del out[j]
+        else:
+            out.append((f, q))
+    return out
+
+
+def write(moves):
+    return ' '.join(f + {1: '', 2: '2', 3: "'"}[q] for f, q in moves)
+
+
+SWAPS = [[(x, 2), (y, 2), (x, 2)] for x in 'RLFB' for y in 'RLFB' if AXIS[x] != AXIS[y]]
+
+
+def _renamings():
+    """The faces renamed by each rotation that keeps the U/D axis (identity first); a rotation keeps turn directions."""
+    y = {'U': 'U', 'D': 'D', 'F': 'R', 'R': 'B', 'B': 'L', 'L': 'F'}
+    x2 = {'U': 'D', 'D': 'U', 'F': 'B', 'B': 'F', 'R': 'R', 'L': 'L'}
+    out, m = [], {f: f for f in 'UDRLFB'}
+    for _ in range(4):
+        out.append(m)
+        m = {f: y[m[f]] for f in m}
+    return out + [{f: x2[m[f]] for f in m} for m in out]
+
+
+RENAMINGS = _renamings()
+
+
+class Corners:
+    """The corners of a DR state as a permutation of the 8 corner positions (DR moves never twist a corner), read
+    off the sticker model once, so that many candidate moves can be tried quickly."""
+
+    def __init__(self):
+        sol = fc.solved()
+        self.pos = sorted({k[0] for k in sol if all(k[0])})
+        self.of = {}             # colours of a corner -> its home position's number
+        for i, p in enumerate(self.pos):
+            self.of[frozenset(sol[k] for k in sol if k[0] == p)] = i
+        self.move = {}
+        for f in 'UDRLFB':
+            for q in (1, 2, 3):
+                self.move[(f, q)] = self.read(fc.apply(fc.solved(), [(f, q)]))
+        self.rotations = {self.read(fc.apply(fc.solved(), fc.parse(r))) for r in ROTATIONS}
+
+    def read(self, st):
+        """state -> tuple: the home of the corner at each position"""
+        return tuple(self.of[frozenset(st[k] for k in st if k[0] == p)] for p in self.pos)
+
+    def apply(self, c, moves):
+        for m in moves:
+            p = self.move[m]
+            c = tuple(c[p[i]] for i in range(8))
+        return c
+
+
+CORNERS = []
+
+
+def corner_solution(scramble, side, form):
+    """The corners-only solution of a skeleton, written for the normal scramble.  A skeleton solves the corners up to
+    reflections (WRITEUP.md, Advanced DR Bounding): put back, the shortest way, the corner swap (X2 Y2 X2, wherever it
+    cancels best) and the U2 or D2 next to a quarter turn (which turns it the other way) that it was read without, so
+    that the corners are solved up to a rotation.  Of the shortest, the one with the fewest quarter turns turned, then
+    with the swap latest.  On inverse the solution is turned around, and its faces renamed by that rotation."""
+    if not CORNERS:
+        CORNERS.append(Corners())
+    cn = CORNERS[0]
+    start = cn.read(state(scramble, side, ''))
+    base = fc.parse(form)
+    qts = [i for i, (f, q) in enumerate(base) if f in 'UD' and q != 2]
+    best = None
+    for mask in range(1 << len(qts)):
+        flipped = [((f, 4 - q) if i in qts and mask >> qts.index(i) & 1 else (f, q)) for i, (f, q) in enumerate(base)]
+        flips = bin(mask).count('1')
+        cands = [(simplify(flipped), 0)] + [(simplify(flipped[:i] + sw + flipped[i:]), -i) for i in range(len(base), -1, -1) for sw in SWAPS]
+        for cand, late in cands:
+            rank = (len(cand), flips, late)
+            if (best is None or rank < best[0]) and cn.apply(start, cand) in cn.rotations:
+                best = (rank, cand)
+    assert best is not None, ('no corner solution on the skeleton', scramble, side, form)
+    sol = best[1]
+    if side == 'I':
+        # turned around, the inverse's solution solves the normal scramble with its faces renamed by the rotation
+        # the inverse's corners end up in
+        inv = simplify(fc.invert(sol))
+        normal = cn.read(state(scramble, 'N', ''))
+        sol = next(c for c in ([(m[f], q) for f, q in inv] for m in RENAMINGS) if cn.apply(normal, c) in cn.rotations)
+    assert corners_solved(state(scramble, 'N', write(sol))), ('not a corner solution', scramble, sol)
+    return write(sol)
+
+
 # --- one scramble ----------------------------------------------------------------------------------------------
 def skeleton_sides(rows):
     """Every skeleton side with the variants a solver goes through on it.  A skeleton of 3 or more quarter turns
@@ -477,27 +593,21 @@ def render(x, rows, max_skeletons=SKELETONS, min_spare=SPARE, hard=HARD, log=sys
     solved = []
 
     def ghead(bs, num):
-        """The line over a skeleton's list: the skeleton as the first of its sides that is gone through reads it
-        (after a premove, written as what is left of it then that quarter turn), and how the other side reads it.
-        `num`: its place in the order the skeletons are gone through (hard to find: after them)."""
+        """The line over a skeleton's list: its corners-only solution, written for the normal scramble (the
+        skeleton with the corner swap put back, so one line stands for both sides), L (the skeleton's, without the
+        swap), and the corner case on each side that is gone through.  `num`: its place in the order the skeletons
+        are gone through (hard to find: after them)."""
         first = {}
         for b in bs:
             first.setdefault(b['side'], b)
-
-        def name_kind(b):
-            pm = red[b['k']] if b['mode'] == 'premove' else None
-            kind = 'HH' if pm else b['apps'][0][0].c['kind'].replace('-', '')
-            return par(pm['full'] if pm else skel[b['k']]['form'], b['side']), kind
-        b0 = bs[0]
+        b0 = first.get('N', bs[0])
         s = skel[b0['k']]
         spare = goal - s['L']
-        name, kind = name_kind(b0)
-        where = '' if b0['side'] == 'N' else ' on inverse'
-        line = f"Skeleton{f' #{num}' if num else ''} {name}{where} has {kind} corners, L={s['L']}, {spare} spare move{'s' * (spare != 1)}."
-        if b0['side'] == 'N' and 'I' in first:
-            name, kind = name_kind(first['I'])
-            line += f" On inverse, {name} has {kind} corners."
-        return line
+        sol = corner_solution(x['scramble'], b0['side'], s['form'])
+        kind = lambda b: 'HH' if b['mode'] == 'premove' else b['apps'][0][0].c['kind'].replace('-', '')
+        kinds = ', '.join(f"{kind(first[sd])} corners on {'normal' if sd == 'N' else 'inverse'}" for sd in 'NI' if sd in first)
+        return (f"Skeleton{f' #{num}' if num else ''} based on corner solution {sol}. L={s['L']}, {spare} spare "
+                f"move{'s' * (spare != 1)}. {kinds}.")
 
     def lines(b, show, note, num):
         """The approaches of a block with the variants in `show`: variant line, moves, and the checks of the moves.
@@ -601,10 +711,11 @@ def render(x, rows, max_skeletons=SKELETONS, min_spare=SPARE, hard=HARD, log=sys
     # last insertion
     for num, bs in enumerate(by_group(blocks_of(tried)), 1):
         parts_out = []
+        later = []          # the near misses after the skeleton's first: (block, variant), at the end of its list
         for b in bs:
             show, note = [], {}
-            # NOGOOD: one no-good shown per approach to 2qt, or one for the whole skeleton side
-            for part in ([[v for g in b['apps'] for v in g]] if NOGOOD == 'side' else b['apps']):
+            # one no-good shown per approach to 2qt: the one with the most pairs right after its last insertion
+            for part in b['apps']:
                 taken = [v for v in part if v.finished]
                 for v in taken:
                     v.passno = 1
@@ -614,9 +725,20 @@ def render(x, rows, max_skeletons=SKELETONS, min_spare=SPARE, hard=HARD, log=sys
                 show += [v for v in taken if v.within]
                 if bad:
                     one = min(bad, key=lambda v: (-v.pairs, v.order, v.c['key']))
-                    show.append(one)
                     note[id(one)] = 'no good'
-            parts_out.append((b, show, lines(b, show, note, num)))
+                    if any(nb for _, _, nb in parts_out) or any(id(v) in note for v in show):
+                        later.append((b, one))
+                    else:
+                        show.append(one)
+            parts_out.append((b, show, note))
+        parts_out = [(b, show, lines(b, show, note, num)) for b, show, note in parts_out]
+        if later:
+            # the other near misses, one per approach, nested under one line (collapsed in the web app)
+            body = [l for b in bs for l in lines(b, [v for bb, v in later if bb is b], {id(v): 'no good' for _, v in later}, num)]
+            n = len(later)
+            more = [f"- {NEAR_MISS.format(n=n, s='s' * (n != 1))}"] + ['    ' + l for l in body]
+        else:
+            more = []
         out.append(ghead(bs, num))
         out.append('')
         if not any(body for _, _, body in parts_out):
@@ -626,13 +748,17 @@ def render(x, rows, max_skeletons=SKELETONS, min_spare=SPARE, hard=HARD, log=sys
             msg = empty(dict(apps=[[v for b, _, _ in parts_out for g in b['apps'] for v in g]]), shows)
             out.append(f'- {msg}')
         else:
+            moved = {id(bb) for bb, _ in later}
             for b, show, body in parts_out:
                 if body:
                     out += body
+                elif id(b) in moved:
+                    continue            # its near misses are under the "more near-miss HTRs" line
                 else:
                     stats['empty_part'] += 1
                     msg = empty(b, show)
                     out.append(f'- {part_name(b)}: {msg[0].lower()}{msg[1:]}')
+            out += more
         out.append('')
     found = len(solved)
     # hard to find: finishes within goal on the skeletons that are not gone through
@@ -712,22 +838,30 @@ DATE = '26 Nov 2026'
 
 # the block shown under "How to read an example": one skeleton's list of one example, as it is printed (SAMPLE_ID)
 SAMPLE_ID = '4b2-02'
-SAMPLE = """Skeleton #8 U R2 U R2 U F2 U has HH corners, L=7, 5 spare moves. On inverse, (D' B2 U L2 D R2 D') has HH corners.
+SAMPLE = """Skeleton #8 based on corner solution D B2 D L2 U R2 B2 U. L=7, 5 spare moves. HH corners on normal, HH corners on inverse.
 
 - (U') U
     - After L2 B2 L2 F2, 1qt edges will be RD (good) and FH (good): +0+3+2(+0)
         - L2 B2 L2 F2 U' F2 R2 L2 D // no good
 - **D B2 D**
-    - After L2, 1qt edges will be RH (good) and FH (good): +0+0+3(+0)
-        - L2 U B2 L2 B2 L2 U' // no good
     - After R2, 1qt edges will be RH (good) and FH (good): +0+0+3(+0)
         - **R2 U L2 B2 L2 B2 U L2 R2 // 12**
-- D (D')
-    - After (B2 L2 B2 L2), 1qt edges will be FD (good) and RH (good): +0+3+2(+0)
-        - (B2 L2 B2 L2 U' F2 R2 L2 D) // no good
-- (U' L2 U)
-    - After (F2 R2 B2 R2), 1qt edges will be RH (good) and FH (good): +0+3+0(+0)
-        - (F2 R2 B2 R2 U' B2 U) // no good
+- 5 more near-miss HTRs
+    - (U') U'
+        - After R2 B2 R2 U2 B2, 1qt edges will be RD (good) and FD (good): +0+4+0(+1)
+            - R2 B2 R2 U2 B2 U' B2 U' // no good
+    - D B2 D
+        - After L2, 1qt edges will be RH (good) and FH (good): +0+0+3(+0)
+            - L2 U B2 L2 B2 L2 U' // no good
+    - D (D')
+        - After (B2 L2 B2 L2), 1qt edges will be FD (good) and RH (good): +0+3+2(+0)
+            - (B2 L2 B2 L2 U' F2 R2 L2 D) // no good
+    - D (D)
+        - After (F2 L2 B2 U2 L2), 1qt edges will be FD (good) and RD (good): +0+4+0(+1)
+            - (F2 L2 B2 U2 L2 U' L2 U') // no good
+    - (U' L2 U)
+        - After (F2 R2 B2 R2), 1qt edges will be RH (good) and FH (good): +0+3+0(+0)
+            - (F2 R2 B2 R2 U' B2 U) // no good
 """
 
 INTRO = """# The skeleton/variant meta: example solves
@@ -757,10 +891,12 @@ For each skeleton:
 {sample}
 ```
 
-**Skeleton #n ...** solves corners up to a possible corner swap. Variants are searched in both directions, with a possible U/D pre-move.
+**Skeleton #n based on corner solution ...** a corners-only solution, written for the normal scramble; L is the length of its skeleton, the solution with any corner swap taken out. Variants are searched in both directions, with a possible U/D pre-move.
   - **(U') ... U**: the approach to 2qt. Up to one extra move is allowed.
     - **After ...** setup to a 2qt trigger and the full penalty's lower bound
-      - **X2 U Y2 D ...** the rest of the within-goal solution, or the near-miss approach to HTR"""
+      - **X2 U Y2 D ...** the rest of the within-goal solution, or the near-miss approach to HTR
+
+**N more near-miss HTRs** the near misses of the skeleton's other approaches, one per approach (collapsed in the app)"""
 
 
 def document(done, max_skeletons=SKELETONS, min_spare=SPARE, hard=HARD):
@@ -819,13 +955,12 @@ def cut_form(form, nq, setup=False):
 
 
 def main():
-    global HH, PAIR_END, NOGOOD, CAP, UNSOLVED, REVERSE, SLACK, HCAP
+    global HH, PAIR_END, CAP, UNSOLVED, REVERSE, SLACK, HCAP
     ap = argparse.ArgumentParser()
     ap.add_argument('ids', nargs='+')
     ap.add_argument('--skeletons', type=int, default=SKELETONS, help='skeletons gone through (0: all)')
     ap.add_argument('--spare', type=int, default=SPARE, help='fewest spare moves of a skeleton that is gone through')
     ap.add_argument('--hard', type=int, default=HARD, help='hard-to-find finishes shown from the other skeletons')
-    ap.add_argument('--nogood', choices=['side', 'approach'], default=NOGOOD, help='one no-good variant shown per skeleton side, or per approach to 2qt')
     ap.add_argument('--hh', choices=['premove', 'both', 'full'], default=HH, help='HH skeletons of 3+ quarter turns: the premove in place of the skeleton, both, or the skeleton only')
     ap.add_argument('--cap', type=int, default=CAP or 0, help='drop the variants with P+S+T over this, as the write-up does with 5 (0: no cap)')
     ap.add_argument('--no-pair-end', action='store_true', help='leave out the HH skeletons that end with two quarter turns in a row')
@@ -838,7 +973,7 @@ def main():
     ap.add_argument('--fresh', action='store_true', help='rerun the solver even if its lines are cached')
     ap.add_argument('--reread', action='store_true', help='have the solver read every printed within-goal solution')
     a = ap.parse_args()
-    HH, PAIR_END, NOGOOD, CAP = a.hh, not a.no_pair_end, a.nogood, a.cap or None
+    HH, PAIR_END, CAP = a.hh, not a.no_pair_end, a.cap or None
     UNSOLVED, REVERSE, SLACK = (None if a.unsolved < 0 else a.unsolved), not a.keep_order, a.slack
     HCAP = a.hcap
     sc = scrambles()
