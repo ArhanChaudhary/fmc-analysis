@@ -7,6 +7,9 @@ import { asMarkdown } from './pipeline.mjs';
 const $ = (id) => document.getElementById(id);
 const form = $('form');
 const fields = [...form.querySelectorAll('[name]')];
+const names = [...new Set(fields.map((f) => f.name))];
+const inputs = (name) => fields.filter((f) => f.name === name);
+const truthy = (v) => v === true || v === 1 || v === '1' || v === 'true';
 const AXIS_NOTE = {
   'F/B': 'x, with F on top',
   'R/L': "z', with R on top",
@@ -23,43 +26,48 @@ function setStatus(text, error = false) {
   $('status').classList.toggle('error', error);
 }
 
+/** The form's options by name: radio buttons give the chosen value, checkboxes true/false, numbers numbers. */
 function options() {
   const o = {};
-  for (const f of fields) {
-    o[f.name] = f.type === 'checkbox' ? f.checked : f.type === 'number' ? Number(f.value) : f.value;
+  for (const n of names) {
+    const [f, ...more] = inputs(n);
+    if (f.type === 'radio') o[n] = [f, ...more].find((r) => r.checked)?.value;
+    else if (f.type === 'checkbox') o[n] = f.checked;
+    else o[n] = f.type === 'number' ? Number(f.value) : f.value;
   }
   return o;
 }
 
 function setOptions(o) {
-  for (const f of fields) {
-    if (!(f.name in o)) continue;
-    if (f.type === 'checkbox') f.checked = Boolean(o[f.name]);
-    else f.value = o[f.name] ?? '';
+  for (const n of names) {
+    if (!(n in o)) continue;
+    const [f, ...more] = inputs(n);
+    if (f.type === 'radio') for (const r of [f, ...more]) r.checked = r.value === String(o[n]);
+    else if (f.type === 'checkbox') f.checked = truthy(o[n]);
+    else f.value = o[n] ?? '';
   }
 }
 
-/** The options from annotate.py's defaults as the form shows them (unsolved/keep_order are document-only). */
+/** annotate.py's defaults for the options the form has (hcap is a number there, a checkbox here: 1 is on). */
 function formDefaults(d) {
-  const { unsolved, keep_order, ...rest } = d;
-  return rest;
+  return Object.fromEntries(names.filter((n) => n in d).map((n) => [n, d[n]]));
 }
 
 function fromHash() {
   const h = new URLSearchParams(location.hash.slice(1));
   const o = {};
-  for (const f of fields) {
-    if (h.has(f.name)) o[f.name] = f.type === 'checkbox' ? h.get(f.name) === '1' : h.get(f.name);
-  }
+  for (const n of names) if (h.has(n)) o[n] = h.get(n);
   return { scramble: h.get('s') ?? '', options: o };
 }
 
+/** The address of this solve: the scramble and the options that differ from the defaults. */
 function permalink() {
   const h = new URLSearchParams({ s: $('scramble').value.trim().replace(/\s+/g, ' ') });
-  const o = options();
   const d = formDefaults(defaults);
-  for (const [k, v] of Object.entries(o)) {
-    if (String(v) !== String(d[k])) h.set(k, typeof v === 'boolean' ? (v ? '1' : '0') : String(v));
+  for (const [k, v] of Object.entries(options())) {
+    if (typeof v === 'boolean') {
+      if (v !== truthy(d[k])) h.set(k, v ? '1' : '0');
+    } else if (String(v) !== String(d[k])) h.set(k, String(v));
   }
   return `${location.origin}${location.pathname}#${h.toString()}`;
 }

@@ -28,8 +28,8 @@ _opts = {}
 
 
 def defaults():
-    return json.dumps(dict(skeletons=A.SKELETONS, spare=A.SPARE, hard=A.HARD, hh=A.HH,
-                           cap=A.CAP or 0, no_pair_end=not A.PAIR_END, hcap=A.HCAP, slack=A.SLACK,
+    return json.dumps(dict(skeletons=A.SKELETONS, spare=A.SPARE, hard=A.HARD, hh=A.HH, cap=A.CAP or 0,
+                           hcap=A.HCAP, slack=A.SLACK, ext_order=A.EXT_ORDER, null_ext=A.NULL_EXT,
                            unsolved=A.UNSOLVED, keep_order=not A.REVERSE))
 
 
@@ -37,10 +37,10 @@ def configure(opts_json='{}'):
     """`main()`'s globals from its options (argparse names; missing ones keep their defaults)."""
     global _opts
     a = dict(json.loads(defaults()), **json.loads(opts_json))
-    # as main(): HH, PAIR_END, CAP = ...; UNSOLVED, REVERSE, SLACK = ...; HCAP = ...
-    A.HH, A.PAIR_END, A.CAP = a['hh'], not a['no_pair_end'], a['cap'] or None
+    # as main(): HH, CAP, EXT_ORDER, NULL_EXT = ...; UNSOLVED, REVERSE, SLACK = ...; HCAP = ...
+    A.HH, A.CAP, A.EXT_ORDER, A.NULL_EXT = a['hh'], a['cap'] or None, a['ext_order'], bool(a['null_ext'])
     A.UNSOLVED, A.REVERSE, A.SLACK = (None if a['unsolved'] is None or a['unsolved'] < 0 else a['unsolved']), not a['keep_order'], a['slack']
-    A.HCAP = a['hcap']
+    A.HCAP = int(a['hcap'])          # a number on the command line, a checkbox in the app (on: 1)
     _opts = a
     _done.clear()
 

@@ -26,11 +26,22 @@
         <label>Skeletons to check (ordered by HTR length) <input name="skeletons" type="number" min="0" max="50"></label>
         <label>Minimum spare moves per skeleton <input name="spare" type="number" min="0" max="10"></label>
         <label>Maximum extra moves to HTR <input name="cap" type="number" min="0" max="20" title="0: no maximum"></label>
-        <label>Moves left for the finish at HTR (0: no cap) <input name="hcap" type="number" min="0" max="5"></label>
         <label>Spare moves must exceed lower bound by <input name="slack" type="number" min="0" max="5"></label>
-        <label>HH skeletons of 3+ quarter turns
-          <select name="hh"><option value="both">premove, then linearly</option><option value="premove">premove only</option><option value="full">linearly only</option></select></label>
-        <label class="svm-check"><input name="no_pair_end" type="checkbox"> Leave out HH skeletons that end with two quarter turns</label>
+      </div>
+      <div class="svm-grid">
+        <fieldset>
+          <legend>Skeletons ending with a quarter turn</legend>
+          <label class="svm-radio"><input type="radio" name="hh" value="premove"> Premove only</label>
+          <label class="svm-radio"><input type="radio" name="hh" value="full"> Linear only</label>
+          <label class="svm-radio"><input type="radio" name="hh" value="both"> Premove, then linear</label>
+          <label class="svm-radio"><input type="checkbox" name="hcap"> Linear requires an extra spare move after HTR</label>
+        </fieldset>
+        <fieldset>
+          <legend>Extensions with extra quarter turns</legend>
+          <label class="svm-radio"><input type="radio" name="ext_order" value="length"> Ordered by HTR length</label>
+          <label class="svm-radio"><input type="radio" name="ext_order" value="after"> Only after skeletons with no extra quarter turns</label>
+          <label class="svm-radio"><input type="checkbox" name="null_ext"> Include null extensions like U U'</label>
+        </fieldset>
       </div>
       <button type="button" id="reset">Reset options</button>
     </details>

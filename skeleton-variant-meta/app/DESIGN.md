@@ -108,8 +108,13 @@ only if load time turns out to matter, and only once the meta settles.
 
 - **Input:** a full scramble or a DR-move word. If the scramble is a DR on another axis, rotate it automatically and
   say so. If it isn't a DR, explain why.
-- **Options:** skeletons, spare, hard, cap, hcap, slack, hh (no-good variants: since 28 Nov, one per approach,
-  the ones after a skeleton's first collapsed under "N more near-miss HTRs", in place of the `nogood` option). These are `annotate.py`'s argparse flags, with
+- **Options** (as revised 28 Nov): skeletons to check, minimum spare moves, maximum extra moves to HTR, the margin of
+  spare moves over the bound; for skeletons ending with a quarter turn, premove only / linear only / premove then
+  linear and whether the linear check needs an extra spare move after HTR (`hcap`); for extensions with extra
+  quarter turns, ordered by HTR length or only after the skeletons with none (`ext_order`) and whether null
+  extensions like U U' are included (`null_ext`). No-good variants: one per approach, the ones after a skeleton's
+  first collapsed under "N more near-miss HTRs". A null insertion directly before or after a quarter turn is never
+  allowed (annotate.py `qt_run`); `nogood` and `no_pair_end` are gone. These are `annotate.py`'s argparse flags, with
   the same defaults.
 - **Output:** the markdown rendered with `marked`, with one collapsible block per skeleton. Buttons to copy the
   markdown and to make a permalink (`#s=<scramble>&…`, so no server is needed).

@@ -147,6 +147,17 @@ try {
   check(r.status.startsWith('Done') && r.output.includes('DR on F/B') && r.output.includes(last),
     `${x.id} as a DR on F/B: "${r.status}", note shown`);
 
+  // options from a permalink reach the form, and the defaults stay where they are
+  await p.open('about:blank');
+  await sleep(300);
+  await p.open(`${site}#${new URLSearchParams({ s: x.scramble, ext_order: 'length', null_ext: '0', hh: 'premove' })}`);
+  for (let i = 0; i < 240 && !/^Done|^Can’t|wrong/.test(await p.evaluate("document.getElementById('status').textContent")); i++) await sleep(500);
+  const form = await p.evaluate(`(() => { const v = (n) => [...document.querySelectorAll('[name=' + n + ']')].find((r) => r.checked)?.value;
+    const c = (n) => document.querySelector('[name=' + n + ']').checked;
+    return { hh: v('hh'), ext_order: v('ext_order'), null_ext: c('null_ext'), hcap: c('hcap') }; })()`);
+  check(form.hh === 'premove' && form.ext_order === 'length' && form.null_ext === false && form.hcap === true,
+    `options from a permalink: ${JSON.stringify(form)}`);
+
   r = await solveAt(p, "R U R' U'", 60);
   check(r.status.startsWith('Can’t solve this: not a DR'), `not a DR: "${r.status}"`);
   p.close();
