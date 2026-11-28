@@ -1,0 +1,70 @@
+"""annotate.py in the browser (Pyodide): the few lines that stand in for its command line and its `dump()`.
+
+annotate.py and fmccube.py are copied, as they are, into Pyodide's file system next to this file (the directory is put
+on sys.path), so every change to annotate.py reaches the app with no second copy.  This file holds only what
+annotate.py does around `render` and `document`, in `main()` and `dump()`:
+
+  defaults()             the options `main()` takes, with annotate.py's defaults (its argparse names)
+  configure(opts)        set annotate.py's globals from the options, as `main()` does
+  solver_args(x)         the arguments `dump()` gives the solver for scramble x: dr moves, m, pmax, cap, goal
+  render(x, rows_path)   annotate.render on the solver's lines (a JSONL file) -> {"text": markdown, "info": ...}
+  document()             annotate.document on everything rendered since the last configure()
+
+x is a scramble record as in examples/data/*.jsonl: id, section, scramble (any moves), dr_scramble (DR moves).
+Values go in and out as JSON strings, so the caller needs nothing of Pyodide's type conversion.
+
+If annotate.py changes `main()`'s options or `dump()`'s solver arguments, change them here too."""
+import io
+import json
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import annotate as A  # noqa: E402
+
+_done = []
+_opts = {}
+
+
+def defaults():
+    return json.dumps(dict(skeletons=A.SKELETONS, spare=A.SPARE, hard=A.HARD, nogood=A.NOGOOD, hh=A.HH,
+                           cap=A.CAP or 0, no_pair_end=not A.PAIR_END, hcap=A.HCAP, slack=A.SLACK,
+                           unsolved=A.UNSOLVED, keep_order=not A.REVERSE))
+
+
+def configure(opts_json='{}'):
+    """`main()`'s globals from its options (argparse names; missing ones keep their defaults)."""
+    global _opts
+    a = dict(json.loads(defaults()), **json.loads(opts_json))
+    # as main(): HH, PAIR_END, NOGOOD, CAP = ...; UNSOLVED, REVERSE, SLACK = ...; HCAP = ...
+    A.HH, A.PAIR_END, A.NOGOOD, A.CAP = a['hh'], not a['no_pair_end'], a['nogood'], a['cap'] or None
+    A.UNSOLVED, A.REVERSE, A.SLACK = (None if a['unsolved'] is None or a['unsolved'] < 0 else a['unsolved']), not a['keep_order'], a['slack']
+    A.HCAP = a['hcap']
+    _opts = a
+    _done.clear()
+
+
+def solver_args(x_json):
+    """As `dump()`: [dr moves, m, pmax, cap, goal], '-' for no override."""
+    x = json.loads(x_json)
+    m, g = A.SOLVE.get(x['section'], ('-', '-'))
+    return json.dumps([x['dr_scramble'], m, A.PMAX, A.CAP or A.OPEN, g])
+
+
+def render(x_json, rows_path):
+    x = json.loads(x_json)
+    rows = [json.loads(line) for line in open(rows_path)]
+    # dump()'s check that the lines were made with what this run asks for
+    _, _, pmax, cap, g = json.loads(solver_args(x_json))
+    assert rows[0]['pmax'] >= pmax and rows[0]['cap'] >= cap and (g == '-' or rows[0]['goal'] == int(g)), 'solver lines made with other arguments'
+    log = io.StringIO()
+    text, info, _ = A.render(x, rows, _opts['skeletons'], _opts['spare'], _opts['hard'], log=log)
+    _done.append((x, info, text))
+    return json.dumps(dict(text=text, info=info, log=log.getvalue()))
+
+
+def document():
+    return A.document(_done, _opts['skeletons'], _opts['spare'], _opts['hard'])
+
+
+configure()

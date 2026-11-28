@@ -1,7 +1,7 @@
 # Design: the skeleton/variant example generator as a client-side web app
 
-Status: proposal, 27 Nov 2026. Phases 0 and 1 done 28 Nov 2026 (see [Phase 0 results](#phase-0-results) and
-[Phase 1 results](#phase-1-results)).
+Status: proposal, 27 Nov 2026. Phases 0–2 done 28 Nov 2026 (see [Phase 0 results](#phase-0-results),
+[Phase 1 results](#phase-1-results) and [Phase 2 results](#phase-2-results)).
 
 ## Summary
 
@@ -142,9 +142,7 @@ only if load time turns out to matter, and only once the meta settles.
 
 0. **Spike (done):** the leave-slice IDA* and the memory breakdown. See [Phase 0 results](#phase-0-results).
 1. **Solver (done):** lib/bin split, the wasm crate, golden hashes in Node. See [Phase 1 results](#phase-1-results).
-2. **Output size, then the Python layer.** First cut what the solver hands to Python (phase 1 found one scramble
-   with 90 MB of output; see [Phase 1 results](#phase-1-results)), keeping `EXAMPLES.md` byte-identical. Then the
-   Pyodide shim; byte-identical `EXAMPLES.md` in Node.
+2. **Output size, then the Python layer (done).** See [Phase 2 results](#phase-2-results).
 3. **UI, Pages integration, permalinks.**
 4. **Later, only if needed:**
    - Run the N and I sides in two workers. That doubles memory, since workers can't share tables without
@@ -157,8 +155,9 @@ only if load time turns out to matter, and only once the meta settles.
 - **Memory:** an estimated 250–350 MB per tab (about 95 MB of tables, 50–80 MB for Pyodide, plus the 16–24 MB JSONL
   and the Python objects built from it). Fine on desktop, tight on phones. Phase 4's row trimming is the main lever.
 - **Worst-case output:** 2c4-07 writes 90 MB of JSONL and peaks at 533 MB natively. WebAssembly memory never
-  shrinks, so a worker that has run it keeps that much. Until the output is cut (phase 2), the worker should be
-  replaced after a large scramble.
+  shrinks, so a worker that has run it keeps that much. Phase 2's lean output cut it to 25 MB and the instance's
+  peak to 206 MiB; the app replaces the solver instance after a large scramble (above 256 MiB), as the Node test
+  does.
 - **Worst-case runtime:** 26.5 s for the slowest example (2c4-07). It runs in a worker with a progress line, so the page
   never freezes.
 
@@ -240,3 +239,48 @@ now starts by cutting it.
     rustup target add wasm32-unknown-unknown
     cd skeleton-variant-meta/app/solver && cargo build --release --target wasm32-unknown-unknown
     node golden/run_node.mjs        # exits 1 if any output differs from golden.tsv
+
+## Phase 2 results
+
+**Lean output.** `drvar metaannot … lean` (and `annotate(…, lean)` in the wasm module) writes only what
+`annotate.py` reads:
+
+- `members` was 76% of the bytes, and `annotate.py` reads it only in the checks of `Variant.member()`: on the
+  members as long as the class's shortest path, the fields `len`, `L`, `e`, `n`, `fe`, `re`, `bf`, `br`, `fr`,
+  through all/min/set/first tests. Lean output keeps exactly those members, with those fields, each distinct one
+  once in order, so every check runs on the same data.
+- `hpairs`, `hn`, `approach` and `common` are never read and are left out.
+- No row is dropped. `reduced()`, the mirror pairing and the consistency asserts look at every class, including ones
+  never printed, so dropping rows would mean moving annotate.py's selection into Rust.
+
+The full output stays the default; the golden test still passes on it (0 of 61 differ).
+
+| | full | lean |
+|---|---|---|
+| All 61 scrambles | 1,428 MB | 266 MB |
+| Largest (2c4-07) | 90 MB | 25 MB |
+
+**Check.** `python/check_examples.py OUTDIR` runs annotate.py as it is (fmccube through `PYTHONPATH`, the solver
+lines as its cache) and compares the document with `report/EXAMPLES.md`. From the native full output and from the
+wasm module's lean output, annotate.py writes byte-identical documents.
+
+**The committed intro is hand-edited.** Those documents differ from `report/EXAMPLES.md` in the intro (7 lines): the
+last "Reword" commits edited the report's intro directly, and annotate.py's `INTRO` was not updated. The examples
+themselves match byte for byte. The checks therefore compare the examples (from the first corner-case heading on)
+with the report, and report the intro separately. Regenerating the report with annotate.py as it is would undo
+those edits.
+
+**Pyodide.** `pyodide/shim.py` stands in for annotate.py's command line and `dump()`: the options as `main()` sets
+them, the solver arguments as `dump()` builds them, `render` and `document`. annotate.py and fmccube.py are copied in
+unchanged. `pyodide/run_node.mjs` runs the whole pipeline in Node (Pyodide 314.0.8, Python 3.14.2): wasm solver
+(lean), then annotate.py under Pyodide, then the document.
+
+- The examples are byte-identical to `report/EXAMPLES.md`, and the whole document is byte-identical to the one
+  CPython writes from the same solver lines.
+- Timings over the 61 scrambles: solver 195 s, rendering 13 s (under 1 s per scramble, 0.2 s on average); Pyodide
+  and annotate.py load in 1.2 s, the solver's model in 3.4 s.
+- Memory: the solver instance peaks at 206 MiB (replaced after a large scramble); the whole Node process,
+  Pyodide included, at 498 MB.
+
+    cd skeleton-variant-meta/app/pyodide && npm install
+    node run_node.mjs [--native DOC]       # DOC: python/check_examples.py's document from the same lean lines

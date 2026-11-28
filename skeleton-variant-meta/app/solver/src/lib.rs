@@ -8,9 +8,11 @@
 //!
 //!   alloc(len) -> ptr, dealloc(ptr, len)        memory for the input strings
 //!   init()                                      build the model (about a second); once, before the rest
-//!   annotate(ptr, len, m, pmax, cap, goal)      the lines of one DR given in DR moves (UTF-8 at ptr..ptr+len), as
-//!                                               `drvar metaannot RULES SCRAMBLE M PMAX CAP GOAL` prints them; m or
-//!                                               goal < 0: no override (the CLI's `-`)
+//!   annotate(ptr, len, m, pmax, cap, goal, lean)
+//!                                               the lines of one DR given in DR moves (UTF-8 at ptr..ptr+len), as
+//!                                               `drvar metaannot RULES SCRAMBLE M PMAX CAP GOAL [lean]` prints them;
+//!                                               m or goal < 0: no override (the CLI's `-`); lean != 0: only what
+//!                                               annotate.py reads (drvar's annot.rs `annotate`), which the app uses
 //!   result_ptr(), result_len()                  the output of the last call, or the panic message after a trap
 //!
 //! A failure (not DR moves, any `fatal!` or assertion) panics; wasm32 panics abort, so the call traps.  The panic
@@ -42,8 +44,8 @@ pub fn annotator() -> &'static Annotator<'static> {
 }
 
 /// The lines of one DR given in DR moves (the safe core of the `annotate` export).
-pub fn annotate_str(scr: &str, m: Option<usize>, pmax: u8, cap: u8, goal: Option<usize>) -> String {
-    annotator().annotate(scr, m, goal, pmax, cap)
+pub fn annotate_str(scr: &str, m: Option<usize>, pmax: u8, cap: u8, goal: Option<usize>, lean: bool) -> String {
+    annotator().annotate(scr, m, goal, pmax, cap, lean)
 }
 
 #[no_mangle]
@@ -70,10 +72,10 @@ pub extern "C" fn init() {
 /// # Safety
 /// `ptr..ptr+len` readable, as written by the caller into memory from `alloc`.
 #[no_mangle]
-pub unsafe extern "C" fn annotate(ptr: *const u8, len: usize, m: i32, pmax: i32, cap: i32, goal: i32) {
+pub unsafe extern "C" fn annotate(ptr: *const u8, len: usize, m: i32, pmax: i32, cap: i32, goal: i32, lean: i32) {
     let scr = std::str::from_utf8(std::slice::from_raw_parts(ptr, len)).unwrap_or_else(|_| panic!("scramble is not UTF-8"));
     let opt = |v: i32| (v >= 0).then_some(v as usize);
-    let out = annotate_str(scr, opt(m), pmax as u8, cap as u8, opt(goal));
+    let out = annotate_str(scr, opt(m), pmax as u8, cap as u8, opt(goal), lean != 0);
     set_result(out.into_bytes());
 }
 

@@ -1,0 +1,9 @@
+{
+  "name": "svm-pyodide-check",
+  "private": true,
+  "description": "Runs annotate.py under Pyodide in Node, on the wasm solver's output, for the web app's golden test",
+  "type": "module",
+  "devDependencies": {
+    "pyodide": "314.0.8"
+  }
+}
