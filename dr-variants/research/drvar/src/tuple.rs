@@ -696,6 +696,12 @@ pub fn run_rest(md: &Model, n: usize, seed: u64, mwant: usize, rulefile: &str, o
 /// The N of up to four rules for each case, from a file with one line per case (order of `metacases`).
 pub fn load_rules(cx: &mut Ctx, rulefile: &str) {
     let txt = std::fs::read_to_string(rulefile).unwrap_or_else(|e| fatal!("{rulefile}: {e}"));
+    load_rules_text(cx, &txt, rulefile);
+}
+
+/// `load_rules` from the text of the rules file (`name` for the messages).
+pub fn load_rules_text(cx: &mut Ctx, txt: &str, name: &str) {
+    let rulefile = name;
     let rows: Vec<Vec<u8>> = txt.lines().map(|l| l.split('\t').map(|v| v.trim().parse::<u8>().unwrap_or_else(|_| fatal!("{rulefile}: not a number: {l}"))).collect()).collect();
     assert_eq!(rows.len(), cx.md.cases.len(), "one line per case");
     let k = rows[0].len();

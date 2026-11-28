@@ -3,37 +3,10 @@
 //!
 //!   drvar run N SEED OUT.tsv      N uniform random DR states, one line per qualifying variant
 //!   drvar check N SEED            completeness checks (the path enumeration reproduces the exact optimum)
-macro_rules! fatal {
-    ($($arg:tt)*) => {{
-        eprintln!($($arg)*);
-        std::process::exit(1)
-    }};
-}
-
-#[allow(dead_code)]
-#[path = "../../../../judging-a-dr/research/drtools/src/class.rs"]
-mod class;
-#[allow(dead_code)]
-#[path = "../../../../judging-a-dr/research/drtools/src/core.rs"]
-mod core;
-#[allow(dead_code)]
-#[path = "../../../../judging-a-dr/research/drtools/src/quot.rs"]
-mod quot;
-#[allow(dead_code)]
-#[path = "../../../../judging-a-dr/research/drtools/src/reduced.rs"]
-mod reduced;
-mod model;
-mod split;
-mod search;
-mod crisp;
-mod crisp3;
-mod meta;
-mod tuple;
-mod stdcmp;
-mod stdord;
-mod annot;
-
-use crate::core::{perm_parity, St};
+use drvar::fatal;
+use drvar::{annot, core, crisp, crisp3, meta, model, search, split, stdcmp, stdord, tuple};
+use drvar::{random_dr, scramble_of, Rng};
+use drvar::core::St;
 use model::*;
 use rayon::prelude::*;
 use search::*;
@@ -51,46 +24,6 @@ const MMAX: usize = 6;
 const DEEPMAX: usize = 4;
 /// Most qualifying variants tested per skeleton family.
 const QCAP: usize = 2000;
-
-pub struct Rng(pub u64);
-impl Rng {
-    fn next(&mut self) -> u64 {
-        self.0 = self.0.wrapping_add(0x9E37_79B9_7F4A_7C15);
-        let mut z = self.0;
-        z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
-        z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
-        z ^ (z >> 31)
-    }
-    pub fn below(&mut self, n: u64) -> u64 { self.next() % n }
-}
-
-/// A uniformly random DR state.
-pub fn random_dr(md: &Model, rng: &mut Rng) -> St {
-    loop {
-        let c = rng.below(40320) as usize;
-        let e = rng.below(40320) as usize;
-        let s = rng.below(24) as usize;
-        let st = St::unrank(c, e, s);
-        if perm_parity(&st.c) ^ perm_parity(&st.e) == perm_parity(&st.s) && md.hg.get(&st).is_none() {
-            return st;
-        }
-    }
-}
-
-/// The DR moves that produce state x from solved (the inverse of an optimal finish).
-pub fn scramble_of(md: &Model, x: &St) -> Vec<usize> {
-    let mut s = *x;
-    let mut sol = Vec::new();
-    let mut lf = 6;
-    while md.opt(&s) > 0 {
-        let d = md.opt(&s);
-        let mv = (0..10).find(|&mv| allowed(lf, mv) && md.opt(&s.apply_move(mv)) + 1 == d).expect("table descent");
-        sol.push(mv);
-        s = s.apply_move(mv);
-        lf = FACE[mv];
-    }
-    sol.iter().rev().map(|&m| [2, 1, 0, 5, 4, 3, 6, 7, 8, 9][m]).collect()
-}
 
 struct Fam {
     m: usize,
@@ -158,7 +91,7 @@ fn analyse(md: &Model, hc: &HcIndex, jcl: &[[u8; 8]], x: &St, id: usize) -> Vec<
         (0..classes.len()).filter(|&c| class_fam[c] == f && classes[c].iter().any(|&s| is_variant(hc, &sks[s], &p.w))).collect()
     };
     // variants: every path of a considered family with S + T <= STMAX
-    let c0 = |s: &St| crate::core::rank_perm(&s.c);
+    let c0 = |s: &St| core::rank_perm(&s.c);
     let vars = paths(md, x, cap, qmax, |s, len, q| {
         // corner-only: some considered family must still be reachable within L_pre + STMAX
         let c = c0(s);
@@ -447,8 +380,8 @@ fn main() {
         }
         "path" => {
             // drvar path "SCRAMBLE" "PATH" : the HTR state after PATH, its case, and its half-turn finish
-            let x = word(&crate::core::parse_moves(args[2].as_bytes(), 64).unwrap());
-            let p = crate::core::parse_moves(args[3].as_bytes(), 64).unwrap();
+            let x = word(&core::parse_moves(args[2].as_bytes(), 64).unwrap());
+            let p = core::parse_moves(args[3].as_bytes(), 64).unwrap();
             let z = x.mul(word(&p));
             match md.hg.get(&z) {
                 None => println!("not in HTR"),
@@ -463,7 +396,7 @@ fn main() {
             // drvar two RUN.tsv N : for up to N failing examples, the skeleton's best finish and whether two insertions reach it
             let n: usize = args[3].parse().unwrap();
             let jlist: Vec<u32> = (0..md.hg.st.len() as u32)
-                .filter(|&i| md.hg.d3[i as usize] as u8 <= JMAX && md.jc[crate::core::rank_perm(&md.hg.st[i as usize].c)] && i != 0)
+                .filter(|&i| md.hg.d3[i as usize] as u8 <= JMAX && md.jc[core::rank_perm(&md.hg.st[i as usize].c)] && i != 0)
                 .collect();
             eprintln!("{} insertion blocks of at most {JMAX} half turns", jlist.len());
             let txt = std::fs::read_to_string(&args[2]).unwrap();
@@ -479,8 +412,8 @@ fn main() {
             let res: Vec<String> = ex
                 .par_iter()
                 .map(|(scr, vw, id)| {
-                    let x = word(&crate::core::parse_moves(scr.as_bytes(), 64).unwrap());
-                    let v = crate::core::parse_moves(vw.as_bytes(), 64).unwrap();
+                    let x = word(&core::parse_moves(scr.as_bytes(), 64).unwrap());
+                    let v = core::parse_moves(vw.as_bytes(), 64).unwrap();
                     let vb = v.len() + md.hg.d3[md.hg.get(&x.mul(word(&v))).unwrap() as usize] as usize;
                     match class_targets(&md, &hc, &jcl, &x, &v) {
                         None => format!("{id}\t{vw}\tno skeleton"),
@@ -574,8 +507,8 @@ fn main() {
         "lsb" => {
             // drvar lsb "SCRAMBLE" "PREFIX" : prefix length + optimal leave-slice finish after it (a floor for any
             // solution that keeps the prefix)
-            let x = word(&crate::core::parse_moves(args[2].as_bytes(), 64).unwrap());
-            let p = crate::core::parse_moves(args[3].as_bytes(), 64).unwrap();
+            let x = word(&core::parse_moves(args[2].as_bytes(), 64).unwrap());
+            let p = core::parse_moves(args[3].as_bytes(), 64).unwrap();
             println!("{} + {} = {}", p.len(), md.lsopt(&x.mul(word(&p))), p.len() + md.lsopt(&x.mul(word(&p))) as usize);
         }
         "crisp3" => {
@@ -621,7 +554,7 @@ fn main() {
                 .par_iter()
                 .map(|l| {
                     let f: Vec<&str> = l.split('\t').collect();
-                    let x = word(&crate::core::parse_moves(f[11].as_bytes(), 64).unwrap());
+                    let x = word(&core::parse_moves(f[11].as_bytes(), 64).unwrap());
                     assert_eq!(md.lsopt(&x) as usize, f[4].parse::<usize>().unwrap(), "scramble does not reproduce the DR");
                     let mut out = Vec::new();
                     for d in f[9].split("; ") {
@@ -650,7 +583,7 @@ fn main() {
         "crispwit" => {
             // drvar crispwit "SCRAMBLE" M KIND : per slack 0/1/2, a zero-bad-slice variant of the skeleton (M, KIND)
             // with every section at most slack over its minimum, plus the skeleton's best leave-slice solution
-            let x = word(&crate::core::parse_moves(args[2].as_bytes(), 64).unwrap());
+            let x = word(&core::parse_moves(args[2].as_bytes(), 64).unwrap());
             let m: usize = args[3].parse().unwrap();
             let kind = KIND_NAME.iter().position(|&k| k == args[4]).unwrap();
             let lp = skeleton_lengths(&md, &x, 6);
@@ -667,7 +600,7 @@ fn main() {
                         let z = x.mul(word(&r));
                         let zi = md.hg.get(&z).unwrap();
                         let cs = &md.cases[md.hcase[zi as usize] as usize];
-                        let fin = crate::crisp::ls_finish(&md, zi);
+                        let fin = crisp::ls_finish(&md, zi);
                         println!("slack {slack}: {} | {}  ({} + {} = {}; case {} bad {})", wname(&r), wname(&fin), r.len(), fin.len(), r.len() + fin.len(), cs.name(), cs.bad());
                     }
                 }
@@ -677,13 +610,13 @@ fn main() {
                 let sols = paths(&md, &x, bound, m, |s, _, _| md.lsopt(s) as usize, |_, mm, k, b| mm as usize == m && k as usize == kind && b as usize <= bound);
                 if let Some(p) = sols.iter().min_by_key(|p| p.best) {
                     let cs = &md.cases[md.hcase[p.z as usize] as usize];
-                    println!("best: {} | {}  ({} + {} = {}; case {} bad {})", wname(&p.w), wname(&crate::crisp::ls_finish(&md, p.z)), p.w.len(), p.best as usize - p.w.len(), p.best, cs.name(), cs.bad());
+                    println!("best: {} | {}  ({} + {} = {}; case {} bad {})", wname(&p.w), wname(&crisp::ls_finish(&md, p.z)), p.w.len(), p.best as usize - p.w.len(), p.best, cs.name(), cs.bad());
                     break;
                 }
             }
         }
         "crisp3x" => {
-            let x = word(&crate::core::parse_moves(args[2].as_bytes(), 64).unwrap());
+            let x = word(&core::parse_moves(args[2].as_bytes(), 64).unwrap());
             let hb = crisp3::HBalls::new(&md, 6);
             for l in crisp3::analyse(&md, &hb, &x, 0) {
                 println!("{l}");
@@ -706,7 +639,7 @@ fn main() {
             }
         }
         "crispx" => {
-            let x = word(&crate::core::parse_moves(args[2].as_bytes(), 64).unwrap());
+            let x = word(&core::parse_moves(args[2].as_bytes(), 64).unwrap());
             println!("subset {}  optimal leave-slice {}", md.subset(&x), md.lsopt(&x));
             for l in crisp::analyse(&md, &hc, &jcl, &x, 0, &[2, 3, 4, 5, 6]) {
                 println!("{l}");
@@ -714,7 +647,7 @@ fn main() {
         }
         "explain" => {
             // drvar explain "SCRAMBLE" : the scramble's DR (DR moves only), its skeletons and qualifying variants
-            let mv = crate::core::parse_moves(args[2].as_bytes(), 64).unwrap_or_else(|| fatal!("not DR moves"));
+            let mv = core::parse_moves(args[2].as_bytes(), 64).unwrap_or_else(|| fatal!("not DR moves"));
             let x = word(&mv);
             let lp = skeleton_lengths(&md, &x, MMAX);
             println!("subset {}  optimal finish {}", md.subset(&x), md.opt(&x));

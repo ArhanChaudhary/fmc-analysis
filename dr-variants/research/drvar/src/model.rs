@@ -181,6 +181,8 @@ pub struct Model {
     pub fin: Vec<u8>,
     /// optimal leave-slice DR finish of every DR state (judging-a-dr's ls_depth.u8), loaded on demand
     pub ls: Vec<u8>,
+    /// the leave-slice search `lsopt` uses when `ls` is not loaded
+    pub lsi: Option<crate::lsida::Lsida>,
     pub ccl: CornerClasses,
     pub sidx: SliceIndex,
 }
@@ -194,10 +196,20 @@ impl Model {
         let e630 = E630::new(&core, &cls);
         let ccl = CornerClasses::new(&core);
         let sidx = SliceIndex::new(&core);
-        Model { core, cls, cq, e630, hg: Hgrp::new(), cases: Vec::new(), case_of_kf: Vec::new(), hcase: Vec::new(), ckind: vec![255; 40320], jc: vec![false; 40320], hcorner: vec![false; 40320], rem: Vec::new(), exact: Vec::new(), fin: Vec::new(), ls: Vec::new(), ccl, sidx }
+        Model { core, cls, cq, e630, hg: Hgrp::new(), cases: Vec::new(), case_of_kf: Vec::new(), hcase: Vec::new(), ckind: vec![255; 40320], jc: vec![false; 40320], hcorner: vec![false; 40320], rem: Vec::new(), exact: Vec::new(), fin: Vec::new(), ls: Vec::new(), lsi: None, ccl, sidx }
     }
 
     pub fn new(cases_tsv: &str, exact_path: &str) -> Model {
+        let txt = std::fs::read_to_string(cases_tsv).unwrap_or_else(|e| fatal!("{cases_tsv}: {e}"));
+        eprintln!("reading the exact table {exact_path} ...");
+        let exact = std::fs::read(exact_path).unwrap_or_else(|e| fatal!("{exact_path}: {e}"));
+        Model::from_text(&txt, exact)
+    }
+
+    /// The model from the text of the cases file (cases216.tsv) and the exact table.  An empty `exact` leaves `opt`
+    /// out: nothing the skeleton/variant meta's readings (meta, tuple, annot) do calls it, so the web app, which has
+    /// no 1.3 GB table, passes an empty one.
+    pub fn from_text(cases_txt: &str, exact: Vec<u8>) -> Model {
         let core = Core::new();
         let cls = Classes::new(&core);
         let cq = CornerQuot::new(&core, &cls, true);
@@ -221,18 +233,18 @@ impl Model {
             exact: Vec::new(),
             fin: Vec::new(),
             ls: Vec::new(),
+            lsi: None,
             ccl,
             sidx,
         };
-        m.load_cases(cases_tsv);
+        m.load_cases(cases_txt);
         m.build_jc();
         for &c in &m.cls.hc {
             m.hcorner[c] = true;
         }
         m.build_rem(6);
-        eprintln!("reading the exact table {exact_path} ...");
-        m.exact = std::fs::read(exact_path).unwrap_or_else(|e| fatal!("{exact_path}: {e}"));
-        assert_eq!(m.exact.len(), m.ccl.nclass * ROW);
+        m.exact = exact;
+        assert!(m.exact.is_empty() || m.exact.len() == m.ccl.nclass * ROW, "exact table of the wrong size");
         m.fin = m.hg.d3.clone();
         m
     }
@@ -278,8 +290,7 @@ impl Model {
         }
     }
 
-    fn load_cases(&mut self, path: &str) {
-        let txt = std::fs::read_to_string(path).unwrap_or_else(|e| fatal!("{path}: {e}"));
+    fn load_cases(&mut self, txt: &str) {
         let nkf = self.cq.ncc * NE630 * 2;
         self.case_of_kf = vec![u16::MAX; nkf];
         let mut kind_of_cc: std::collections::HashMap<usize, u8> = std::collections::HashMap::new();
@@ -418,6 +429,19 @@ impl Model {
     /// Switch to leave-slice solutions: the finish of an HTR state solves corners and U/D edges only, and the
     /// pruning table is the optimal leave-slice DR finish.
     pub fn leave_slice(&mut self, ls_path: &str) {
+        self.leave_slice_fin();
+        self.ls = std::fs::read(ls_path).unwrap_or_else(|e| fatal!("{ls_path}: {e}"));
+        assert_eq!(self.ls.len(), self.ccl.nclass * 40320);
+    }
+
+    /// `leave_slice` without the table: `lsopt` searches (lsida.rs) instead of reading ls_depth.u8.
+    pub fn leave_slice_search(&mut self) {
+        self.leave_slice_fin();
+        self.lsi = Some(crate::lsida::Lsida::new(&self.core));
+    }
+
+    /// The finish of an HTR state for leave-slice solutions.
+    fn leave_slice_fin(&mut self) {
         // half-turn distance from the 12 slice-only states (E slice an even permutation, all else solved)
         let n = self.hg.st.len();
         let mut d = vec![255u8; n];
@@ -442,11 +466,12 @@ impl Model {
             }
         }
         self.fin = d;
-        self.ls = std::fs::read(ls_path).unwrap_or_else(|e| fatal!("{ls_path}: {e}"));
-        assert_eq!(self.ls.len(), self.ccl.nclass * 40320);
     }
     /// Optimal leave-slice DR finish.
     pub fn lsopt(&self, s: &St) -> u8 {
+        if self.ls.is_empty() {
+            return self.lsi.as_ref().expect("neither the leave-slice table nor the search").opt(&self.core, s);
+        }
         let (c, e) = (rank_perm(&s.c), rank_perm(&s.e));
         self.ls[self.ccl.cclass[c] as usize * 40320 + self.core.esym[self.ccl.csymto[c] as usize][e] as usize]
     }

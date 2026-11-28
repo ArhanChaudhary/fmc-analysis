@@ -24,6 +24,9 @@
 use crate::core::{Core, NC, NE, NS, NSYM};
 use std::fs::File;
 use std::io::Read;
+// read_exact_at is unix-only; without it (wasm32: skeleton-variant-meta/app builds dr-variants' drvar, which
+// includes this file for CornerClasses and SliceIndex) the two readers of the depth files below are left out
+#[cfg(unix)]
 use std::os::unix::fs::FileExt;
 use std::path::Path;
 
@@ -183,6 +186,7 @@ impl RowDepths {
 
     /// Read the row of class `k` from every depth file (one positioned read of 60,480 bytes per depth) and
     /// return `dep` with `dep[e * 12 + s12]` = optimal length of that reduced state (0xFF if in no file).
+    #[cfg(unix)]
     pub fn load(&mut self, data: &ExactData, k: usize) -> &[u8] {
         self.dep.fill(0xFF);
         for (d, file) in data.depth_files.iter().enumerate() {
@@ -207,6 +211,7 @@ impl RowDepths {
 }
 
 /// Exact optimal length of one state, looked up bit by bit in the depth files (None if the state is in no file).
+#[cfg(unix)]
 pub fn exact_depth(depth_files: &[File], bit: usize) -> Option<usize> {
     for (d, file) in depth_files.iter().enumerate() {
         let mut byte = [0u8];

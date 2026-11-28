@@ -23,7 +23,7 @@
 use crate::core::{rank_perm, St, MOVE_INV};
 use crate::meta::{bad_counts, goal_of, hpairs, pairs, qt_count, real_variants, Cls, Ctx, Uni};
 use crate::model::*;
-use crate::tuple::{load_rules, read, read_solution, Read, Sec};
+use crate::tuple::{load_rules_text, read, read_solution, Read, Sec};
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fmt::Write as _;
 
@@ -657,12 +657,32 @@ fn annotate(cx: &Ctx, sec: &Sec, fm: &Forms, scr: &str, x: &St, mwant: Option<us
 ///                                                              -> OUTDIR/ID.jsonl
 /// SCRAMBLE in DR moves; M overrides the DR's quarter turns (a 0c0 DR read as a 2qt one, goal 12), GOAL the goal
 /// that goes with them (10 + M; a 4a1 DR is given 12).  `-` for M or GOAL: no override.
+/// What `annotate` needs that does not depend on the DR, made once: the reading context with its rules, the
+/// symmetries and the skeleton forms.  The web app (skeleton-variant-meta/app) keeps one for the page's lifetime.
+pub struct Annotator<'a> {
+    cx: Ctx<'a>,
+    sec: Sec,
+    fm: Forms,
+}
+
+impl<'a> Annotator<'a> {
+    /// `rules_txt`: the text of a rules file (`name` for the messages).
+    pub fn new(md: &'a Model, rules_txt: &str, name: &str) -> Annotator<'a> {
+        let mut cx = Ctx::new(md);
+        load_rules_text(&mut cx, rules_txt, name);
+        Annotator { cx, sec: Sec::new(), fm: forms() }
+    }
+
+    /// The lines of one DR given in DR moves, as `drvar metaannot RULES "SCRAMBLE" ...` prints them.
+    pub fn annotate(&self, scr: &str, mwant: Option<usize>, gwant: Option<usize>, pmax: u8, cap: u8) -> String {
+        let x = word(&crate::core::parse_moves(scr.as_bytes(), 64).unwrap_or_else(|| fatal!("not DR moves: {scr}")));
+        annotate(&self.cx, &self.sec, &self.fm, scr, &x, mwant, gwant, pmax, cap)
+    }
+}
+
 pub fn run(md: &Model, args: &[String]) {
-    let mut cx = Ctx::new(md);
-    load_rules(&mut cx, &args[0]);
-    let sec = Sec::new();
-    let fm = forms();
-    let state = |scr: &str| word(&crate::core::parse_moves(scr.as_bytes(), 64).unwrap_or_else(|| fatal!("not DR moves: {scr}")));
+    let rules = std::fs::read_to_string(&args[0]).unwrap_or_else(|e| fatal!("{}: {e}", args[0]));
+    let an = Annotator::new(md, &rules, &args[0]);
     let num = |i: usize, d: u8| args.get(i).map_or(d, |a| a.parse().unwrap_or_else(|_| fatal!("not a number: {a}")));
     if let Some(list) = args[1].strip_prefix('@') {
         let dir = &args[2];
@@ -673,7 +693,7 @@ pub fn run(md: &Model, args: &[String]) {
             let mwant = f.get(2).and_then(|v| v.trim().parse().ok());
             let gwant = f.get(3).and_then(|v| v.trim().parse().ok());
             let t0 = std::time::Instant::now();
-            let s = annotate(&cx, &sec, &fm, f[1].trim(), &state(f[1].trim()), mwant, gwant, pmax, cap);
+            let s = an.annotate(f[1].trim(), mwant, gwant, pmax, cap);
             let path = format!("{dir}/{}.jsonl", f[0].trim());
             std::fs::write(&path, s).unwrap_or_else(|e| fatal!("{path}: {e}"));
             eprintln!("{path}  {:.1}s", t0.elapsed().as_secs_f64());
@@ -681,7 +701,7 @@ pub fn run(md: &Model, args: &[String]) {
     } else {
         let mwant = args.get(2).and_then(|v| v.parse().ok());
         let gwant = args.get(5).and_then(|v| v.parse().ok());
-        print!("{}", annotate(&cx, &sec, &fm, &args[1], &state(&args[1]), mwant, gwant, num(3, 1), num(4, 5)));
+        print!("{}", an.annotate(&args[1], mwant, gwant, num(3, 1), num(4, 5)));
     }
 }
 
