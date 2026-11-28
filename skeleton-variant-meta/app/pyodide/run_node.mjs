@@ -6,9 +6,8 @@
 // --prepare: take each scramble as the app does, from its full scramble alone (the solver's `prepare`: DR moves,
 // subset -> section), not from the data file's dr_scramble and section, which it must agree with.
 //
-// The document's examples (from the first corner-case heading on) must be report/EXAMPLES.md's byte for byte (its
-// intro is hand-edited, so it is only reported; ../python/check_examples.py does the same).  --native DOC: the whole
-// document must also be DOC byte for byte, the document CPython's annotate.py writes from the same solver lines
+// The document must be report/EXAMPLES.md byte for byte (where not, it says whether the examples or the intro
+// differ, as ../python/check_examples.py does).  --native DOC: it must also be DOC byte for byte, the document CPython's annotate.py writes from the same solver lines
 // (check_examples.py on the lean outputs of ../solver/golden/run_node.mjs).  --out DIR: also write the document and
 // each ID.md there.  Exits 1 if anything differs.  Needs the solver built (../solver: cargo build --release --target
 // wasm32-unknown-unknown).
@@ -89,8 +88,9 @@ const split = (text) => {
 };
 const [gi, ge] = split(doc);
 const [wi, we] = split(await readFile(new URL('skeleton-variant-meta/report/EXAMPLES.md', root), 'utf8'));
-let ok = ge === we;
-console.log(`examples ${ok ? 'identical to' : 'DIFFER from'} report/EXAMPLES.md; intro ${gi === wi ? 'identical' : 'differs (hand-edited in the report)'}`);
+let ok = ge === we && gi === wi;
+console.log(ok ? 'document identical to report/EXAMPLES.md'
+  : `document DIFFERS from report/EXAMPLES.md (examples ${ge === we ? 'identical' : 'differ'}, intro ${gi === wi ? 'identical' : 'differs'})`);
 if (native) {
   const same = doc === (await readFile(native, 'utf8'));
   console.log(`whole document ${same ? 'identical to' : 'DIFFERS from'} ${native} (CPython)`);

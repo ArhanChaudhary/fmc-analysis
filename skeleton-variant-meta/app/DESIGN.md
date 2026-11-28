@@ -264,19 +264,19 @@ The full output stays the default; the golden test still passes on it (0 of 61 d
 lines as its cache) and compares the document with `report/EXAMPLES.md`. From the native full output and from the
 wasm module's lean output, annotate.py writes byte-identical documents.
 
-**The committed intro is hand-edited.** Those documents differ from `report/EXAMPLES.md` in the intro (7 lines): the
-last "Reword" commits edited the report's intro directly, and annotate.py's `INTRO` was not updated. The examples
-themselves match byte for byte. The checks therefore compare the examples (from the first corner-case heading on)
-with the report, and report the intro separately. Regenerating the report with annotate.py as it is would undo
-those edits.
+**The committed intro was hand-edited.** At first those documents differed from `report/EXAMPLES.md` in the intro
+(7 lines): the "Reword" commits had edited the report's intro directly, and annotate.py's `INTRO` was not updated.
+The examples themselves matched byte for byte. `INTRO` (and `document()`, which added the line the report had
+dropped) has since been brought into line with the report, so annotate.py writes the report byte for byte and the
+checks require the whole document.
 
 **Pyodide.** `pyodide/shim.py` stands in for annotate.py's command line and `dump()`: the options as `main()` sets
 them, the solver arguments as `dump()` builds them, `render` and `document`. annotate.py and fmccube.py are copied in
 unchanged. `pyodide/run_node.mjs` runs the whole pipeline in Node (Pyodide 314.0.8, Python 3.14.2): wasm solver
 (lean), then annotate.py under Pyodide, then the document.
 
-- The examples are byte-identical to `report/EXAMPLES.md`, and the whole document is byte-identical to the one
-  CPython writes from the same solver lines.
+- The document is byte-identical to `report/EXAMPLES.md` (once `INTRO` matched; the examples were from the start),
+  and to the one CPython writes from the same solver lines.
 - Timings over the 61 scrambles: solver 195 s, rendering 13 s (under 1 s per scramble, 0.2 s on average); Pyodide
   and annotate.py load in 1.2 s, the solver's model in 3.4 s.
 - Memory: the solver instance peaks at 206 MiB (replaced after a large scramble); the whole Node process,
@@ -309,7 +309,8 @@ unchanged. `pyodide/run_node.mjs` runs the whole pipeline in Node (Pyodide 314.0
   independently, with nissy), with a DR word that makes it; 12 of them turned onto F/B and R/L are read back;
   non-DR scrambles are refused.
 - `pyodide/run_node.mjs --prepare` takes every example from its full scramble alone, as the app does (`prepare`, then
-  the section from the subset): the document is still byte-identical to CPython's, and its examples to the report.
+  the section from the subset): the document is still byte-identical to CPython's, and its examples to the report
+  (the intro was brought into line afterwards).
 
 **The page** (`web/`): `index.html`, `app.css`, `app.js` (form, options with annotate.py's defaults, status with
 elapsed time, Stop, copy as Markdown, copy link), `worker.js` (loads the solver and Pyodide, one scramble per message)

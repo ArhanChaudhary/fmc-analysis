@@ -5,10 +5,9 @@ usage: check_examples.py OUTDIR [DOC]
 
 OUTDIR holds one ID.jsonl per example scramble (the solver's lines: native `drvar metaannot`, or the wasm module's
 through ../solver/golden/run_node.mjs, full or lean).  annotate.py reads them as its cache (it runs the solver only
-for a scramble with no file) and writes the document to DOC (default OUTDIR/EXAMPLES.md).  Its examples (from the
-first corner-case heading on) must be those of skeleton-variant-meta/report/EXAMPLES.md byte for byte; the intro
-before them is compared too, but only reported, since the committed intro has been edited by hand since annotate.py
-last wrote it (28 Nov 2026).  annotate.py is run as it is, with fmccube found
+for a scramble with no file) and writes the document to DOC (default OUTDIR/EXAMPLES.md), which must be
+skeleton-variant-meta/report/EXAMPLES.md byte for byte.  Where they differ, it says whether the examples (from the
+first corner-case heading on) or the intro before them do.  annotate.py is run as it is, with fmccube found
 through PYTHONPATH, since its own sys.path entry is the build machine's /data/fmc path."""
 import os, re, subprocess, sys
 
@@ -32,6 +31,9 @@ def split(text):
 
 
 got, want = split(open(doc, encoding='utf-8').read()), split(open(REPORT, encoding='utf-8').read())
-print(f'{doc}: examples {"identical to" if got[1] == want[1] else "DIFFER from"} report/EXAMPLES.md; intro '
-      f'{"identical" if got[0] == want[0] else "differs (hand-edited in the report)"}')
-sys.exit(0 if got[1] == want[1] else 1)
+if got == want:
+    print(f'{doc}: identical to report/EXAMPLES.md')
+    sys.exit(0)
+print(f'{doc}: DIFFERS from report/EXAMPLES.md (examples {"identical" if got[1] == want[1] else "differ"}, intro '
+      f'{"identical" if got[0] == want[0] else "differs"})')
+sys.exit(1)
