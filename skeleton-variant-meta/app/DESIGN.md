@@ -1,7 +1,7 @@
 # Design: the skeleton/variant example generator as a client-side web app
 
-Status: proposal, 27 Nov 2026. Phase 0 done 28 Nov 2026 (see [Phase 0 results](#phase-0-results)); nothing else is
-built yet.
+Status: proposal, 27 Nov 2026. Phases 0 and 1 done 28 Nov 2026 (see [Phase 0 results](#phase-0-results) and
+[Phase 1 results](#phase-1-results)).
 
 ## Summary
 
@@ -50,8 +50,8 @@ The two `.wasm` pieces can be one module; they are listed separately only to sho
 
 ### 1. Solver crate (Rust → wasm32)
 
-Restructure `dr-variants/research/drvar` into a library plus a binary, with a thin `drvar-web` crate (wasm-bindgen)
-on top. The CLI keeps working exactly as it does now. The changes are all small:
+Restructure `dr-variants/research/drvar` into a library plus a binary, with a thin wasm crate (`solver/`,
+a plain C ABI; built in phase 1) on top. The CLI keeps working exactly as it does now. The changes are all small:
 
 - **lib/bin split.** Move the module list, `fatal!` and the crate-level constants (`STMAX`, …) from `main.rs` into
   `lib.rs`. The `#[path]` includes of `judging-a-dr/research/drtools` stay as they are.
@@ -69,9 +69,10 @@ on top. The CLI keeps working exactly as it does now. The changes are all small:
 - **`fatal!` panics** instead of calling `process::exit` in the library build, with `console_error_panic_hook` so the
   panic message reaches the UI.
 - **`annot::annotate` becomes `pub`.** The web crate exports `annotate(dr_moves, m, pmax, cap, goal) -> String`, the
-  same JSONL the CLI prints, plus helpers: `subset`, `dr_word`, `lsopt`.
-- **rayon** compiles for wasm32 and is never called on this path. Put it behind a cargo feature anyway, so a stray
-  call can't panic.
+  same JSONL the CLI prints. Phase 1 built only `annotate`; the helpers (`subset`, `dr_word`, `lsopt`) come with the
+  UI in phase 3, which is the first thing that needs them.
+- **rayon** compiles for wasm32 and is never called on this path, so phase 1 left it as it is. A cargo feature would
+  guard against a stray call panicking.
 
 **Replacing the leave-slice table.** One small module covers two jobs:
 
@@ -120,10 +121,10 @@ only if load time turns out to matter, and only once the meta settles.
 - Code lives in `skeleton-variant-meta/app/`: `solver/` (the wasm crate) and `web/` (`index.html`, `worker.js`,
   `shim.py`).
 - In `scripts/build-pages.sh`, add a step that:
-  - runs `wasm-pack build --release`,
+  - runs `cargo build --release --target wasm32-unknown-unknown` in `solver/`,
   - copies `annotate.py` and `fmccube.py` in,
   - writes the result under `skeleton-variant-meta/app/` in the site output.
-- In the Pages workflow, add the wasm32 target and wasm-pack, with a cargo cache (about 1–2 minutes per deploy).
+- In the Pages workflow, add the `wasm32-unknown-unknown` target, with a cargo cache (about 1–2 minutes per deploy).
 - Pyodide: load it from jsDelivr at first, and vendor it later if the site should be self-contained.
 - No COOP/COEP headers are needed, because nothing uses `SharedArrayBuffer`. GitHub Pages can't set those headers
   anyway.
@@ -140,13 +141,14 @@ only if load time turns out to matter, and only once the meta settles.
 ## Phases
 
 0. **Spike (done):** the leave-slice IDA* and the memory breakdown. See [Phase 0 results](#phase-0-results).
-1. **Solver:** lib/bin split, the wasm crate, golden hashes in Node.
-2. **Python layer:** Pyodide shim; byte-identical `EXAMPLES.md` in Node.
+1. **Solver (done):** lib/bin split, the wasm crate, golden hashes in Node. See [Phase 1 results](#phase-1-results).
+2. **Output size, then the Python layer.** First cut what the solver hands to Python (phase 1 found one scramble
+   with 90 MB of output; see [Phase 1 results](#phase-1-results)), keeping `EXAMPLES.md` byte-identical. Then the
+   Pyodide shim; byte-identical `EXAMPLES.md` in Node.
 3. **UI, Pages integration, permalinks.**
 4. **Later, only if needed:**
    - Run the N and I sides in two workers. That doubles memory, since workers can't share tables without
      `SharedArrayBuffer`.
-   - Have Rust emit fewer rows, to cut the 16–24 MB JSONL and the Python dicts built from it.
    - Random-DR generation for practice.
 
 ## Risks
@@ -154,7 +156,10 @@ only if load time turns out to matter, and only once the meta settles.
 - **Leave-slice search speed:** settled by phase 0 (about 1.1 s worst case in wasm, under 2 ms typical).
 - **Memory:** an estimated 250–350 MB per tab (about 95 MB of tables, 50–80 MB for Pyodide, plus the 16–24 MB JSONL
   and the Python objects built from it). Fine on desktop, tight on phones. Phase 4's row trimming is the main lever.
-- **Worst-case runtime:** about 20 s for the slowest example. It runs in a worker with a progress line, so the page
+- **Worst-case output:** 2c4-07 writes 90 MB of JSONL and peaks at 533 MB natively. WebAssembly memory never
+  shrinks, so a worker that has run it keeps that much. Until the output is cut (phase 2), the worker should be
+  replaced after a large scramble.
+- **Worst-case runtime:** 26.5 s for the slowest example (2c4-07). It runs in a worker with a progress line, so the page
   never freezes.
 
 ## Phase 0 results
@@ -191,3 +196,47 @@ HTR group (`Hgrp`: 663,552 states, a `HashMap` index and parent links) is the la
 a sorted-key index in place of the `HashMap` would be the first saving if memory gets tight.
 
 **Found for phase 1.** `reduced.rs` doesn't compile for wasm (see the solver-crate section above).
+
+## Phase 1 results
+
+**What changed.**
+
+- `dr-variants/research/drvar` is now a library (`src/lib.rs`: the modules, `fatal!`, `Rng`, `random_dr`,
+  `scramble_of`) and a binary (`src/main.rs`: the commands and their file paths). `fatal!` panics on wasm.
+- `Model::from_text` builds the model from the text of `cases216.tsv`; an empty exact table is allowed.
+  `Model::new` reads the files and calls it, as before.
+- `Model::leave_slice_search` computes the leave-slice finishes and uses `src/lsida.rs` (the phase-0 search) for
+  `lsopt`; `leave_slice` still reads `ls_depth.u8`. `load_rules_text` takes the rules as text.
+- `annot::Annotator` holds what `annotate` needs apart from the DR (context with rules, symmetries, skeleton
+  forms); `drvar metaannot` goes through it too.
+- `judging-a-dr/research/drtools/src/reduced.rs`: the `FileExt` import and its two readers
+  (`RowDepths::load`, `exact_depth`) are behind `#[cfg(unix)]`. Nothing changes on unix; drtools builds as before.
+- `solver/` is the wasm crate (`svm-solver`). It exports a plain C ABI (`alloc`, `dealloc`, `init`, `annotate`,
+  `result_ptr`, `result_len`) instead of using wasm-bindgen, so the build needs only the `wasm32-unknown-unknown`
+  target, not wasm-pack. A panic leaves its message in the result buffer before the trap. The module is 314 KB.
+
+**Golden test.** `solver/golden/golden.tsv` has the length and SHA-256 of `drvar metaannot`'s output for each of the
+61 example scrambles, with the arguments `annotate.py`'s `dump()` uses. It was made with `make_golden.py` from the
+solver as it was before the split (paths patched for the machine, exact table not loaded, which changes nothing).
+Both match it byte for byte, 0 of 61 differing:
+
+- the refactored native CLI (`make_golden.py DRVAR RULES OUTDIR`, then `make_golden.py --check`);
+- the wasm module in Node 22 (`node solver/golden/run_node.mjs`), which uses the leave-slice search.
+
+**Wasm timings (Node 22).**
+
+| | |
+|---|---|
+| `init` (building the model and the search tables) | 3.5 s |
+| Per scramble | median 1.8 s, max 26.5 s (2c4-07), total 200 s for all 61 |
+
+On 2c4-07 the native CLI takes 25.2 s, so on that scramble wasm is barely slower. Its cost is the size of the
+output (90 MB; the next largest are 37 and 32 MB), not wasm overhead. That output, and the 533 MB native peak that
+comes with it, is now the main risk, for memory and for Pyodide, which would have to parse it. That's why phase 2
+now starts by cutting it.
+
+**Build.**
+
+    rustup target add wasm32-unknown-unknown
+    cd skeleton-variant-meta/app/solver && cargo build --release --target wasm32-unknown-unknown
+    node golden/run_node.mjs        # exits 1 if any output differs from golden.tsv

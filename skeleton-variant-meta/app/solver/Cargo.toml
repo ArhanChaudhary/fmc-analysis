@@ -1,0 +1,16 @@
+[package]
+name = "svm-solver"
+version = "0.1.0"
+edition = "2021"
+description = "The skeleton/variant meta's solver (dr-variants' drvar metaannot) as a WebAssembly module for the web app"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+drvar = { path = "../../../dr-variants/research/drvar" }
+
+[profile.release]
+opt-level = 3
+codegen-units = 1
+lto = true
