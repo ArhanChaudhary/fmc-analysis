@@ -82,9 +82,12 @@ NEAR_MISS = '{n} more near-miss HTR{s}'
 # quarter turn is made on the other side, in place of the skeleton; 'both' = that and then the skeleton in full;
 # 'full' = the skeleton in full, no premove
 HH = 'both'
-# after a premove, a left-over skeleton of 3 or more quarter turns that again ends with its last one (the skeleton
-# ends with two quarter turns in a row): gone through like any other left-over skeleton, or left out
-PAIR_END = True
+# extensions to extra qt (skeletons with 2 more quarter turns than the DR): ordered among the other skeletons by the
+# length of their shortest HTR ('length'), or only after all the skeletons with no extra quarter turns ('after')
+EXT_ORDER = 'after'
+# extensions with a null insertion (two quarter turns in a row, such as U U'): included or left out.  A null
+# insertion directly before or after a quarter turn (three or more in a row) is always left out (`qt_run`)
+NULL_EXT = True
 # the document: the corner cases in this order (the ones not named here after them, as they come), and per corner
 # case at most UNSOLVED examples whose DR has no within-goal solution (optimal over the goal), after the others
 # (None: all of them, where they stand)
@@ -220,8 +223,7 @@ def reduced(rows):
     can go either way, so each HTR of what is left is listed twice (`dir`); here the two are put together: the
     reading is the one after the turn that leaves the shorter skeleton, the bound and the finish are the better of
     the two.  -> {(side, route of the HH skeleton): dict(classes, kind, q, pre)}; no classes when another HH skeleton
-    with the same left-over came first, or, with PAIR_END off, when what is left ends with a quarter turn again
-    (the skeleton ends with two in a row)."""
+    with the same left-over came first."""
     rdr = {(r['side'], r['dir']): r for r in rows if r['t'] == 'rdr'}
     rsk = {(r['side'], r['dir'], r['route']): r for r in rows if r['t'] == 'rskel'}
     cls = collections.defaultdict(dict)
@@ -271,9 +273,6 @@ def reduced(rows):
                 full[i] = 'UD'[full[i][0] == 'U'] + full[i][1:]
         full = ' '.join(full)
         out[k].update(kind=kind, pre=rdr[(side, dstar)]['pre'], L=L[dstar], why='', full=full)
-        if kind == 'H-H' and sk['q'] - 1 >= 3 and not PAIR_END:
-            out[k]['why'] = 'ends with two quarter turns in a row'
-            continue
         goal = rdr[(side, dstar)]['goal']
         best = lambda x: min(x['total'], x.get('htot', x['total']))
         for ds in items:
@@ -504,6 +503,15 @@ def corner_solution(scramble, side, form):
     return write(sol)
 
 
+def qt_run(sk):
+    """The most quarter turns in a row in a skeleton (its sections between quarter turns that have no moves)."""
+    run = best = 1
+    for n in sk['shape'][1:sk['q']]:
+        run = run + 1 if n == 0 else 1
+        best = max(best, run)
+    return best
+
+
 # --- one scramble ----------------------------------------------------------------------------------------------
 def skeleton_sides(rows):
     """Every skeleton side with the variants a solver goes through on it.  A skeleton of 3 or more quarter turns
@@ -546,18 +554,27 @@ def render(x, rows, max_skeletons=SKELETONS, min_spare=SPARE, hard=HARD, log=sys
         if k in red and HH == 'both':
             ps.append(('full', own.get(k, [])))
         return [(mode, [v for v in vs if v.listed]) for mode, vs in ps if any(v.listed for v in vs)]
-    groups = {}
+    # an extension has 2 more quarter turns than the DR; a null insertion is two quarter turns in a row.  None may
+    # stand directly before or after another quarter turn (three in a row): those skeletons are left out, always;
+    # the other extensions with a null insertion with NULL_EXT off
+    extension = lambda k: skel[k]['q'] > dr['m']
+    groups, left_out = {}, 0
     for k in by_skel:
         if not parts(k):
+            continue
+        if qt_run(skel[k]) >= 3 or (not NULL_EXT and extension(k) and qt_run(skel[k]) == 2):
+            left_out += 1
             continue
         n = k if k[0] == 'N' else mirror.get(k, k)
         groups.setdefault(n, {})[k[0]] = k
     def gkey(item):
-        # fewest moves to HTR (on the side where the skeleton has more moves after its last quarter turn), then
-        # most pairs after the first quarter turn, after the second, ...
+        # with EXT_ORDER 'after', the extensions after all the others; then fewest moves to HTR (on the side where
+        # the skeleton has more moves after its last quarter turn), then most pairs after the first quarter turn,
+        # after the second, ...
         sides = item[1]
         assert len({skel[k]['L'] for k in sides.values()}) == 1, 'a skeleton and its mirror have one length'
-        return min((skel[k]['L'] - skel[k]['shape'][-1], [-n for n in skel[k]['pq']], sd != 'N', k[1]) for sd, k in sides.items())
+        return min((EXT_ORDER == 'after' and extension(k), skel[k]['L'] - skel[k]['shape'][-1], [-n for n in skel[k]['pq']], sd != 'N', k[1])
+                   for sd, k in sides.items())
     ordered = sorted(groups.items(), key=gkey)
     spare_of = lambda item: goal - skel[next(iter(item[1].values()))]['L']
     tried = [g for g in ordered if spare_of(g) >= min_spare]
@@ -587,7 +604,7 @@ def render(x, rows, max_skeletons=SKELETONS, min_spare=SPARE, hard=HARD, log=sys
                     out.append(dict(gi=gi, si=si, side=side, k=k, mode=mode, again=pi > 0, apps=apps, run=[t[4] for t in run]))
         return out
 
-    stats = collections.Counter(skeletons_listed=len(ordered), skeletons=len(tried))
+    stats = collections.Counter(skeletons_listed=len(ordered), skeletons=len(tried), null_left_out=left_out)
     seen = set()
     start_of = fc.parse(x['scramble'])
     solved = []
@@ -879,10 +896,10 @@ Example solves using the meta from [Advanced DR Bounding](https://docs.google.co
 Every scramble is a DR on U/D, generated using JTuu's [subset generator](https://jtuu.be/subsets.html). For each corner case, the scrambles are given from easiest to hardest: by the skeleton on which the solver first finds its shortest solution.
 
 For each scramble:
- - Check up to {skeletons} skeletons, ordered by the length of their shortest HTR.
- - Include extensions to extra qt (if they are among the top {skeletons})
-   - Include extensions using null insertions such as U U'
-   - These are treated like any other skeleton
+ - Check up to {skeletons} skeletons, ordered by the length of their shortest HTR{ext_after}
+ - Include extensions to extra qt{ext_top}
+   - {null_ext} extensions using null insertions such as U U'
+   - Never a null insertion directly before or after a quarter turn
 
 Any solutions that use a different skeleton are listed as "hard to find"
 
@@ -910,7 +927,11 @@ def document(done, max_skeletons=SKELETONS, min_spare=SPARE, hard=HARD):
     # the block of the reading guide is in the examples as it stands
     shown = [text for x, _, text in done if x['id'] == SAMPLE_ID]
     assert not shown or SAMPLE.strip('\n') in shown[0], 'the block under "How to read an example" is no longer in its example'
-    o = [INTRO.format(date=DATE, skeletons=max_skeletons, sample=SAMPLE.rstrip('\n'), under='<' if SLACK else '<=')]
+    after = EXT_ORDER == 'after'
+    o = [INTRO.format(date=DATE, skeletons=max_skeletons, sample=SAMPLE.rstrip('\n'), under='<' if SLACK else '<=',
+                      ext_after=', the extensions to extra qt after all the others.' if after else '.',
+                      ext_top='' if after else f' (if they are among the top {max_skeletons})',
+                      null_ext='Include' if NULL_EXT else 'Leave out')]
     # the corner cases in the document's order (ORDER; as they come in with REVERSE off); in each, the examples with
     # a within-goal solution from easiest to hardest (EASY_FIRST: by the skeleton the shortest solution found is
     # first found on; with none found, the one of the shortest hard-to-find solution, numbered after the skeletons
@@ -961,7 +982,7 @@ def cut_form(form, nq, setup=False):
 
 
 def main():
-    global HH, PAIR_END, CAP, UNSOLVED, REVERSE, SLACK, HCAP
+    global HH, CAP, UNSOLVED, REVERSE, SLACK, HCAP, EXT_ORDER, NULL_EXT
     ap = argparse.ArgumentParser()
     ap.add_argument('ids', nargs='+')
     ap.add_argument('--skeletons', type=int, default=SKELETONS, help='skeletons gone through (0: all)')
@@ -969,7 +990,8 @@ def main():
     ap.add_argument('--hard', type=int, default=HARD, help='hard-to-find finishes shown from the other skeletons')
     ap.add_argument('--hh', choices=['premove', 'both', 'full'], default=HH, help='HH skeletons of 3+ quarter turns: the premove in place of the skeleton, both, or the skeleton only')
     ap.add_argument('--cap', type=int, default=CAP or 0, help='drop the variants with P+S+T over this, as the write-up does with 5 (0: no cap)')
-    ap.add_argument('--no-pair-end', action='store_true', help='leave out the HH skeletons that end with two quarter turns in a row')
+    ap.add_argument('--ext-order', choices=['length', 'after'], default=EXT_ORDER, help='extensions to extra qt ordered among the other skeletons by HTR length, or only after all of them')
+    ap.add_argument('--no-null-ext', action='store_true', help='leave out the extensions with a null insertion (two quarter turns in a row)')
     ap.add_argument('--doc')
     ap.add_argument('--hcap', type=int, default=HCAP, help='check a variant only when its HTR is at most G minus this many moves away (the write-up has 1; 0: no cap)')
     ap.add_argument('--slack', type=int, default=SLACK, help='moves the lower bound P+S+T+N has to stay under the spare moves by (0: the write-up\'s L+P+S+T+N <= G)')
@@ -979,7 +1001,7 @@ def main():
     ap.add_argument('--fresh', action='store_true', help='rerun the solver even if its lines are cached')
     ap.add_argument('--reread', action='store_true', help='have the solver read every printed within-goal solution')
     a = ap.parse_args()
-    HH, PAIR_END, CAP = a.hh, not a.no_pair_end, a.cap or None
+    HH, CAP, EXT_ORDER, NULL_EXT = a.hh, a.cap or None, a.ext_order, not a.no_null_ext
     UNSOLVED, REVERSE, SLACK = (None if a.unsolved < 0 else a.unsolved), not a.keep_order, a.slack
     HCAP = a.hcap
     sc = scrambles()

@@ -7,10 +7,10 @@ Example solves using the meta from [Advanced DR Bounding](https://docs.google.co
 Every scramble is a DR on U/D, generated using JTuu's [subset generator](https://jtuu.be/subsets.html). For each corner case, the scrambles are given from easiest to hardest: by the skeleton on which the solver first finds its shortest solution.
 
 For each scramble:
- - Check up to 8 skeletons, ordered by the length of their shortest HTR.
- - Include extensions to extra qt (if they are among the top 8)
+ - Check up to 8 skeletons, ordered by the length of their shortest HTR, the extensions to extra qt after all the others.
+ - Include extensions to extra qt
    - Include extensions using null insertions such as U U'
-   - These are treated like any other skeleton
+   - Never a null insertion directly before or after a quarter turn
 
 Any solutions that use a different skeleton are listed as "hard to find"
 
@@ -995,7 +995,7 @@ Skeleton #8 based on corner solution L2 U' R2 U' F2 U F2 U2 R2 U R2. L=11, 3 spa
 
 Hard to find solutions:
 
-Skeleton #60 based on corner solution D L2 U F2 D B2 U L2 U' L2 U' R2 B2. L=12, 2 spare moves. RD corners on normal, HH corners on inverse.
+Skeleton #57 based on corner solution D L2 U F2 D B2 U L2 U' L2 U' R2 B2. L=12, 2 spare moves. RD corners on normal, HH corners on inverse.
 
 - **D L2 U F2 D F2 D**
     - After R2, 1qt edges will be RD (good) and FD (good): +0+0+0(+1)
@@ -1195,15 +1195,11 @@ Skeleton #5 based on corner solution U R2 U2 F2 U' R2 U' F2 U R2 U2. L=11, 3 spa
         - After (L2), 1qt edges will be RH (good) and FH (good): +1+0+1(+0)
             - (L2 U F2 U2 B2 L2 U') // no good
 
-Skeleton #6 based on corner solution D' L2 F2 D' F2 U R2 D' F2. L=10, 4 spare moves. HH corners on inverse.
+Skeleton #6 based on corner solution U2 F2 U' L2 D' F2 D L2 U2 B2 U' R2. L=12, 2 spare moves. RD corners on normal, FV corners on inverse.
 
 - No variants with lower bound small enough.
 
-Skeleton #7 based on corner solution U2 F2 U' L2 D' F2 D L2 U2 B2 U' R2. L=12, 2 spare moves. RD corners on normal, FV corners on inverse.
-
-- No variants with lower bound small enough.
-
-Skeleton #8 based on corner solution U R2 U' R2 U R2 U' R2 U D R2. L=11, 3 spare moves. FD corners on normal.
+Skeleton #7 based on corner solution U R2 U' R2 U R2 U' R2 U D R2. L=11, 3 spare moves. FD corners on normal.
 
 - U L2 D' L2 U R2 U'
     - After L2, 1qt edges will be FD (good) and RH (good): +0+0+3(+0)
@@ -1212,6 +1208,10 @@ Skeleton #8 based on corner solution U R2 U' R2 U R2 U' R2 U D R2. L=11, 3 spare
     - U R2 U' L2 D R2 D'
         - After L2, 1qt edges will be FD (good) and RH (good): +0+0+3(+0)
             - L2 U' R2 F2 R2 U // no good
+
+Skeleton #8 based on corner solution U R2 U' R2 U R2 U' R2 U D R2. L=11, 3 spare moves. RD corners on normal.
+
+- No variants with lower bound small enough.
 
 Optimal is 13. Found 14 on skeleton #1.
 
@@ -2267,11 +2267,7 @@ Skeleton #5 based on corner solution U L2 U2 B2 U F2 U R2 U F2 U2 R2. L=12, 2 sp
         - After F2, 1qt edges will be FV (good) and RD (good): +0+0+1(+0)
             - F2 U' L2 F2 U // no good
 
-Skeleton #6 based on corner solution U L2 U B2 U' B2 D B2. L=10, 4 spare moves. RD corners on normal.
-
-- No variants with lower bound small enough.
-
-Skeleton #7 based on corner solution F2 U' R2 D' L2 U B2 U2 R2 D' L2. L=11, 3 spare moves. RD corners on normal, FD corners on inverse.
+Skeleton #6 based on corner solution F2 U' R2 D' L2 U B2 U2 R2 D' L2. L=11, 3 spare moves. RD corners on normal, FD corners on inverse.
 
 - B2 U' R2 F2 U
     - After R2, 1qt edges will be RD (good) and FD (good): +1+0+1(+1)
@@ -2288,11 +2284,37 @@ Skeleton #7 based on corner solution F2 U' R2 D' L2 U B2 U2 R2 D' L2. L=11, 3 sp
         - After F2, 1qt edges will be RD (good) and FD (good): +1+0+1(+1)
             - F2 U' F2 U2 F2 L2 U' // no good
 
-Skeleton #8 based on corner solution D F2 U L2 D' B2 D B2. L=10, 4 spare moves. HH corners on inverse.
+Skeleton #7 based on corner solution B2 U L2 U L2 U L2 U2 B2 U' R2 F2 U2. L=12, 2 spare moves. RV corners on normal, FD corners on inverse.
 
-- U' (L2 D' R2 D R2 D')
-    - After (L2), 1qt edges will be RH (good) and FH (good): +0+0+2(+0)
-        - (L2 U R2 L2 D) // no good
+- F2 U B2 U
+    - After F2, 1qt edges will be RV (good) and FV (good): +0+0+1(+1)
+        - F2 U' B2 U2 B2 R2 D' // no good
+- 3 more near-miss HTRs
+    - (U2 B2 R2 U R2 U2 F2 U')
+        - After (B2), 1qt edges will be FD (good) and RH (good): +1+0+0(+0)
+            - (B2 U L2 U) // no good
+    - (U2 B2 R2 U' F2 U2 R2 U)
+        - After (B2), 1qt edges will be FD (good) and RH (good): +1+0+0(+0)
+            - (B2 U L2 U) // no good
+    - (U2 L2 D' L2 B2 U2 F2 U')
+        - After (B2), 1qt edges will be FD (good) and RH (good): +1+0+1(+0)
+            - (B2 U B2 L2 U) // no good
+
+Skeleton #8 based on corner solution U L2 U B2 U' B2 U R2 U D'. L=10, 4 spare moves. HH corners on normal.
+
+- (D) D B2 U B2 D'
+    - After L2 F2 R2 F2, 1qt edges will be RH (good) and FH (good): +0+3+0(+0)
+        - L2 F2 R2 F2 U' L2 U' // no good
+- 3 more near-miss HTRs
+    - (D) D B2 U R2 F2 U
+        - After B2, 1qt edges will be RH (good) and FH (good): +1+0+2(+0)
+            - B2 U' R2 F2 B2 D' // no good
+    - U R2 U B2 L2 U L2 U'
+        - After F2, 1qt edges will be RH (good) and FH (good): +1+0+2(+0)
+            - F2 U R2 L2 D' // no good
+    - U R2 U F2 L2 U R2 U'
+        - After B2, 1qt edges will be RH (good) and FH (good): +1+0+2(+0)
+            - B2 U R2 L2 D' // no good
 
 Hard to find solutions:
 
@@ -3549,57 +3571,7 @@ Skeleton #3 based on corner solution U2 R2 U F2 U R2 U R2. L=8, 5 spare moves. R
         - After R2 U2 B2 U2 F2 R2, 1qt edges will be RD (good) and FH (good): +0+5+0(+0)
             - R2 U2 B2 U2 F2 R2 U L2 U' // no good
 
-Skeleton #4 based on corner solution U F2 D' R2 D'. L=7, 6 spare moves. HH corners on normal, HH corners on inverse.
-
-- **(D) U F2 U**
-    - After R2 F2 R2, 1qt edges will be FD (good) and RH (good): +0+3+3(+0)
-        - **R2 F2 R2 U' R2 F2 R2 U B2 // 13**
-    - After L2 F2 L2, 1qt edges will be FD (good) and RH (good): +0+3+3(+0)
-        - **L2 F2 L2 U' L2 F2 L2 U B2 // 13**
-    - After R2 B2 L2, 1qt edges will be FD (good) and RH (good): +0+3+3(+0)
-        - R2 B2 L2 U B2 L2 B2 U' // no good
-- **U (D B2 U')**
-    - After (R2 F2 R2), 1qt edges will be FD (good) and RH (good): +0+3+3(+0)
-        - **(R2 F2 R2 U R2 F2 R2 U' F2) // 13**
-    - After (L2 F2 L2), 1qt edges will be FD (good) and RH (good): +0+3+3(+0)
-        - **(L2 F2 L2 U L2 F2 L2 U' F2) // 13**
-- 1 more near-miss HTR
-    - U (D B2 U')
-        - After (R2 B2 L2), 1qt edges will be FD (good) and RH (good): +0+3+3(+0)
-            - (R2 B2 L2 U' F2 R2 F2 U) // no good
-
-Skeleton #5 based on corner solution U F2 U' F2 D'. L=7, 6 spare moves. HH corners on normal.
-
-- (D') U F2 U'
-    - After B2, 1qt edges will be RH (good) and FD (bad): +0+0+3(+3)
-        - B2 U' R2 F2 L2 D' // no good
-- Linearly: no variants with lower bound small enough and a move left after HTR.
-- 2 more near-miss HTRs
-    - (D') U L2 B2 D
-        - After R2, 1qt edges will be RH (good) and FH (good): +1+0+3(+0)
-            - R2 U' R2 B2 R2 U' // no good
-    - (D') U R2 B2 D
-        - After R2, 1qt edges will be RD (bad) and FH (good): +1+0+2(+3)
-            - R2 U R2 L2 D' // no good
-
-Skeleton #6 based on corner solution U F2 U' F2 D'. L=7, 6 spare moves. HH corners on inverse.
-
-- U' (D B2 U)
-    - After (B2), 1qt edges will be RH (good) and FD (bad): +0+0+3(+3)
-        - (B2 U R2 B2 R2 U') // no good
-- **U' (D L2 F2 D')**
-    - After (L2), 1qt edges will be RD (bad) and FH (good): +1+0+2(+3)
-        - **(L2 U R2 L2 D B2 L2 B2) // 13**
-- On inverse, linearly: no variants with lower bound small enough and a move left after HTR.
-- 2 more near-miss HTRs
-    - U' (D L2 F2 D')
-        - After (L2), 1qt edges will be RD (bad) and FH (good): +1+0+2(+3)
-            - (L2 U' R2 L2 D) // no good
-    - U' (D R2 F2 D')
-        - After (L2), 1qt edges will be RH (good) and FH (good): +1+0+3(+0)
-            - (L2 U R2 F2 L2 D) // no good
-
-Skeleton #7 based on corner solution U F2 U B2 D U R2 D. L=8, 5 spare moves. HH corners on normal, HH corners on inverse.
+Skeleton #4 based on corner solution U F2 U B2 D U R2 D. L=8, 5 spare moves. HH corners on normal, HH corners on inverse.
 
 - With the premove (D'): no variants with lower bound small enough.
 - Linearly: no variants with lower bound small enough.
@@ -3607,7 +3579,7 @@ Skeleton #7 based on corner solution U F2 U B2 D U R2 D. L=8, 5 spare moves. HH 
     - After (R2 L2), 1qt edges will be FV (bad) and RH (good), fr=1: +0+2+0(+3)
         - (R2 L2 U R2 U) // no good
 
-Skeleton #8 based on corner solution U' F2 U D R2 U R2 D'. L=8, 5 spare moves. HH corners on normal, HH corners on inverse.
+Skeleton #5 based on corner solution U' F2 U D R2 U R2 D'. L=8, 5 spare moves. HH corners on normal, HH corners on inverse.
 
 - (D) U' B2 U
     - After R2 L2, 1qt edges will be FV (bad) and RH (good), fr=1: +0+2+0(+3)
@@ -3615,13 +3587,62 @@ Skeleton #8 based on corner solution U' F2 U D R2 U R2 D'. L=8, 5 spare moves. H
 - On inverse, with the premove U': no variants with lower bound small enough.
 - On inverse, linearly: no variants with lower bound small enough.
 
-Hard to find solutions:
+Skeleton #6 based on corner solution U F2 U' L2 U D' F2 L2 D'. L=8, 5 spare moves. HH corners on normal, HH corners on inverse.
 
-Skeleton #10 based on corner solution U R2 U D' L2 D F2 R2 U'. L=8, 5 spare moves. HH corners on normal.
+- With the premove (D): no variants with lower bound small enough.
+- U F2 U' L2 U
+    - After B2 R2 F2, 1qt edges will be RH (good) and FH (good): +0+3+0(+0)
+        - B2 R2 F2 U F2 U // no good
+- 5 more near-miss HTRs
+    - U (D B2 R2 U')
+        - After (R2 B2 L2), 1qt edges will be FD (good) and RH (good): +1+3+1(+0)
+            - (R2 B2 L2 U' F2 L2 D') // no good
+    - U (D F2 L2 U)
+        - After (B2 R2 F2), 1qt edges will be FD (good) and RH (good): +1+3+1(+0)
+            - (B2 R2 F2 U F2 L2 D') // no good
+    - U (D R2 D')
+        - After (F2 R2 B2), 1qt edges will be FD (good) and RH (good): +0+3+2(+0)
+            - (F2 R2 B2 U' F2 B2 R2 D) // no good
+    - U (D R2 D)
+        - After (F2 R2 F2), 1qt edges will be FD (good) and RD (good): +0+3+0(+1)
+            - (F2 R2 F2 U F2 U) // no good
+    - U F2 U' R2 U
+        - After B2 L2 F2, 1qt edges will be RH (good) and FH (good): +0+3+0(+0)
+            - B2 L2 F2 U B2 U // no good
+
+Skeleton #7 based on corner solution U R2 U D' L2 D F2 R2 U'. L=8, 5 spare moves. HH corners on normal, HH corners on inverse.
 
 - **(D) U R2 U'**
     - After F2 L2 B2, 1qt edges will be FD (good) and RH (good): +0+3+0(+0)
         - **F2 L2 B2 U' B2 U' B2 L2 R2 // 13**
+    - After F2 L2 B2, 1qt edges will be FD (good) and RH (good): +0+3+2(+0)
+        - F2 L2 B2 U' R2 L2 F2 D // no good
+- On inverse, with the premove U: no variants with lower bound small enough.
+- 6 more near-miss HTRs
+    - (D B2 U L2 U')
+        - After (F2 R2 B2), 1qt edges will be RH (good) and FH (good): +0+3+0(+0)
+            - (F2 R2 B2 U' F2 U') // no good
+    - (D F2 U B2 U)
+        - After (F2 B2 R2 L2), 1qt edges will be RH (good) and FH (good): +0+4+0(+0)
+            - (F2 B2 R2 L2 U' R2 U) // no good
+    - (D F2 U F2 U)
+        - After (F2 B2 R2 L2), 1qt edges will be RH (good) and FH (good): +0+4+0(+0)
+            - (F2 B2 R2 L2 U' R2 U) // no good
+    - (D) U B2 R2 U'
+        - After B2 L2 F2, 1qt edges will be FD (good) and RH (good): +1+3+1(+0)
+            - B2 L2 F2 U' F2 R2 D // no good
+    - (D) U F2 L2 U
+        - After L2 B2 R2, 1qt edges will be FD (good) and RH (good): +1+3+1(+0)
+            - L2 B2 R2 U F2 R2 D // no good
+    - (D) U R2 U
+        - After F2 L2 F2, 1qt edges will be FD (good) and RD (good): +0+3+0(+1)
+            - F2 L2 F2 U L2 U' // no good
+
+Skeleton #8 based on corner solution U F2 U' F2 U' F2 U D' L2. L=9, 4 spare moves. FD corners on normal.
+
+- U F2 U' B2 D'
+    - After R2 B2, 1qt edges will be FD (good) and RH (good): +0+1+3(+0)
+        - R2 B2 U B2 R2 F2 D' // no good
 
 Optimal is 12. Found 12 on skeleton #1.
 
@@ -3735,25 +3756,32 @@ Skeleton #3 based on corner solution B2 D' L2 U' B2 D' L2. L=7, 6 spare moves. R
         - After L2, 1qt edges will be RD (good) and FD (good): +0+0+5(+1)
             - L2 U R2 L2 F2 U2 L2 B2 D // no good
 
-Skeleton #4 based on corner solution U F2 U R2 D R2 B2. L=8, 5 spare moves. FD corners on normal.
+Skeleton #4 based on corner solution U F2 U R2 U F2 L2 U D'. L=8, 5 spare moves. HH corners on normal.
+
+- No variants with lower bound small enough and a move left after HTR.
+
+Skeleton #5 based on corner solution U F2 U R2 U' R2 U D R2 B2 U2. L=10, 3 spare moves. FV corners on normal.
 
 - No variants with lower bound small enough.
 
-Skeleton #5 based on corner solution F2 R2 D B2 U F2 D. L=8, 5 spare moves. RD corners on inverse.
+Skeleton #6 based on corner solution U F2 U R2 U F2 U D' F2. L=9, 4 spare moves. RD corners on normal.
 
 - No variants with lower bound small enough.
 
-Skeleton #6 based on corner solution U L2 F2 D' R2 U' R2. L=8, 5 spare moves. HH corners on inverse.
+Skeleton #7 based on corner solution U F2 U B2 D U' B2 D' F2. L=9, 4 spare moves. FD corners on normal, HH corners on inverse.
 
 - No variants with lower bound small enough.
 
-Skeleton #7 based on corner solution L2 U' R2 U' F2 R2 D. L=8, 5 spare moves. HH corners on normal.
+Skeleton #8 based on corner solution U F2 U' L2 U D B2 D' F2 R2. L=9, 4 spare moves. FD corners on normal, HH corners on inverse.
 
-- No variants with lower bound small enough.
-
-Skeleton #8 based on corner solution F2 U' L2 U' B2 D' F2. L=9, 4 spare moves. FD corners on inverse.
-
-- No variants with lower bound small enough.
+- U L2 B2 D F2 U'
+    - After B2 R2 F2, 1qt edges will be FD (good) and RH (good): +1+3+0(+0)
+        - B2 R2 F2 U B2 U' // no good
+- On inverse, with the premove U: no variants with lower bound small enough.
+- 1 more near-miss HTR
+    - U R2 B2 D B2 U'
+        - After F2 L2 B2, 1qt edges will be FD (good) and RH (good): +1+3+0(+0)
+            - F2 L2 B2 U F2 U' // no good
 
 Optimal is 13. Found 13 on skeleton #1.
 
@@ -3877,35 +3905,41 @@ Skeleton #3 based on corner solution U2 B2 U' B2 U' B2 U' F2 R2. L=8, 5 spare mo
         - After F2 L2, 1qt edges will be FD (good) and RH (good): +1+1+2(+0)
             - F2 L2 U' R2 F2 B2 D' // no good
 
-Skeleton #4 based on corner solution U' F2 D B2 U B2. L=8, 5 spare moves. RD corners on normal.
-
-- No variants with lower bound small enough.
-
-Skeleton #5 based on corner solution U' B2 U F2 U B2. L=8, 5 spare moves. HH corners on inverse.
-
-- No variants with lower bound small enough.
-
-Skeleton #6 based on corner solution D' L2 U B2 D F2. L=8, 5 spare moves. HH corners on inverse.
-
-- U (L2 U' B2 L2 U)
-    - After (F2 R2), 1qt edges will be RH (good) and FH (good): +1+1+2(+0)
-        - (F2 R2 U F2 B2 D') // no good
-- On inverse, linearly: no variants with lower bound small enough.
-
-Skeleton #7 based on corner solution U2 L2 U' F2 D U' F2 U R2 B2 D'. L=10, 3 spare moves. HH corners on normal, RV corners on inverse.
+Skeleton #4 based on corner solution U2 L2 U' F2 D U' F2 U R2 B2 D'. L=10, 3 spare moves. HH corners on normal, RV corners on inverse.
 
 - (D) U2 L2 D' R2 D
     - After F2 L2 F2, 1qt edges will be RD (good) and FH (good): +0+3+0(+0)
         - F2 L2 F2 U B2 U // no good
 - On inverse: no variants with lower bound small enough.
 
-Skeleton #8 based on corner solution U2 R2 U B2 D U L2 U B2 D'. L=10, 3 spare moves. HH corners on normal, RV corners on inverse.
+Skeleton #5 based on corner solution U2 R2 U B2 D U L2 U B2 D'. L=10, 3 spare moves. HH corners on normal, RV corners on inverse.
+
+- No variants with lower bound small enough.
+
+Skeleton #6 based on corner solution U' D' B2 U' B2 D' B2 U'. L=8, 5 spare moves. HH corners on inverse.
+
+- U' (U L2 B2 D')
+    - After (F2 R2 L2), 1qt edges will be RH (good) and FH (good): +1+2+0(+0)
+        - (F2 R2 L2 U' R2 U') // no good
+- 2 more near-miss HTRs
+    - (D F2 R2 U' R2 U')
+        - After (B2), 1qt edges will be RH (good) and FH (good): +1+0+3(+0)
+            - (B2 U' B2 R2 B2 U) // no good
+    - U' (U R2 B2 D')
+        - After (B2 R2 L2), 1qt edges will be RH (good) and FH (good): +1+2+0(+0)
+            - (B2 R2 L2 U' L2 U') // no good
+
+Skeleton #7 based on corner solution D2 L2 B2 D U' R2 U' F2 D' F2 U'. L=10, 3 spare moves. FV corners on inverse.
+
+- No variants with lower bound small enough.
+
+Skeleton #8 based on corner solution L2 U' D' B2 U B2 D' B2 U'. L=9, 4 spare moves. RD corners on inverse.
 
 - No variants with lower bound small enough.
 
 Hard to find solutions:
 
-Skeleton #41 based on corner solution U2 R2 U' B2 D' F2 D' B2 D U' L2. L=11, 2 spare moves. FD corners on normal.
+Skeleton #37 based on corner solution U2 R2 U' B2 D' F2 D' B2 D U' L2. L=11, 2 spare moves. FD corners on normal.
 
 - **U2 R2 U' B2 D' F2 D'**
     - After F2, 1qt edges will be FD (good) and RH (good): +0+0+2(+0)
@@ -4599,25 +4633,25 @@ Skeleton #3 based on corner solution B2 U2 R2 U R2 U' F2 U F2 R2 U2. L=10, 3 spa
         - After F2 R2, 1qt edges will be FV (good) and RH (good), fr=1: +1+1+0(+1)
             - F2 R2 U L2 U' // no good
 
-Skeleton #4 based on corner solution R2 D F2 U' F2 U L2. L=9, 4 spare moves. RD corners on inverse.
+Skeleton #4 based on corner solution B2 L2 D' R2 D U' L2 U' R2 U B2. L=10, 3 spare moves. RD corners on inverse.
 
 - No variants with lower bound small enough.
 
-Skeleton #5 based on corner solution L2 U B2 U' R2 D R2. L=9, 4 spare moves. FD corners on normal.
+Skeleton #5 based on corner solution R2 F2 U D' R2 D F2 D' F2 D R2. L=10, 3 spare moves. FD corners on inverse.
 
 - No variants with lower bound small enough.
 
-Skeleton #6 based on corner solution B2 L2 D' R2 D U' L2 U' R2 U B2. L=10, 3 spare moves. RD corners on inverse.
-
-- No variants with lower bound small enough.
-
-Skeleton #7 based on corner solution R2 F2 U D' R2 D F2 D' F2 D R2. L=10, 3 spare moves. FD corners on inverse.
-
-- No variants with lower bound small enough.
-
-Skeleton #8 based on corner solution U D' B2 D B2 D' B2 D L2. L=9, 4 spare moves. HH corners on inverse.
+Skeleton #6 based on corner solution U D' B2 D B2 D' B2 D L2. L=9, 4 spare moves. HH corners on inverse.
 
 - No variants with lower bound small enough and a move left after HTR.
+
+Skeleton #7 based on corner solution L2 U' F2 U' D' R2 D R2 D B2. L=10, 3 spare moves. RD corners on inverse.
+
+- No variants with lower bound small enough.
+
+Skeleton #8 based on corner solution L2 U B2 U' B2 U D' F2 D' F2 L2. L=10, 3 spare moves. FD corners on normal.
+
+- No variants with lower bound small enough.
 
 Optimal is 12. Found 12 on skeleton #3.
 
@@ -4699,29 +4733,29 @@ Skeleton #3 based on corner solution U2 R2 U B2 D F2 D F2 L2. L=8, 5 spare moves
         - After R2 U2 B2 R2 F2 B2, 1qt edges will be FD (good) and RH (good): +0+5+0(+0)
             - R2 U2 B2 R2 F2 B2 U B2 U' // no good
 
-Skeleton #4 based on corner solution U F2 L2 D R2 U. L=7, 6 spare moves. HH corners on inverse.
+Skeleton #4 based on corner solution U F2 U D' F2 U F2 D. L=8, 5 spare moves. HH corners on normal, HH corners on inverse.
 
 - No variants with lower bound small enough.
 
-Skeleton #5 based on corner solution U R2 U' R2 F2 D. L=7, 6 spare moves. HH corners on normal.
-
-- No variants with lower bound small enough.
-
-Skeleton #6 based on corner solution U R2 D' F2 R2 D. L=7, 6 spare moves. HH corners on normal.
-
-- No variants with lower bound small enough.
-
-Skeleton #7 based on corner solution U F2 U D' F2 U F2 D. L=8, 5 spare moves. HH corners on normal, HH corners on inverse.
-
-- No variants with lower bound small enough.
-
-Skeleton #8 based on corner solution U' L2 U D B2 U F2 L2 D. L=8, 5 spare moves. HH corners on normal, HH corners on inverse.
+Skeleton #5 based on corner solution U' L2 U D B2 U F2 L2 D. L=8, 5 spare moves. HH corners on normal, HH corners on inverse.
 
 - No variants with lower bound small enough and a move left after HTR.
 
+Skeleton #6 based on corner solution U2 L2 B2 D U' B2 D L2 D F2 U. L=10, 3 spare moves. FV corners on inverse.
+
+- No variants with lower bound small enough.
+
+Skeleton #7 based on corner solution F2 R2 D U' R2 D' B2 D L2 U. L=9, 4 spare moves. FD corners on inverse.
+
+- No variants with lower bound small enough.
+
+Skeleton #8 based on corner solution L2 B2 U D' B2 D' F2 D R2 U. L=9, 4 spare moves. RD corners on inverse.
+
+- No variants with lower bound small enough.
+
 Hard to find solutions:
 
-Skeleton #27 based on corner solution L2 U' R2 D' L2 U' F2 U F2 L2 D'. L=10, 3 spare moves. HH corners on normal, RD corners on inverse.
+Skeleton #24 based on corner solution L2 U' R2 D' L2 U' F2 U F2 L2 D'. L=10, 3 spare moves. HH corners on normal, RD corners on inverse.
 
 - **(U) L2 D' F2 D'**
     - After B2, 1qt edges will be RD (good) and FH (good): +0+0+3(+0)
@@ -4730,7 +4764,7 @@ Skeleton #27 based on corner solution L2 U' R2 D' L2 U' F2 U F2 L2 D'. L=10, 3 s
     - After (R2 B2), 1qt edges will be RD (good) and FD (good): +0+1+1(+1)
         - **(R2 B2 U B2 L2 D' R2 B2) // 13**
 
-Optimal is 13. Found none. Findable but hard 13 on skeleton #27.
+Optimal is 13. Found none. Findable but hard 13 on skeleton #24.
 
 ### 2c3, scramble 10
 
@@ -5081,11 +5115,7 @@ Skeleton #6 based on corner solution U2 B2 U D R2 U2 B2. L=7, 5 spare moves. DD 
     - After (F2 R2 U2 R2), 1qt edges will be FV (good) and RH (good), fr=1: +1+3(+1)
         - (F2 R2 U2 R2 U L2 B2 L2 U) // no good
 
-Skeleton #7 based on corner solution F2 L2. L=5, 7 spare moves. HH corners on normal.
-
-- No variants with lower bound small enough and a move left after HTR.
-
-Skeleton #8 based on corner solution D U' R2 F2 U D'. L=5, 7 spare moves. HH corners on normal, HH corners on inverse.
+Skeleton #7 based on corner solution D U' R2 F2 U D'. L=5, 7 spare moves. HH corners on normal, HH corners on inverse.
 
 - (D) U
     - After R2 F2 R2 B2 L2 F2, 1qt edges will be RH (good) and FH (good): +0+6+0(+0)
@@ -5095,13 +5125,21 @@ Skeleton #8 based on corner solution D U' R2 F2 U D'. L=5, 7 spare moves. HH cor
         - After (B2 R2 B2), 1qt edges will be RH (good) and FD (bad): +0+3+0(+3)
             - (B2 R2 B2 U' R2 U) // no good
 
-Hard to find solutions:
-
-Skeleton #10 based on corner solution D U' L2 D U' R2. L=6, 6 spare moves. HH corners on inverse.
+Skeleton #8 based on corner solution D U' L2 D U' R2. L=6, 6 spare moves. HH corners on inverse.
 
 - **D (L2 U')**
     - After (B2 R2 B2), 1qt edges will be RH (good) and FD (bad): +0+3+0(+3)
         - **(B2 R2 B2 U' R2 U' L2 F2 R2) // 12**
+- D (R2 U')
+    - After (R2 B2 R2), 1qt edges will be RH (good) and FH (good): +0+3+1(+0)
+        - (R2 B2 R2 U' B2 R2 U') // no good
+- 2 more near-miss HTRs
+    - D (B2 L2 U)
+        - After (F2 R2 F2), 1qt edges will be RH (good) and FH (good): +1+3+1(+0)
+            - (F2 R2 F2 U R2 B2 U') // no good
+    - D (F2 R2 U')
+        - After (L2 B2 L2), 1qt edges will be RH (good) and FH (good): +1+3+1(+0)
+            - (L2 B2 L2 U' R2 B2 U') // no good
 
 Optimal is 10. Found 10 on skeleton #4.
 
@@ -5220,11 +5258,7 @@ Skeleton #5 based on corner solution U2 R2 U D' R2 F2 U2. L=6, 6 spare moves. FV
 
 - No variants with lower bound small enough.
 
-Skeleton #6 based on corner solution R2 F2 R2. L=4, 8 spare moves. HH corners on normal, HH corners on inverse.
-
-- No variants with lower bound small enough.
-
-Skeleton #7 based on corner solution R2 U2 F2 U D R2 U2 B2. L=8, 4 spare moves. DD corners on normal, DD corners on inverse.
+Skeleton #6 based on corner solution R2 U2 F2 U D R2 U2 B2. L=8, 4 spare moves. DD corners on normal, DD corners on inverse.
 
 - After F2 U2 R2, 1qt edges will be FV (good) and RD (good): +0+3(+0)
     - **F2 U2 R2 U' L2 F2 R2 D F2 D2 B2 L2 // 12**
@@ -5235,11 +5269,21 @@ Skeleton #7 based on corner solution R2 U2 F2 U D R2 U2 B2. L=8, 4 spare moves. 
     - After (R2 U2 F2), 1qt edges will be FD (good) and RV (good): +0+3(+0)
         - (R2 U2 F2 U L2 F2 R2 D) // no good
 
-Skeleton #8 based on corner solution B2 U D' F2 L2 U D'. L=6, 6 spare moves. HH corners on normal.
+Skeleton #7 based on corner solution B2 U D' F2 L2 U D'. L=6, 6 spare moves. HH corners on normal.
 
 - No variants with lower bound small enough.
 
-Optimal is 12. Found 12 on skeleton #7.
+Skeleton #8 based on corner solution D U' L2 F2 U D' F2. L=6, 6 spare moves. HH corners on inverse.
+
+- D (F2 D')
+    - After (R2 L2), 1qt edges will be RH (good) and FH (good): +0+2+2(+0)
+        - (R2 L2 U' F2 U2 F2 U) // no good
+- 1 more near-miss HTR
+    - D (F2 D)
+        - After (R2 U2 R2 U2 L2), 1qt edges will be RH (good) and FH (good): +0+5+0(+0)
+            - (R2 U2 R2 U2 L2 U B2 U') // no good
+
+Optimal is 12. Found 12 on skeleton #6.
 
 ### 0c0, scramble 5
 
@@ -5615,16 +5659,16 @@ Skeleton #6 based on corner solution R2 U F2 U' B2 U R2 U B2 U F2. L=11, 2 spare
         - After R2 B2, 1qt edges will be FD (good) and RH (good): +1+1+0(+0)
             - R2 B2 U B2 U' // no good
 
-Skeleton #7 based on corner solution R2 U F2 U2 L2 U' B2 D'. L=10, 3 spare moves. HH corners on normal.
-
-- No variants with lower bound small enough.
-
-Skeleton #8 based on corner solution D U' B2 D B2 U2 L2 U' L2 D'. L=10, 3 spare moves. HH corners on inverse.
+Skeleton #7 based on corner solution D U' B2 D B2 U2 L2 U' L2 D'. L=10, 3 spare moves. HH corners on inverse.
 
 - D (U F2 R2 U')
     - After (L2 F2 U2 F2), 1qt edges will be RH (good) and FH (good): +1+1+0(+0)
         - (L2 F2 U2 F2 U' F2 U') // no good
 - On inverse, linearly: no variants with lower bound small enough.
+
+Skeleton #8 based on corner solution R2 F2 U D' L2 D F2 U2 R2 U' R2 D'. L=11, 2 spare moves. FD corners on inverse.
+
+- No variants with lower bound small enough.
 
 Optimal is 13. Found 13 on skeleton #1.
 
@@ -5870,9 +5914,42 @@ Skeleton #7 based on corner solution U2 B2 U' R2 D U R2 B2 D. L=8, 4 spare moves
 
 - No variants with lower bound small enough.
 
-Skeleton #8 based on corner solution U2 B2 U F2 R2 D'. L=7, 5 spare moves. HH corners on normal.
+Skeleton #8 based on corner solution D L2 U' B2 U' L2 D' F2 R2. L=8, 4 spare moves. FD corners on normal, HH corners on inverse.
 
-- No variants with lower bound small enough.
+- D R2 U'
+    - After F2 L2, 1qt edges will be FV (bad) and RD (good): +0+1+0(+3)
+        - F2 L2 U R2 U' // no good
+- 10 more near-miss HTRs
+    - (B2 D' L2 U')
+        - After (B2 R2), 1qt edges will be RD (bad) and FH (good): +0+1+0(+3)
+            - (B2 R2 U L2 U') // no good
+    - (B2 D' R2 U')
+        - After (B2 U2 F2 B2), 1qt edges will be RH (good) and FH (good): +0+3+0(+0)
+            - (B2 U2 F2 B2 U R2 U) // no good
+    - (B2 D' R2 U)
+        - After (F2 B2 U2 F2), 1qt edges will be RH (good) and FH (good): +0+3+0(+0)
+            - (F2 B2 U2 F2 U' R2 U) // no good
+    - (F2 U' L2 D')
+        - After (B2 U2 F2 B2), 1qt edges will be RH (good) and FH (good): +0+3+0(+0)
+            - (B2 U2 F2 B2 U F2 U) // no good
+    - (F2 U' L2 D)
+        - After (F2 B2 U2 B2), 1qt edges will be RH (good) and FH (good): +0+3+0(+0)
+            - (F2 B2 U2 B2 U' B2 U) // no good
+    - (F2 U' R2 D')
+        - After (B2 L2), 1qt edges will be RD (bad) and FH (good): +0+1+0(+3)
+            - (B2 L2 U F2 U') // no good
+    - D (B2 D')
+        - After (R2), 1qt edges will be RD (good) and FH (good): +0+0+2(+0)
+            - (R2 U' B2 R2 L2 D') // no good
+    - D (F2 U')
+        - After (L2 U2 F2 B2), 1qt edges will be RD (good) and FH (good): +0+3+0(+0)
+            - (L2 U2 F2 B2 U F2 U') // no good
+    - D (F2 U)
+        - After (F2 B2 U2 L2), 1qt edges will be RD (good) and FH (good): +0+3+0(+0)
+            - (F2 B2 U2 L2 U' F2 U') // no good
+    - D (R2 B2 D)
+        - After (F2), 1qt edges will be RH (bad) and FD (good): +1+0+0(+3)
+            - (F2 U B2 U') // no good
 
 Optimal is 12. Found 12 on skeleton #1.
 
@@ -6282,26 +6359,22 @@ Skeleton #3 based on corner solution L2 D U L2 U' R2 F2 D. L=7, 5 spare moves. H
 
 - No variants with lower bound small enough.
 
-Skeleton #4 based on corner solution L2 U2 B2 U' F2 L2 D. L=8, 4 spare moves. HH corners on normal.
-
-- No variants with lower bound small enough.
-
-Skeleton #5 based on corner solution L2 D' B2 U F2 U B2 D R2 F2. L=9, 3 spare moves. RD corners on normal, RD corners on inverse.
+Skeleton #4 based on corner solution L2 D' B2 U F2 U B2 D R2 F2. L=9, 3 spare moves. RD corners on normal, RD corners on inverse.
 
 - B2 L2 D L2 U'
     - After L2, 1qt edges will be RD (good) and FH (good): +1+0+2(+0)
         - L2 U F2 U2 B2 U' // no good
 - On inverse: no variants with lower bound small enough.
 
-Skeleton #6 based on corner solution U2 R2 D R2 U' L2 U' F2 D' R2. L=10, 2 spare moves. RD corners on normal, RV corners on inverse.
+Skeleton #5 based on corner solution U2 R2 D R2 U' L2 U' F2 D' R2. L=10, 2 spare moves. RD corners on normal, RV corners on inverse.
 
 - No variants with lower bound small enough.
 
-Skeleton #7 based on corner solution U2 B2 U D F2 U R2 F2 D. L=8, 4 spare moves. HH corners on normal.
+Skeleton #6 based on corner solution U2 B2 U D F2 U R2 F2 D. L=8, 4 spare moves. HH corners on normal.
 
 - No variants with lower bound small enough.
 
-Skeleton #8 based on corner solution U2 R2 D U R2 U L2 D. L=8, 4 spare moves. HH corners on normal.
+Skeleton #7 based on corner solution U2 R2 D U R2 U L2 D. L=8, 4 spare moves. HH corners on normal.
 
 - (U') U2 B2 L2 D'
     - After L2 B2 R2, 1qt edges will be RD (good) and FH (good): +1+3+0(+0)
@@ -6316,6 +6389,10 @@ Skeleton #8 based on corner solution U2 R2 D U R2 U L2 D. L=8, 4 spare moves. HH
     - (U') U2 F2 R2 U
         - After R2 B2 L2, 1qt edges will be RD (good) and FH (good): +1+3+0(+0)
             - R2 B2 L2 U' L2 U' // no good
+
+Skeleton #8 based on corner solution U2 R2 D F2 U' L2 U' R2 D' F2. L=10, 2 spare moves. FD corners on normal, RV corners on inverse.
+
+- No variants with lower bound small enough.
 
 Optimal is 13. Found none.
 
@@ -6512,15 +6589,33 @@ Skeleton #5 based on corner solution U L2 D U L2 D. L=6, 6 spare moves. HH corne
         - After (R2 L2), 1qt edges will be RH (good) and FH (good): +1+2+2(+0)
             - (R2 L2 U' F2 B2 L2 D) // no good
 
-Skeleton #6 based on corner solution U R2 U2 F2 D. L=7, 5 spare moves. HH corners on normal.
+Skeleton #6 based on corner solution R2 U D' B2 U L2 U2 B2 D. L=9, 3 spare moves. HH corners on normal, RD corners on inverse.
 
 - No variants with lower bound small enough.
 
-Skeleton #7 based on corner solution D' R2 U2 B2 D'. L=7, 5 spare moves. HH corners on normal, HH corners on inverse.
+Skeleton #7 based on corner solution U R2 U2 F2 U F2 D U' R2. L=9, 3 spare moves. FD corners on normal, HH corners on inverse.
 
-- No variants with lower bound small enough.
+- U F2 U2 R2 U
+    - After R2, 1qt edges will be FD (good) and RH (good): +0+0+3(+0)
+        - R2 U' R2 F2 R2 U // no good
+- 5 more near-miss HTRs
+    - U' (B2 D')
+        - After (F2 R2 F2), 1qt edges will be FD (good) and RV (good): +0+3+0(+0)
+            - (F2 R2 F2 U' F2 U') // no good
+    - U' (B2 D)
+        - After (R2 F2 R2), 1qt edges will be FV (good) and RD (good): +0+3+0(+0)
+            - (R2 F2 R2 U B2 U) // no good
+    - U' (F2 U')
+        - After (F2 R2 F2), 1qt edges will be FD (good) and RV (good): +0+3+0(+0)
+            - (F2 R2 F2 U' L2 U') // no good
+    - U' (F2 U)
+        - After (L2 B2 L2), 1qt edges will be FV (good) and RD (good): +0+3+0(+0)
+            - (L2 B2 L2 U L2 U) // no good
+    - U' R2 U2 F2 U'
+        - After R2, 1qt edges will be FD (good) and RH (good): +0+0+3(+0)
+            - R2 U' R2 F2 R2 U // no good
 
-Skeleton #8 based on corner solution R2 U D' B2 U L2 U2 B2 D. L=9, 3 spare moves. HH corners on normal, RD corners on inverse.
+Skeleton #8 based on corner solution U R2 U2 F2 U R2 U D' F2. L=9, 3 spare moves. RD corners on normal.
 
 - No variants with lower bound small enough.
 
@@ -6750,23 +6845,7 @@ Skeleton #1 based on corner solution U D L2 U F2 R2. L=5, 7 spare moves. FD corn
         - After (B2), 1qt edges will be RD (bad) and FH (good): +1+0+3(+3)
             - (B2 U F2 L2 B2 D) // no good
 
-Skeleton #2 based on corner solution U2 B2 U R2 B2. L=6, 6 spare moves. FD corners on normal, FV corners on inverse.
-
-- U2 B2 D
-    - After L2 F2 R2, 1qt edges will be FD (good) and RH (good): +0+3+2(+0)
-        - L2 F2 R2 U' R2 L2 D' // no good
-- 3 more near-miss HTRs
-    - (B2 U')
-        - After (R2 L2), 1qt edges will be FV (good) and RH (good): +0+2+3(+0)
-            - (R2 L2 U F2 R2 B2 D') // no good
-    - (B2 U)
-        - After (R2 L2), 1qt edges will be FV (good) and RH (good): +0+2+3(+0)
-            - (R2 L2 U F2 L2 B2 D) // no good
-    - (F2 D)
-        - After (F2 R2 B2), 1qt edges will be FV (good) and RH (good): +0+3+2(+0)
-            - (F2 R2 B2 U F2 B2 D') // no good
-
-Skeleton #3 based on corner solution U2 B2 D F2 L2 U D'. L=6, 6 spare moves. HH corners on normal, FV corners on inverse.
+Skeleton #2 based on corner solution U2 B2 D F2 L2 U D'. L=6, 6 spare moves. HH corners on normal, FV corners on inverse.
 
 - **(U)**
     - After U2 F2, 1qt edges will be RH (good) and FD (bad): +0+0(+3)
@@ -6792,11 +6871,11 @@ Skeleton #3 based on corner solution U2 B2 D F2 L2 U D'. L=6, 6 spare moves. HH 
         - After R2, 1qt edges will be RH (good) and FH (good): +0+0+5(+0)
             - R2 U' R2 F2 R2 F2 B2 D // no good
 
-Skeleton #4 based on corner solution F2 U D L2 U' F2 L2. L=6, 6 spare moves. FD corners on normal, FD corners on inverse.
+Skeleton #3 based on corner solution F2 U D L2 U' F2 L2. L=6, 6 spare moves. FD corners on normal, FD corners on inverse.
 
 - No variants with lower bound small enough.
 
-Skeleton #5 based on corner solution U2 R2 U D' R2 U' F2. L=7, 5 spare moves. FD corners on normal, RV corners on inverse.
+Skeleton #4 based on corner solution U2 R2 U D' R2 U' F2. L=7, 5 spare moves. FD corners on normal, RV corners on inverse.
 
 - **U2 R2 U'**
     - After L2 F2 R2, 1qt edges will be FD (good) and RH (good): +0+3+1(+0)
@@ -6813,7 +6892,7 @@ Skeleton #5 based on corner solution U2 R2 U D' R2 U' F2. L=7, 5 spare moves. FD
         - After (R2), 1qt edges will be RV (good) and FV (good): +1+0+3(+1)
             - (R2 U' R2 B2 R2 U') // no good
 
-Skeleton #6 based on corner solution U2 B2 D F2 D U' F2. L=7, 5 spare moves. RD corners on normal, FV corners on inverse.
+Skeleton #5 based on corner solution U2 B2 D F2 D U' F2. L=7, 5 spare moves. RD corners on normal, FV corners on inverse.
 
 - U2 B2 D
     - After B2, 1qt edges will be RH (bad) and FD (good): +0+0+2(+3)
@@ -6823,7 +6902,7 @@ Skeleton #6 based on corner solution U2 B2 D F2 D U' F2. L=7, 5 spare moves. RD 
         - After (L2 F2 R2), 1qt edges will be FV (good) and RH (good): +0+3+1(+0)
             - (L2 F2 R2 U R2 F2 U') // no good
 
-Skeleton #7 based on corner solution R2 U2 B2 U D F2 D' F2 R2. L=8, 4 spare moves. FD corners on normal, DD corners on inverse.
+Skeleton #6 based on corner solution R2 U2 B2 U D F2 D' F2 R2. L=8, 4 spare moves. FD corners on normal, DD corners on inverse.
 
 - L2 U2 B2 U'
     - After F2 B2, 1qt edges will be FD (good) and RD (good): +0+2+0(+1)
@@ -6836,12 +6915,25 @@ Skeleton #7 based on corner solution R2 U2 B2 U D F2 D' F2 R2. L=8, 4 spare move
         - After F2 B2, 1qt edges will be FD (good) and RD (good): +1+2+0(+1)
             - F2 B2 U' F2 U' // no good
 
-Skeleton #8 based on corner solution U2 B2 D' R2 U D R2 F2 U2. L=8, 4 spare moves. FV corners on normal, FV corners on inverse.
+Skeleton #7 based on corner solution U2 B2 D' R2 U D R2 F2 U2. L=8, 4 spare moves. FV corners on normal, FV corners on inverse.
 
 - On normal: no variants with lower bound small enough.
 - (U2 F2 U)
     - After (R2 L2), 1qt edges will be FD (bad) and RH (good), fr=1: +0+2+0(+2)
         - (R2 L2 U L2 U) // no good
+
+Skeleton #8 based on corner solution R2 U D B2 U2 L2 U' B2. L=8, 4 spare moves. FD corners on normal, RD corners on inverse.
+
+- R2 U'
+    - After R2 F2 L2, 1qt edges will be FD (good) and RH (good): +0+3+1(+0)
+        - R2 F2 L2 U L2 F2 U2 B2 D' // no good
+- 2 more near-miss HTRs
+    - (B2 U')
+        - After (L2 F2 U2 F2), 1qt edges will be RD (good) and FH (good): +0+1+3(+0)
+            - (L2 F2 U2 F2 U F2 R2 B2 D') // no good
+    - (B2 U)
+        - After (F2 R2 U2 L2), 1qt edges will be RD (good) and FH (good): +0+1+3(+0)
+            - (F2 R2 U2 L2 U' F2 R2 F2 U') // no good
 
 Optimal is 11. Found 11 on skeleton #1.
 
@@ -6964,11 +7056,7 @@ Optimal is 11. Found 11 on skeleton #1.
 
 4a1 6e, goal 12.
 
-Skeleton #1 based on corner solution U2 R2 U' B2. L=6, 6 spare moves. RD corners on normal, RV corners on inverse.
-
-- No variants with lower bound small enough.
-
-Skeleton #2 based on corner solution D U B2 U' L2. L=5, 7 spare moves. RD corners on normal, HH corners on inverse.
+Skeleton #1 based on corner solution D U B2 U' L2. L=5, 7 spare moves. RD corners on normal, HH corners on inverse.
 
 - D
     - After B2 L2 B2, 1qt edges will be RD (good) and FH (good): +0+3+4(+0)
@@ -6984,7 +7072,7 @@ Skeleton #2 based on corner solution D U B2 U' L2. L=5, 7 spare moves. RD corner
         - After (F2 L2 B2 R2 B2), 1qt edges will be RH (good) and FD (bad): +4+0(+3)
             - (F2 L2 B2 R2 B2 U F2 U) // no good
 
-Skeleton #3 based on corner solution U2 R2 D' L2 U D'. L=6, 6 spare moves. HH corners on normal, RV corners on inverse.
+Skeleton #2 based on corner solution U2 R2 D' L2 U D'. L=6, 6 spare moves. HH corners on normal, RV corners on inverse.
 
 - With the premove (U): no variants with lower bound small enough.
 - Linearly: no variants with lower bound small enough.
@@ -6992,7 +7080,7 @@ Skeleton #3 based on corner solution U2 R2 D' L2 U D'. L=6, 6 spare moves. HH co
     - After (L2 B2 R2), 1qt edges will be RV (good) and FV (good): +0+3+1(+1)
         - (L2 B2 R2 U F2 R2 U) // no good
 
-Skeleton #4 based on corner solution R2 U D B2 U R2. L=6, 6 spare moves. RD corners on normal, RD corners on inverse.
+Skeleton #3 based on corner solution R2 U D B2 U R2. L=6, 6 spare moves. RD corners on normal, RD corners on inverse.
 
 - **R2 U**
     - After R2 B2 R2, 1qt edges will be RD (good) and FH (good): +0+3+3(+0)
@@ -7007,7 +7095,7 @@ Skeleton #4 based on corner solution R2 U D B2 U R2. L=6, 6 spare moves. RD corn
         - After (L2 U2 F2 L2), 1qt edges will be RD (good) and FH (good): +0+3+3(+0)
             - (L2 U2 F2 L2 U' B2 L2 B2 U) // no good
 
-Skeleton #5 based on corner solution R2 U2 F2 U D' B2 D' R2 B2. L=8, 4 spare moves. RD corners on normal, DD corners on inverse.
+Skeleton #4 based on corner solution R2 U2 F2 U D' B2 D' R2 B2. L=8, 4 spare moves. RD corners on normal, DD corners on inverse.
 
 - B2 U2 R2 U'
     - After B2 R2 B2, 1qt edges will be RD (good) and FH (good): +0+3+1(+0)
@@ -7029,7 +7117,7 @@ Skeleton #5 based on corner solution R2 U2 F2 U D' B2 D' R2 B2. L=8, 4 spare mov
         - After L2 B2 L2, 1qt edges will be RD (good) and FH (good): +0+3+1(+0)
             - L2 B2 L2 U F2 R2 U' // no good
 
-Skeleton #6 based on corner solution U2 F2 U D' B2 D R2 F2. L=7, 5 spare moves. RD corners on normal, FV corners on inverse.
+Skeleton #5 based on corner solution U2 F2 U D' B2 D R2 F2. L=7, 5 spare moves. RD corners on normal, FV corners on inverse.
 
 - U2 B2 D'
     - After R2 L2, 1qt edges will be RD (good) and FH (good): +0+2+2(+0)
@@ -7048,7 +7136,7 @@ Skeleton #6 based on corner solution U2 F2 U D' B2 D R2 F2. L=7, 5 spare moves. 
         - After L2 F2 R2, 1qt edges will be RD (good) and FH (good): +1+3+0(+0)
             - L2 F2 R2 U R2 U // no good
 
-Skeleton #7 based on corner solution U2 R2 D' F2 U D' R2 F2. L=7, 5 spare moves. FD corners on normal, RV corners on inverse.
+Skeleton #6 based on corner solution U2 R2 D' F2 U D' R2 F2. L=7, 5 spare moves. FD corners on normal, RV corners on inverse.
 
 - U2 B2 L2 U
     - After R2, 1qt edges will be FD (good) and RD (good): +1+0+2(+1)
@@ -7067,11 +7155,15 @@ Skeleton #7 based on corner solution U2 R2 D' F2 U D' R2 F2. L=7, 5 spare moves.
         - After R2, 1qt edges will be FD (good) and RH (good): +1+0+3(+0)
             - R2 U' R2 F2 L2 D' // no good
 
-Skeleton #8 based on corner solution U2 R2 D R2 U D B2 U2. L=8, 4 spare moves. RV corners on normal, RV corners on inverse.
+Skeleton #7 based on corner solution U2 R2 D R2 U D B2 U2. L=8, 4 spare moves. RV corners on normal, RV corners on inverse.
 
 - No variants with lower bound small enough.
 
-Optimal is 12. Found 12 on skeleton #4.
+Skeleton #8 based on corner solution U2 R2 D B2 U' D R2 U2 B2. L=9, 3 spare moves. DD corners on normal, RV corners on inverse.
+
+- No variants with lower bound small enough.
+
+Optimal is 12. Found 12 on skeleton #3.
 
 ### 4a1, scramble 4
 
@@ -7079,11 +7171,7 @@ Optimal is 12. Found 12 on skeleton #4.
 
 4a1 6e, goal 12.
 
-Skeleton #1 based on corner solution U' R2 U2. L=5, 7 spare moves. FV corners on normal, HH corners on inverse.
-
-- No variants with lower bound small enough.
-
-Skeleton #2 based on corner solution D' F2 U D. L=4, 8 spare moves. HH corners on normal, HH corners on inverse.
+Skeleton #1 based on corner solution D' F2 U D. L=4, 8 spare moves. HH corners on normal, HH corners on inverse.
 
 - (U')
     - With no setup, 1qt edges will be RH (good) and FD (bad): +0+5(+3)
@@ -7100,7 +7188,7 @@ Skeleton #2 based on corner solution D' F2 U D. L=4, 8 spare moves. HH corners o
         - With no setup, 1qt edges will be FV (bad) and RD (good): +0+5(+3)
             - (U' L2 F2 R2 F2 B2 U) // no good
 
-Skeleton #3 based on corner solution D B2 U D R2. L=5, 7 spare moves. FD corners on normal, HH corners on inverse.
+Skeleton #2 based on corner solution D B2 U D R2. L=5, 7 spare moves. FD corners on normal, HH corners on inverse.
 
 - On normal: no variants with lower bound small enough.
 - On inverse, with the premove D: no variants with lower bound small enough.
@@ -7115,7 +7203,7 @@ Skeleton #3 based on corner solution D B2 U D R2. L=5, 7 spare moves. FD corners
         - After (F2 R2 B2), 1qt edges will be RH (good) and FH (good): +1+3+2(+0)
             - (F2 R2 B2 U' F2 U2 B2 U) // no good
 
-Skeleton #4 based on corner solution D' L2 U D' F2 L2 U2. L=6, 6 spare moves. RV corners on normal, HH corners on inverse.
+Skeleton #3 based on corner solution D' L2 U D' F2 L2 U2. L=6, 6 spare moves. RV corners on normal, HH corners on inverse.
 
 - D'
     - After F2 L2, 1qt edges will be RV (good) and FH (good): +0+1+5(+0)
@@ -7131,7 +7219,7 @@ Skeleton #4 based on corner solution D' L2 U D' F2 L2 U2. L=6, 6 spare moves. RV
         - After (U2 L2), 1qt edges will be RD (good) and FD (good): +0+5(+1)
             - (U2 L2 U L2 F2 R2 F2 B2 U) // no good
 
-Skeleton #5 based on corner solution D R2 U D R2 U2 B2. L=7, 5 spare moves. DD corners on normal, HH corners on inverse.
+Skeleton #4 based on corner solution D R2 U D R2 U2 B2. L=7, 5 spare moves. DD corners on normal, HH corners on inverse.
 
 - On normal: no variants with lower bound small enough.
 - On inverse, with the premove D: no variants with lower bound small enough.
@@ -7163,7 +7251,7 @@ Skeleton #5 based on corner solution D R2 U D R2 U2 B2. L=7, 5 spare moves. DD c
         - After (R2 F2 R2), 1qt edges will be RH (good) and FH (good): +1+3+0(+0)
             - (R2 F2 R2 U F2 U) // no good
 
-Skeleton #6 based on corner solution B2 U D' L2 D' B2 U2. L=7, 5 spare moves. FV corners on normal, FD corners on inverse.
+Skeleton #5 based on corner solution B2 U D' L2 D' B2 U2. L=7, 5 spare moves. FV corners on normal, FD corners on inverse.
 
 - F2 U'
     - After F2 B2, 1qt edges will be FV (good) and RH (good): +0+2+3(+0)
@@ -7174,7 +7262,7 @@ Skeleton #6 based on corner solution B2 U D' L2 D' B2 U2. L=7, 5 spare moves. FV
         - After F2 R2 L2 F2, 1qt edges will be FV (good) and RH (good): +0+4+0(+0)
             - F2 R2 L2 F2 U' F2 U' // no good
 
-Skeleton #7 based on corner solution R2 U D' F2 U' F2 U2. L=7, 5 spare moves. FV corners on normal, RD corners on inverse.
+Skeleton #6 based on corner solution R2 U D' F2 U' F2 U2. L=7, 5 spare moves. FV corners on normal, RD corners on inverse.
 
 - R2 U
     - After B2 R2 F2, 1qt edges will be FV (good) and RH (good): +0+3+1(+0)
@@ -7190,11 +7278,18 @@ Skeleton #7 based on corner solution R2 U D' F2 U' F2 U2. L=7, 5 spare moves. FV
         - After L2 B2 R2, 1qt edges will be FV (good) and RH (good): +1+3+0(+0)
             - L2 B2 R2 U' F2 U // no good
 
-Skeleton #8 based on corner solution U2 R2 U D' B2 D F2 U2. L=8, 4 spare moves. FV corners on normal, RV corners on inverse.
+Skeleton #7 based on corner solution U2 R2 U D' B2 D F2 U2. L=8, 4 spare moves. FV corners on normal, RV corners on inverse.
 
 - No variants with lower bound small enough.
 
-Optimal is 11. Found 11 on skeleton #5.
+Skeleton #8 based on corner solution U2 F2 U D' L2 U B2 U2. L=8, 4 spare moves. FV corners on normal, FV corners on inverse.
+
+- On normal: no variants with lower bound small enough.
+- (U2 L2 F2 U)
+    - After (L2), 1qt edges will be FV (good) and RH (good): +1+0+2(+0)
+        - (L2 U R2 L2 D') // no good
+
+Optimal is 11. Found 11 on skeleton #4.
 
 ### 4a1, scramble 5
 
@@ -7202,28 +7297,7 @@ Optimal is 11. Found 11 on skeleton #5.
 
 4a1 6e, goal 12.
 
-Skeleton #1 based on corner solution F2 D' R2 B2 U2. L=6, 6 spare moves. FV corners on normal, FD corners on inverse.
-
-- **F2 U**
-    - After F2 B2, 1qt edges will be FV (good) and RH (good), fr=1: +0+2+3(+1)
-        - **F2 B2 U F2 R2 F2 U B2 D2 B2 // 12**
-        - F2 B2 U B2 L2 F2 D' // no good
-- **F2 U'**
-    - After F2 B2, 1qt edges will be FV (good) and RH (good), fr=1: +0+2+3(+1)
-        - **F2 B2 U F2 R2 F2 U' B2 D2 F2 // 12**
-- **B2 D**
-    - After R2 B2 R2, 1qt edges will be FV (good) and RH (good), fr=1: +0+3+2(+1)
-        - **R2 B2 R2 U R2 L2 D' F2 D2 B2 // 12**
-- On inverse: no variants with lower bound small enough.
-- 2 more near-miss HTRs
-    - B2 D
-        - After R2 F2 L2, 1qt edges will be FV (good) and RH (good), fr=1: +0+3+2(+1)
-            - R2 F2 L2 U' F2 B2 D // no good
-    - F2 U'
-        - After F2 B2, 1qt edges will be FV (good) and RH (good), fr=1: +0+2+3(+1)
-            - F2 B2 U F2 L2 B2 D // no good
-
-Skeleton #2 based on corner solution U D' L2 D' F2 L2 U2. L=6, 6 spare moves. FV corners on normal, HH corners on inverse.
+Skeleton #1 based on corner solution U D' L2 D' F2 L2 U2. L=6, 6 spare moves. FV corners on normal, HH corners on inverse.
 
 - U'
     - After R2 F2 R2, 1qt edges will be FH (bad) and RV (good), fr=1: +0+3+1(+2)
@@ -7231,7 +7305,7 @@ Skeleton #2 based on corner solution U D' L2 D' F2 L2 U2. L=6, 6 spare moves. FV
 - On inverse, with the premove U: no variants with lower bound small enough.
 - On inverse, linearly: no variants with lower bound small enough.
 
-Skeleton #3 based on corner solution F2 U' F2 L2 D U. L=5, 7 spare moves. HH corners on normal, FD corners on inverse.
+Skeleton #2 based on corner solution F2 U' F2 L2 D U. L=5, 7 spare moves. HH corners on normal, FD corners on inverse.
 
 - (U')
     - After R2 F2, 1qt edges will be RD (bad) and FH (good): +1+2(+3)
@@ -7247,7 +7321,7 @@ Skeleton #3 based on corner solution F2 U' F2 L2 D U. L=5, 7 spare moves. HH cor
         - After F2 U2 B2, 1qt edges will be RH (good) and FH (good): +1+2+3(+0)
             - F2 U2 B2 U F2 R2 F2 U // no good
 
-Skeleton #4 based on corner solution R2 U D' L2 D F2 U2. L=7, 5 spare moves. FV corners on normal, RD corners on inverse.
+Skeleton #3 based on corner solution R2 U D' L2 D F2 U2. L=7, 5 spare moves. FV corners on normal, RD corners on inverse.
 
 - L2 D
     - After L2 F2 R2, 1qt edges will be FV (good) and RD (bad), fr=1: +0+3+0(+2)
@@ -7264,11 +7338,11 @@ Skeleton #4 based on corner solution R2 U D' L2 D F2 U2. L=7, 5 spare moves. FV 
         - After R2 F2 L2, 1qt edges will be FV (good) and RH (good), fr=1: +0+3+1(+1)
             - R2 F2 L2 U' R2 B2 U // no good
 
-Skeleton #5 based on corner solution F2 U' F2 D U' B2 U2. L=7, 5 spare moves. RV corners on normal, FD corners on inverse.
+Skeleton #4 based on corner solution F2 U' F2 D U' B2 U2. L=7, 5 spare moves. RV corners on normal, FD corners on inverse.
 
 - No variants with lower bound small enough.
 
-Skeleton #6 based on corner solution F2 U B2 U' D B2 U2 R2. L=8, 4 spare moves. DD corners on normal, FD corners on inverse.
+Skeleton #5 based on corner solution F2 U B2 U' D B2 U2 R2. L=8, 4 spare moves. DD corners on normal, FD corners on inverse.
 
 - On normal: no variants with lower bound small enough.
 - (B2 U2 L2 U)
@@ -7285,7 +7359,7 @@ Skeleton #6 based on corner solution F2 U B2 U' D B2 U2 R2. L=8, 4 spare moves. 
         - After (L2 B2 R2), 1qt edges will be FD (good) and RH (good): +0+3+1(+0)
             - (L2 B2 R2 U' L2 F2 U') // no good
 
-Skeleton #7 based on corner solution F2 U L2 D U R2 B2. L=6, 6 spare moves. FD corners on normal, FD corners on inverse.
+Skeleton #6 based on corner solution F2 U L2 D U R2 B2. L=6, 6 spare moves. FD corners on normal, FD corners on inverse.
 
 - F2 U
     - After R2, 1qt edges will be FV (bad) and RD (good): +0+0+3(+3)
@@ -7313,13 +7387,23 @@ Skeleton #7 based on corner solution F2 U L2 D U R2 B2. L=6, 6 spare moves. FD c
         - After F2 R2 L2, 1qt edges will be FD (good) and RH (good): +1+2+2(+0)
             - F2 R2 L2 U' R2 L2 D // no good
 
-Skeleton #8 based on corner solution R2 U2 B2 U D R2 D' F2 U2. L=9, 3 spare moves. FV corners on normal, DD corners on inverse.
+Skeleton #7 based on corner solution R2 U2 B2 U D R2 D' F2 U2. L=9, 3 spare moves. FV corners on normal, DD corners on inverse.
 
 - No variants with lower bound small enough.
 
+Skeleton #8 based on corner solution U2 B2 U D R2 D F2 L2 U2. L=8, 4 spare moves. FV corners on normal, FV corners on inverse.
+
+- U2 B2 U'
+    - After F2 B2, 1qt edges will be FV (good) and RV (good): +0+2+0(+1)
+        - F2 B2 U' R2 U // no good
+- 1 more near-miss HTR
+    - (U2 L2 F2 D')
+        - After (B2), 1qt edges will be FV (good) and RH (good): +1+0+2(+0)
+            - (B2 U' R2 L2 D') // no good
+
 Hard to find solutions:
 
-Skeleton #10 based on corner solution F2 U L2 U2 F2 D U' B2. L=8, 4 spare moves. RD corners on normal.
+Skeleton #9 based on corner solution F2 U L2 U2 F2 D U' B2. L=8, 4 spare moves. RD corners on normal.
 
 - **F2 U**
     - After R2 U2 F2, 1qt edges will be RD (good) and FD (good): +0+0+3(+1)
@@ -7330,7 +7414,7 @@ Skeleton #10 based on corner solution F2 U L2 U2 F2 D U' B2. L=8, 4 spare moves.
     - After F2 U2 B2 L2, 1qt edges will be RD (good) and FH (good): +0+1+3(+0)
         - **F2 U2 B2 L2 U F2 R2 F2 U' L2 // 12**
 
-Optimal is 11. Found 11 on skeleton #7.
+Optimal is 11. Found 11 on skeleton #6.
 
 ### 4a1, scramble 6
 
@@ -7338,18 +7422,7 @@ Optimal is 11. Found 11 on skeleton #7.
 
 4a1 2e, goal 12.
 
-Skeleton #1 based on corner solution D B2 U2 R2. L=6, 6 spare moves. DD corners on normal, HH corners on inverse.
-
-- U
-    - After F2 R2 F2, 1qt edges will be FD (good) and RV (good): +0+3+3(+0)
-        - F2 R2 F2 U' F2 R2 F2 U // no good
-- On inverse, linearly: no variants with lower bound small enough and a move left after HTR.
-- 1 more near-miss HTR
-    - U'
-        - After (R2 U2 B2), 1qt edges will be RH (good) and FV (bad): +0+3(+3)
-            - (R2 U2 B2 U F2 L2 F2 U') // no good
-
-Skeleton #2 based on corner solution U' B2 U D B2 U2. L=6, 6 spare moves. FV corners on normal, HH corners on inverse.
+Skeleton #1 based on corner solution U' B2 U D B2 U2. L=6, 6 spare moves. FV corners on normal, HH corners on inverse.
 
 - U
     - After F2, 1qt edges will be FV (good) and RD (bad): +0+0+3(+3)
@@ -7371,7 +7444,7 @@ Skeleton #2 based on corner solution U' B2 U D B2 U2. L=6, 6 spare moves. FV cor
         - After (U2 B2), 1qt edges will be FD (good) and RV (bad): +0+3(+3)
             - (U2 B2 U F2 L2 F2 U') // no good
 
-Skeleton #3 based on corner solution U R2 U D R2. L=5, 7 spare moves. RD corners on normal, HH corners on inverse.
+Skeleton #2 based on corner solution U R2 U D R2. L=5, 7 spare moves. RD corners on normal, HH corners on inverse.
 
 - **U'**
     - After L2, 1qt edges will be RH (bad) and FD (good): +0+0+3(+3)
@@ -7462,7 +7535,7 @@ Skeleton #3 based on corner solution U R2 U D R2. L=5, 7 spare moves. RD corners
         - After (F2 R2 F2 L2 B2), 1qt edges will be RD (good) and FH (good): +4+3(+0)
             - (F2 R2 F2 L2 B2 U R2 B2 R2 U') // no good
 
-Skeleton #4 based on corner solution U' B2 U D B2 U2. L=6, 6 spare moves. RV corners on normal, HH corners on inverse.
+Skeleton #3 based on corner solution U' B2 U D B2 U2. L=6, 6 spare moves. RV corners on normal, HH corners on inverse.
 
 - U'
     - After R2 B2, 1qt edges will be RH (bad) and FH (good), fr=1: +0+1+3(+2)
@@ -7473,7 +7546,7 @@ Skeleton #4 based on corner solution U' B2 U D B2 U2. L=6, 6 spare moves. RV cor
         - After (U2 R2), 1qt edges will be FD (good) and RV (bad), fr=1: +0+3(+3)
             - (U2 R2 U F2 R2 B2 D) // no good
 
-Skeleton #5 based on corner solution U R2 U D R2. L=5, 7 spare moves. FD corners on normal, HH corners on inverse.
+Skeleton #4 based on corner solution U R2 U D R2. L=5, 7 spare moves. FD corners on normal, HH corners on inverse.
 
 - On normal: no variants with lower bound small enough.
 - U
@@ -7490,7 +7563,7 @@ Skeleton #5 based on corner solution U R2 U D R2. L=5, 7 spare moves. FD corners
         - After (R2 U2 R2 U2 L2), 1qt edges will be RH (good) and FH (good): +1+5+0(+0)
             - (R2 U2 R2 U2 L2 U' F2 U) // no good
 
-Skeleton #6 based on corner solution L2 U D' F2 U L2 U2 B2. L=8, 4 spare moves. DD corners on normal, RD corners on inverse.
+Skeleton #5 based on corner solution L2 U D' F2 U L2 U2 B2. L=8, 4 spare moves. DD corners on normal, RD corners on inverse.
 
 - R2 U'
     - After F2 B2, 1qt edges will be FD (good) and RV (good): +0+2+2(+0)
@@ -7506,14 +7579,14 @@ Skeleton #6 based on corner solution L2 U D' F2 U L2 U2 B2. L=8, 4 spare moves. 
         - After R2 F2 R2, 1qt edges will be FV (good) and RV (good): +0+3+0(+1)
             - R2 F2 R2 U F2 U // no good
 
-Skeleton #7 based on corner solution B2 U D' R2 D R2 U2 F2. L=8, 4 spare moves. DD corners on normal, FD corners on inverse.
+Skeleton #6 based on corner solution B2 U D' R2 D R2 U2 F2. L=8, 4 spare moves. DD corners on normal, FD corners on inverse.
 
 - F2 U
     - After F2 L2 B2, 1qt edges will be FD (good) and RV (good): +0+3+1(+0)
         - F2 L2 B2 U R2 B2 D // no good
 - On inverse: no variants with lower bound small enough.
 
-Skeleton #8 based on corner solution U' B2 U2 R2 U D. L=6, 6 spare moves. HH corners on normal, HH corners on inverse.
+Skeleton #7 based on corner solution U' B2 U2 R2 U D. L=6, 6 spare moves. HH corners on normal, HH corners on inverse.
 
 - **(U')**
     - With no setup, 1qt edges will be RD (bad) and FH (good): +0+2(+3)
@@ -7540,4 +7613,11 @@ Skeleton #8 based on corner solution U' B2 U2 R2 U D. L=6, 6 spare moves. HH cor
         - With no setup, 1qt edges will be FD (good) and RD (good): +0+3(+1)
             - (U' F2 L2 F2 U') // no good
 
-Optimal is 11. Found 11 on skeleton #8.
+Skeleton #8 based on corner solution U2 F2 U D' L2 D' R2 U2 F2. L=9, 3 spare moves. DD corners on normal, FV corners on inverse.
+
+- U2 F2 U
+    - After R2 L2, 1qt edges will be FV (good) and RD (good): +0+2+0(+0)
+        - R2 L2 U' L2 U' // no good
+- On inverse: no variants with lower bound small enough.
+
+Optimal is 11. Found 11 on skeleton #7.
