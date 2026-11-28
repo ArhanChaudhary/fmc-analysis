@@ -1,6 +1,7 @@
 # Design: the skeleton/variant example generator as a client-side web app
 
-Status: proposal, 27 Nov 2026. Nothing here is built yet.
+Status: proposal, 27 Nov 2026. Phase 0 done 28 Nov 2026 (see [Phase 0 results](#phase-0-results)); nothing else is
+built yet.
 
 ## Summary
 
@@ -24,12 +25,12 @@ The data tables first looked like the obstacle, but they aren't:
 |---|---|
 | Startup (building the model's tables) | about 1.1 s |
 | Search per scramble, all 61 examples | median 0.9 s, worst 10.9 s |
-| Peak memory without the exact table | 242 MB (112 MB of it is the leave-slice table, so about 100–130 MB of tables) |
+| Peak memory without the exact table | 242 MB (112 MB of it is the leave-slice table; the model's own tables are about 95 MB) |
 | Solver output per scramble | about 16 MB of JSONL on average, 24 MB for 4b2-01 |
 | Threads used by `metaannot` | none (rayon is used only by other commands) |
 
-WebAssembly usually runs 1.3–2× slower than native, so expect about 2 s for a typical scramble, up to about 20 s for
-the worst, plus 2–4 s of one-time startup.
+WebAssembly ran 1.7× slower than native on the phase-0 search (Node 22). If `drvar` slows by the same factor, expect
+about 1.5 s for a typical scramble, up to about 19 s for the worst, plus 2–4 s of one-time startup.
 
 ## Architecture
 
@@ -54,6 +55,9 @@ on top. The CLI keeps working exactly as it does now. The changes are all small:
 
 - **lib/bin split.** Move the module list, `fatal!` and the crate-level constants (`STMAX`, …) from `main.rs` into
   `lib.rs`. The `#[path]` includes of `judging-a-dr/research/drtools` stay as they are.
+- **`reduced.rs` doesn't build for wasm.** It imports `std::os::unix::fs::FileExt` for `read_exact_at`. Its
+  file-reading parts need a `cfg(not(target_family = "wasm"))` gate (or a move to another module); `CornerClasses`,
+  which `drvar` uses, needs no file I/O.
 - **No file I/O in the library:**
   - `Model::new` gets a variant that takes the text of `cases216.tsv` and does no exact-table read; the CLI's `new`
     keeps reading it.
@@ -74,13 +78,11 @@ on top. The CLI keeps working exactly as it does now. The changes are all small:
 - It is an IDA* search over DR moves to "corners and U/D edges solved, up to a turn of both layers".
 - Its first job is `lsopt`/`lsopt_turn`. Its second is turning a pasted full scramble into a DR-move word (any word
   works; it needn't be optimal). That replaces nissy's `solve drudfin` step in `scrambles.py`.
-- Heuristic: two pruning tables, corner symmetry class (2768) × positions of the 4 U-layer edges (and again for the
-  D layer). That's about 4.6M 4-bit entries each, built in the browser in under a second, using the corner
-  symmetries the code already has.
-- **This is the one real feasibility risk.** Its worst-case speed is unproven. It's the first spike, checked
-  exhaustively against `ls_depth.u8` locally.
-- Fallback if it's too slow: download the leave-slice table compressed (measured: 27.5 MB with xz, 31.5 MB with
-  gzip) only when the search times out.
+- Heuristic (settled in phase 0): the max of two pruning tables, all corners × which 4 of the 8 edge positions
+  hold the U-layer edges, and all edges × which 4 corner positions hold the U-layer corners. That's 2 × 40320 × 70
+  bytes (5.6 MB), built by BFS in 0.14 s, with no symmetry handling.
+- Fallback, no longer expected to be needed: download the leave-slice table compressed (measured: 27.5 MB with xz,
+  31.5 MB with gzip).
 
 ### 2. Python layer: keep `annotate.py` as the single source
 
@@ -137,8 +139,7 @@ only if load time turns out to matter, and only once the meta settles.
 
 ## Phases
 
-0. **Spike (about a day):** build the leave-slice IDA* and check its speed and correctness. Measure which in-memory
-   tables dominate the ~100–130 MB (the HTR-group `HashMap` is a likely target).
+0. **Spike (done):** the leave-slice IDA* and the memory breakdown. See [Phase 0 results](#phase-0-results).
 1. **Solver:** lib/bin split, the wasm crate, golden hashes in Node.
 2. **Python layer:** Pyodide shim; byte-identical `EXAMPLES.md` in Node.
 3. **UI, Pages integration, permalinks.**
@@ -150,8 +151,43 @@ only if load time turns out to matter, and only once the meta settles.
 
 ## Risks
 
-- **Leave-slice search speed:** the spike settles it; the compressed-table download is the fallback.
-- **Memory:** an estimated 300–400 MB per tab (100–130 MB of tables, 50–80 MB for Pyodide, plus the 16–24 MB JSONL
+- **Leave-slice search speed:** settled by phase 0 (about 1.1 s worst case in wasm, under 2 ms typical).
+- **Memory:** an estimated 250–350 MB per tab (about 95 MB of tables, 50–80 MB for Pyodide, plus the 16–24 MB JSONL
   and the Python objects built from it). Fine on desktop, tight on phones. Phase 4's row trimming is the main lever.
 - **Worst-case runtime:** about 20 s for the slowest example. It runs in a worker with a progress line, so the page
   never freezes.
+
+## Phase 0 results
+
+The spike is `spike/lsida/` (`cargo build --release`; usage in the header of `src/main.rs`). It runs IDA* on
+(corner coordinate, U/D-edge coordinate), the goal `drtools lsbfs` writes, using drtools' `core.rs` move tables.
+
+**Correctness.** Zero mismatches against `ls_depth.u8`:
+
+- 100,000 random states, all 15 depth-18 states, and every 20th depth-17 entry (976 states): 100,985 in all.
+- `lsopt` and `lsopt_turn` for the 61 example scrambles, against the "dr" rows of `drvar metaannot`.
+
+**Speed (native, one thread).** Two heuristics were tried:
+
+| Depth | `simple` (max of corner and edge distance, 2 × 40 KB) | `pair` (5.6 MB, chosen) |
+|---|---|---|
+| 13 | mean 5.7 ms | mean 0.27 ms, max 53 ms |
+| 15 | mean 43 ms | mean 1.7 ms, max 22 ms |
+| 16 | mean 186 ms | mean 6.4 ms, max 33 ms |
+| 17 | (not run) | mean 29 ms, max 646 ms |
+| 18 | mean 6.4 s, max 7.5 s | mean 238 ms, max 283 ms |
+
+Over 100,000 random states, `pair` averages 0.9 ms. Real DR finishes are mostly at depths 12–15. A scramble needs 5
+searches (`lsopt` and the 4 turns of `lsopt_turn`).
+
+**Wasm.** The same code built for `wasm32-wasip1` and run under Node 22 (`spike/lsida/run_wasi.mjs`) was 1.7×
+slower than native on the same 20,000 random states (mean 1.03 ms vs 0.60 ms; identical node counts). The binary is
+146 KB.
+
+**Memory.** `Model::bare()` (Core, Classes, CornerQuot, E630, Hgrp, CornerClasses, SliceIndex) peaks at 69 MB and
+builds in 0.26 s natively. `metaannot` on a trivial DR, without the exact table, peaks at 222 MB, of which 112 MB is
+the leave-slice table and 15 MB is the output. That leaves about 95 MB for the full model. By field sizes, the
+HTR group (`Hgrp`: 663,552 states, a `HashMap` index and parent links) is the largest single item at about 37 MB;
+a sorted-key index in place of the `HashMap` would be the first saving if memory gets tight.
+
+**Found for phase 1.** `reduced.rs` doesn't compile for wasm (see the solver-crate section above).

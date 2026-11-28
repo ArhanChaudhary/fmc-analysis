@@ -1,0 +1,12 @@
+[package]
+name = "lsida"
+version = "0.1.0"
+edition = "2021"
+description = "Spike: optimal leave-slice DR finish by IDA*, checked against judging-a-dr's ls_depth.u8"
+
+[dependencies]
+
+[profile.release]
+opt-level = 3
+codegen-units = 1
+lto = true
