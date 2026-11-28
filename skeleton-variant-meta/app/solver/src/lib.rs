@@ -13,11 +13,17 @@
 //!                                               `drvar metaannot RULES SCRAMBLE M PMAX CAP GOAL [lean]` prints them;
 //!                                               m or goal < 0: no override (the CLI's `-`); lean != 0: only what
 //!                                               annotate.py reads (drvar's annot.rs `annotate`), which the app uses
+//!   prepare(ptr, len)                           a pasted scramble (any face turns, UTF-8) read for the solver, as JSON:
+//!                                               {"ok":true,"axis","scramble","dr","subset","section","qt"} (cube.rs
+//!                                               `prepare`; scramble: renamed onto U/D when the DR is on another axis;
+//!                                               dr: DR moves for the solver) or {"ok":false,"error"}
 //!   result_ptr(), result_len()                  the output of the last call, or the panic message after a trap
 //!
 //! A failure (not DR moves, any `fatal!` or assertion) panics; wasm32 panics abort, so the call traps.  The panic
 //! hook first leaves the message in the result buffer, and the caller reads it there.  The instance is not to be
 //! used after a trap: the caller makes a new one.
+pub mod cube;
+
 use drvar::annot::Annotator;
 use drvar::model::Model;
 use std::sync::{Mutex, OnceLock};
@@ -26,6 +32,7 @@ const CASES: &str = include_str!("../../../../dr-variants/research/data/cases216
 const RULES: &str = include_str!("../../../../dr-variants/research/out/meta/rules_1123.tsv");
 const RULES_NAME: &str = "rules_1123.tsv";
 
+static MODEL: OnceLock<&'static Model> = OnceLock::new();
 static ANNOTATOR: OnceLock<Annotator<'static>> = OnceLock::new();
 static RESULT: Mutex<Vec<u8>> = Mutex::new(Vec::new());
 
@@ -33,14 +40,53 @@ fn set_result(bytes: Vec<u8>) {
     *RESULT.lock().unwrap_or_else(|e| e.into_inner()) = bytes;
 }
 
-/// The model and the annotator, made once.  The model lives for the whole instance, so it is leaked to `'static`.
-pub fn annotator() -> &'static Annotator<'static> {
-    ANNOTATOR.get_or_init(|| {
+/// The model, made once.  It lives for the whole instance, so it is leaked to `'static`.
+pub fn model() -> &'static Model {
+    MODEL.get_or_init(|| {
         let mut md = Model::from_text(CASES, Vec::new());
         md.leave_slice_search();
-        let md: &'static Model = Box::leak(Box::new(md));
-        Annotator::new(md, RULES, RULES_NAME)
+        Box::leak(Box::new(md))
     })
+}
+
+/// The annotator on the model, made once.
+pub fn annotator() -> &'static Annotator<'static> {
+    ANNOTATOR.get_or_init(|| Annotator::new(model(), RULES, RULES_NAME))
+}
+
+fn json_str(s: &str) -> String {
+    let mut o = String::from("\"");
+    for ch in s.chars() {
+        match ch {
+            '"' => o.push_str("\\\""),
+            '\\' => o.push_str("\\\\"),
+            c if (c as u32) < 0x20 => o.push_str(&format!("\\u{:04x}", c as u32)),
+            c => o.push(c),
+        }
+    }
+    o.push('"');
+    o
+}
+
+/// A pasted scramble read for the solver, as the JSON the `prepare` export returns.
+pub fn prepare_json(scramble: &str) -> String {
+    let md = model();
+    match cube::prepare(md, scramble) {
+        Ok(p) => {
+            let subset = md.subset(&p.st);
+            let section = subset.split_whitespace().next().unwrap_or("").to_string();
+            format!(
+                "{{\"ok\":true,\"axis\":{},\"scramble\":{},\"dr\":{},\"subset\":{},\"section\":{},\"qt\":{}}}",
+                json_str(p.axis),
+                json_str(&p.scramble),
+                json_str(&drvar::model::wname(&p.dr)),
+                json_str(&subset),
+                json_str(&section),
+                drvar::meta::qt_count(md, &p.st)
+            )
+        }
+        Err(e) => format!("{{\"ok\":false,\"error\":{}}}", json_str(&e)),
+    }
 }
 
 /// The lines of one DR given in DR moves (the safe core of the `annotate` export).
@@ -77,6 +123,14 @@ pub unsafe extern "C" fn annotate(ptr: *const u8, len: usize, m: i32, pmax: i32,
     let opt = |v: i32| (v >= 0).then_some(v as usize);
     let out = annotate_str(scr, opt(m), pmax as u8, cap as u8, opt(goal), lean != 0);
     set_result(out.into_bytes());
+}
+
+/// # Safety
+/// `ptr..ptr+len` readable, as written by the caller into memory from `alloc`.
+#[no_mangle]
+pub unsafe extern "C" fn prepare(ptr: *const u8, len: usize) {
+    let txt = String::from_utf8_lossy(std::slice::from_raw_parts(ptr, len)).into_owned();
+    set_result(prepare_json(&txt).into_bytes());
 }
 
 #[no_mangle]

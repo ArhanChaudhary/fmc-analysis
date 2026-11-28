@@ -1,0 +1,10 @@
+{
+  "name": "svm-app",
+  "private": true,
+  "description": "The skeleton/variant meta's web app: Pyodide and marked, vendored into the build (build.sh) and used by the Node checks",
+  "type": "module",
+  "devDependencies": {
+    "marked": "18.3.0",
+    "pyodide": "314.0.8"
+  }
+}

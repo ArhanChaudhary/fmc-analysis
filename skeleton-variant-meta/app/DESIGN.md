@@ -1,7 +1,7 @@
 # Design: the skeleton/variant example generator as a client-side web app
 
-Status: proposal, 27 Nov 2026. Phases 0–2 done 28 Nov 2026 (see [Phase 0 results](#phase-0-results),
-[Phase 1 results](#phase-1-results) and [Phase 2 results](#phase-2-results)).
+Status: proposal, 27 Nov 2026. Phases 0–3 done 28 Nov 2026 (see [Phase 0 results](#phase-0-results),
+[Phase 1 results](#phase-1-results), [Phase 2 results](#phase-2-results) and [Phase 3 results](#phase-3-results)).
 
 ## Summary
 
@@ -143,7 +143,7 @@ only if load time turns out to matter, and only once the meta settles.
 0. **Spike (done):** the leave-slice IDA* and the memory breakdown. See [Phase 0 results](#phase-0-results).
 1. **Solver (done):** lib/bin split, the wasm crate, golden hashes in Node. See [Phase 1 results](#phase-1-results).
 2. **Output size, then the Python layer (done).** See [Phase 2 results](#phase-2-results).
-3. **UI, Pages integration, permalinks.**
+3. **UI, Pages integration, permalinks (done).** See [Phase 3 results](#phase-3-results).
 4. **Later, only if needed:**
    - Run the N and I sides in two workers. That doubles memory, since workers can't share tables without
      `SharedArrayBuffer`.
@@ -284,3 +284,58 @@ unchanged. `pyodide/run_node.mjs` runs the whole pipeline in Node (Pyodide 314.0
 
     cd skeleton-variant-meta/app/pyodide && npm install
     node run_node.mjs [--native DOC]       # DOC: python/check_examples.py's document from the same lean lines
+
+## Phase 3 results
+
+**Reading a pasted scramble** (`solver/src/cube.rs`, exported as `prepare`).
+
+- A cubie model of the whole cube in Kociemba's conventions applies any face turns. DR on U/D is his phase-1 goal:
+  every orientation 0 and the E-slice edges in the E slice.
+- A DR on F/B or R/L is turned onto U/D by renaming the scramble's faces by a cube rotation (x for F/B, z' for R/L),
+  so the moves printed are for the cube held turned; the page says how to hold it.
+- drtools numbers positions its own way. The map from its positions to Kociemba's was found by searching all
+  position permutations against drtools' move tables (exactly one fits) and is checked by a test on 500 random words.
+- The solver needs DR moves: an optimal leave-slice finish (`Lsida::solution`), then a short search that solves the
+  E slice left over, inverted. Any word that makes the state will do; it is checked against the state.
+- The section comes from the solver's subset name, through annotate.py's own `NAME` map (`shim.section_of`).
+- A scramble that is no DR on any axis is refused with what is wrong on U/D (misoriented corners and edges, E-slice
+  edges out of the slice); anything other than face turns, with the token.
+
+**Checks.**
+
+- `cargo test` in `solver/`: the quarter turns have order 4; the position maps agree with drtools; the renamings are
+  rotations (cycle structure with twists and flips is kept on 300 random words, and the test shows it would catch a
+  reflection); all 61 example scrambles are read as DRs on U/D whose state is that of their `dr_scramble` (made
+  independently, with nissy), with a DR word that makes it; 12 of them turned onto F/B and R/L are read back;
+  non-DR scrambles are refused.
+- `pyodide/run_node.mjs --prepare` takes every example from its full scramble alone, as the app does (`prepare`, then
+  the section from the subset): the document is still byte-identical to CPython's, and its examples to the report.
+
+**The page** (`web/`): `index.html`, `app.css`, `app.js` (form, options with annotate.py's defaults, status with
+elapsed time, Stop, copy as Markdown, copy link), `worker.js` (loads the solver and Pyodide, one scramble per message)
+and `pipeline.mjs` (prepare, solve, render; shared with the Node test). The address keeps the scramble and the options
+that differ from the defaults (`#s=…&skeletons=…`); opening such a link solves it. The solver instance is replaced
+before the next solve when it has grown past 256 MiB, and after a failure.
+
+**Build.** `build.sh OUTDIR` builds the solver and assembles the page, the solver, `annotate.py` and `fmccube.py` as
+they are, `shim.py`, and Pyodide 314.0.8 and marked 18.3.0 vendored from npm (`package.json`/`package-lock.json`
+pin them): 13 MB, nearly all Pyodide. Nothing is loaded from other sites.
+
+- `web/test_node.mjs BUILD`: the built files in Node. For four examples from different corner cases, the text from
+  the full scramble is annotate.py's for it, and the same scramble as a DR on F/B and on R/L gives the same text;
+  non-DR input is refused as input; the options reach annotate.py. All pass.
+- `web/test_browser.mjs BUILD`: the page in headless Chrome 158 over the DevTools protocol, served at its site path,
+  solving through permalinks. It solves an example (6 s from page load, 1.5 s of it the solve), the same scramble
+  as a DR on F/B (with the note), and refuses a non-DR on the status line. All pass. `SHOT=FILE.png` saves a
+  screenshot.
+
+**Site.** `scripts/build-pages.sh` runs `build.sh` into `skeleton-variant-meta/app/` of the site, and the Pages
+workflow adds the `wasm32-unknown-unknown` target. Neither has been run: the site build expects Linux tools
+(pandoc, GNU sed, sha1sum) that aren't on the machine this was written on; `build.sh` itself was run.
+
+**Not done.**
+
+- The skeletons are plain lists, as in the examples document, not collapsible blocks.
+- No link to the app from the study's pages or from the examples ("Open in app" would mean changing annotate.py's
+  document or the site template).
+- The helpers `subset`/`dr_word`/`lsopt` became one `prepare` export; random DRs for practice are left for later.

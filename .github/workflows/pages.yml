@@ -26,6 +26,8 @@ jobs:
       - uses: actions/configure-pages@v5
       - name: Install pandoc
         run: sudo apt-get update && sudo apt-get install -y pandoc
+      - name: Add the wasm target (the skeleton/variant meta's web app)
+        run: rustup target add wasm32-unknown-unknown
       - name: Build the site
         run: scripts/build-pages.sh "${RUNNER_TEMP}/fmc-pages"
       - uses: actions/upload-pages-artifact@v4

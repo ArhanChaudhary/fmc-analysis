@@ -1,7 +1,10 @@
 // The web app's pipeline end to end in Node, on every example scramble: the wasm solver (lean output), then
 // annotate.py under Pyodide (shim.py), then annotate.document.
 //
-//   npm install && node run_node.mjs [--out DIR] [--native DOC]
+//   (npm install in ..) node run_node.mjs [--out DIR] [--native DOC] [--prepare]
+//
+// --prepare: take each scramble as the app does, from its full scramble alone (the solver's `prepare`: DR moves,
+// subset -> section), not from the data file's dr_scramble and section, which it must agree with.
 //
 // The document's examples (from the first corner-case heading on) must be report/EXAMPLES.md's byte for byte (its
 // intro is hand-edited, so it is only reported; ../python/check_examples.py does the same).  --native DOC: the whole
@@ -19,6 +22,7 @@ const root = at('../../../');
 const flag = (name) => (argv.includes(name) ? argv[argv.indexOf(name) + 1] : undefined);
 const outdir = flag('--out');
 const native = flag('--native');
+const fromScratch = argv.includes('--prepare');
 const secs = (t) => ((performance.now() - t) / 1000).toFixed(2);
 
 let t = performance.now();
@@ -48,7 +52,14 @@ for (const f of ['scrambles.jsonl', 'generated.jsonl']) {
 }
 
 let tSolve = 0, tRender = 0, maxMem = 0, maxOut = 0;
-for (const x of scrambles) {
+for (const x0 of scrambles) {
+  let x = x0;
+  if (fromScratch) {
+    const p = solver.prepare(x0.scramble);
+    if (!p.ok) throw new Error(`${x0.id}: ${p.error}`);
+    x = { ...x0, scramble: p.scramble, dr_scramble: p.dr, section: shim.section_of(p.subset) };
+    if (p.axis !== 'U/D' || x.section !== x0.section) throw new Error(`${x0.id}: read as ${p.axis} ${x.section}`);
+  }
   const xj = JSON.stringify(x);
   const [dr, m, pmax, cap, goal] = JSON.parse(shim.solver_args(xj));
   t = performance.now();

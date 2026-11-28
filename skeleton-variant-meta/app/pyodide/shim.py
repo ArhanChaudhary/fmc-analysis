@@ -6,6 +6,7 @@ annotate.py does around `render` and `document`, in `main()` and `dump()`:
 
   defaults()             the options `main()` takes, with annotate.py's defaults (its argparse names)
   configure(opts)        set annotate.py's globals from the options, as `main()` does
+  section_of(subset)     the section (the scrambles' corner case) of a DR from the solver's subset name
   solver_args(x)         the arguments `dump()` gives the solver for scramble x: dr moves, m, pmax, cap, goal
   render(x, rows_path)   annotate.render on the solver's lines (a JSONL file) -> {"text": markdown, "info": ...}
   document()             annotate.document on everything rendered since the last configure()
@@ -42,6 +43,13 @@ def configure(opts_json='{}'):
     A.HCAP = a['hcap']
     _opts = a
     _done.clear()
+
+
+def section_of(subset):
+    """The section of a DR, as in the scramble files, from its subset as the solver names it ("4c3 4e" ...): its
+    corner case, under the section name annotate.py displays it with (NAME: the 4b3 section is shown as 4c3)."""
+    corners = subset.split()[0]
+    return {shown: sec for sec, shown in A.NAME.items()}.get(corners, corners)
 
 
 def solver_args(x_json):

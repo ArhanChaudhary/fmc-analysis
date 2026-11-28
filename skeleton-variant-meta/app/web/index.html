@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Skeleton/variant meta: solve a DR</title>
+  <link rel="stylesheet" href="../../style.css">
+  <link rel="stylesheet" href="app.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+<main class="svm-app">
+  <p class="svm-crumbs"><a href="../index.html">The skeleton/variant meta</a> · <a href="../examples.html">Example solves</a></p>
+  <h1>Solve a DR with the skeleton/variant meta</h1>
+  <p>Paste a scramble that leaves the cube in DR. The same solver and the same script that wrote the
+    <a href="../examples.html">example solves</a> go through its skeletons and variants, here in your browser.
+    A DR on F/B or R/L is turned onto U/D first.</p>
+
+  <form id="form" autocomplete="off">
+    <label for="scramble">Scramble</label>
+    <textarea id="scramble" rows="2" spellcheck="false"
+      placeholder="R' U' F U F R2 F2 L' D2 L2 U2 B2 L' D2 U2 L F D L2 D2 F' L2 U2 R' U' F"></textarea>
+    <details id="options">
+      <summary>Options</summary>
+      <div class="svm-grid">
+        <label>Skeletons gone through <input name="skeletons" type="number" min="0" max="50"></label>
+        <label>… with at least this many spare moves <input name="spare" type="number" min="0" max="10"></label>
+        <label>Hard-to-find solutions shown <input name="hard" type="number" min="0" max="20"></label>
+        <label>Cap on P+S+T (0: none) <input name="cap" type="number" min="0" max="20"></label>
+        <label>Moves left for the finish at HTR (0: no cap) <input name="hcap" type="number" min="0" max="5"></label>
+        <label>Bound must stay this far under the spare moves <input name="slack" type="number" min="0" max="5"></label>
+        <label>No-good variants shown
+          <select name="nogood"><option value="side">one per skeleton side</option><option value="approach">one per approach</option></select></label>
+        <label>HH skeletons of 3+ quarter turns
+          <select name="hh"><option value="both">premove, then linearly</option><option value="premove">premove only</option><option value="full">linearly only</option></select></label>
+        <label class="svm-check"><input name="no_pair_end" type="checkbox"> Leave out HH skeletons that end with two quarter turns</label>
+      </div>
+      <button type="button" id="reset">Reset options</button>
+    </details>
+    <div class="svm-actions">
+      <button type="submit" id="run" disabled>Solve</button>
+      <button type="button" id="stop" hidden>Stop</button>
+      <span id="status" role="status" aria-live="polite">Loading the solver…</span>
+    </div>
+  </form>
+
+  <section id="result" hidden>
+    <div class="svm-tools">
+      <button type="button" id="copy">Copy as Markdown</button>
+      <button type="button" id="link">Copy link</button>
+    </div>
+    <div id="output"></div>
+  </section>
+
+  <details class="svm-about">
+    <summary>How this works</summary>
+    <p>The solver (<code>drvar metaannot</code>) is compiled to WebAssembly, and the script that turns its findings into
+      the text (<code>annotate.py</code>) runs unchanged under Pyodide. Nothing is sent anywhere: the scramble stays in
+      your browser. The first solve waits for the solver's tables (a few seconds); a solve takes from about a second
+      to half a minute, depending on how many skeletons the DR has.</p>
+  </details>
+</main>
+</body>
+</html>

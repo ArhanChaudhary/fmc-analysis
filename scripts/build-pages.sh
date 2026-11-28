@@ -4,7 +4,7 @@
 # as HTML pages with a shared navigation bar and a table of contents per page, plus the Markdown sources, and one
 # page per reference table (tables/*.md).  Besides WRITEUP.md, EXAMPLES.md and BUGS.md, any other report/NAME.md is
 # a page of its own (name.html), with a link in the study's navigation bar.
-# Needs pandoc.
+# Needs pandoc, and for the skeleton/variant meta's web app cargo (with the wasm32-unknown-unknown target) and npm.
 # usage: scripts/build-pages.sh OUTPUT_DIRECTORY
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -140,6 +140,9 @@ for writeup in */report/WRITEUP.md; do
 done
 python3 scripts/search-index.py "$output" "${listed[@]}"
 
+# the skeleton/variant meta's web app, a page of static files under its study (skeleton-variant-meta/app/build.sh;
+# needs cargo with the wasm32-unknown-unknown target, and npm)
+skeleton-variant-meta/app/build.sh "$output/skeleton-variant-meta/app"
 cp site/style.css "$output/"
 # a table cell left empty after the row's first filled cell shows a dash (site/tables.lua); that is right for a
 # value that doesn't apply, wrong for one a writer lost, so every such table is listed above
