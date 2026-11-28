@@ -1,5 +1,4 @@
 .svm-app { max-width: 52rem; margin: 0 auto; padding: 1rem 1.25rem 3rem; }
-.svm-crumbs { font-size: 0.9em; margin-bottom: 0; }
 .svm-app label { display: block; }
 #scramble { width: 100%; box-sizing: border-box; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 1rem; padding: 0.5rem; margin: 0.25rem 0 0.75rem; }
@@ -19,4 +18,3 @@
 #output code { word-break: break-word; }
 #output li.svm-more { list-style: none; margin-left: -1.1rem; }
 #output li.svm-more summary { cursor: pointer; opacity: 0.85; }
-.svm-about { margin-top: 2.5rem; font-size: 0.95em; }
