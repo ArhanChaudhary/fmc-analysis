@@ -559,15 +559,16 @@ def corner_solution(scramble, side, form):
 
 
 def _last_turn(toks):
-    """Where the last quarter turn is in the words of an approach line."""
-    return next(i for i in range(len(toks) - 1, -1, -1) if toks[i].strip('()') in ('U', "U'", 'D', "D'"))
+    """Where the last quarter turn is in the words of an approach line (None: it has none)."""
+    return next((i for i in range(len(toks) - 1, -1, -1) if toks[i].strip('()') in ('U', "U'", 'D', "D'")), None)
 
 
 def approach_up_to_last_turn(head):
     """An approach line with the direction of its last quarter turn left out: "D (D')" and "D (D)" -> "D (D)"."""
     toks = head.split()
     i = _last_turn(toks)
-    toks[i] = toks[i].replace("'", '')
+    if i is not None:
+        toks[i] = toks[i].replace("'", '')
     return ' '.join(toks)
 
 
@@ -575,6 +576,8 @@ def last_turn_on_inverse(head):
     """The approach line's last quarter turn is made on inverse (it is in parentheses)."""
     toks = head.split()
     i = _last_turn(toks)
+    if i is None:
+        return toks[-1].endswith(')') if toks else False
     inside = False
     for t in toks[:i + 1]:
         inside = inside or t.startswith('(')
@@ -803,52 +806,64 @@ def render(x, rows, max_skeletons=SKELETONS, min_spare=SPARE, hard=HARD, log=sys
 
     where = []        # per printed within-goal solution: the number of the skeleton it is on
     out = [x['scramble'] + f"  // {label(x, dr)}, goal {goal}", '']
-    # the skeletons gone through, each with one list: every variant the meta lets through is taken to HTR; shown are
-    # the finishes within goal and, per skeleton side, the one that is no good with the most pairs right after its
-    # last insertion
+    # the skeletons gone through, each with one list: every variant the meta lets through is taken to HTR.  Per
+    # approach (approach lines that differ only in the direction of their last quarter turn are one approach) one line:
+    # its shortest finish within goal, or when it has none its near miss with the most pairs right after its last
+    # insertion.  The skeleton's first near miss is shown in its place, the others under "N more near-miss HTRs"
+    length = lambda v: v.total + bool(v.red)
+    nearness = lambda t: (-t[1].pairs, t[1].order, t[1].c['key'])
+
+    def approach_key(b, v):
+        """The approach line `lines` prints variant v under, up to the direction of its last quarter turn (a skeleton
+        of 2 quarter turns has no approach line: all of a side's variants are one approach)."""
+        pm = b['mode'] == 'premove'
+        if not (skel[b['k']]['q'] - pm > 2 or pm):
+            return ('no approach', b['side'], b['mode'])
+        pre = v.premove()
+        a = ' '.join(([par(pre, 'NI'[b['side'] == 'N'])] if pre else []) + ([par(v.approach(), b['side'])] if v.approach() else []))
+        return approach_up_to_last_turn(a)
+
     for num, bs in enumerate(by_group(blocks_of(tried)), 1):
-        parts_out = []
-        later = []          # the near misses after the skeleton's first: (block, variant), at the end of its list
+        groups = {}         # approach -> [(block, variant)], in the order the list goes through them
+        taken_in = collections.Counter()
         for b in bs:
-            show, note = [], {}
-            # one no-good shown per approach to 2qt: the one with the most pairs right after its last insertion
             for part in b['apps']:
                 taken = [v for v in part if v.finished]
                 for v in taken:
                     v.passno = 1
+                    groups.setdefault(approach_key(b, v), []).append((b, v))
                 stats['finished'] += len(taken)
                 stats['premove'] += sum(bool(v.red) for v in taken)
-                bad = [v for v in taken if not v.within]
-                show += [v for v in taken if v.within]
-                if bad:
-                    one = min(bad, key=lambda v: (-v.pairs, v.order, v.c['key']))
-                    note[id(one)] = 'no good'
-                    if any(nb for _, _, nb in parts_out) or any(id(v) in note for v in show):
-                        later.append((b, one))
-                    else:
-                        show.append(one)
-            parts_out.append((b, show, note))
-        parts_out = [(b, show, lines(b, show, note, num)) for b, show, note in parts_out]
+                taken_in[id(b)] += len(taken)
+        shows = {id(b): [] for b in bs}
+        notes = {id(b): {} for b in bs}
+        near = []           # the near miss of each approach with no finish within goal, in the list's order
+        for items in groups.values():
+            within = [t for t in items if t[1].within]
+            if within:
+                b, v = min(within, key=lambda t: length(t[1]))
+                shows[id(b)].append(v)
+            else:
+                near.append(min(items, key=nearness))
+        if near:
+            b, v = near[0]
+            shows[id(b)].append(v)
+            notes[id(b)][id(v)] = 'no good'
+        later = near[1:]
+        parts_out = [(b, shows[id(b)], lines(b, shows[id(b)], notes[id(b)], num)) for b in bs]
         if later:
-            # the other near misses, one per approach, nested under one line (collapsed in the web app)
-            # one entry per approach, as the approach line reads.  Approach lines that differ only in the direction
-            # of their last quarter turn are one entry, with the best of their near misses (most pairs, as above).
-            # The ones on normal first, then the ones on inverse (whose last quarter turn is in parentheses), each in
-            # alphabetical order of the line, parentheses included.  A skeleton of 2 quarter turns has no approach
-            # line: its entries go by their setup line, unmerged
-            notes = {id(v): 'no good' for _, v in later}
-            best = {}
-            for bb, v in sorted(later, key=lambda t: (-t[1].pairs, t[1].order, t[1].c['key'])):
-                e = lines(bb, [v], notes, num)
+            # the other near misses, nested under one line (collapsed in the web app): the ones on normal first, then
+            # the ones on inverse (whose last quarter turn is in parentheses), each in alphabetical order of the
+            # approach line, parentheses included; a skeleton of 2 quarter turns goes by the setup line
+            notes_later = {id(v): 'no good' for _, v in later}
+            entries = [lines(bb, [v], notes_later, num) for bb, v in later]
+
+            def order(e):
                 head = e[0].lstrip('- ').replace('*', '')
-                best.setdefault(head if head.startswith(('After', 'With no setup')) else approach_up_to_last_turn(head), e)
-            def order(k):
-                head = best[k][0].lstrip('- ').replace('*', '')
                 return (not head.startswith(('After', 'With no setup')) and last_turn_on_inverse(head), head)
-            entries = [best[k] for k in sorted(best, key=order)]
-            body = [l for e in entries for l in e]
+            entries.sort(key=order)
             n = len(entries)
-            more = [f"- {NEAR_MISS.format(n=n, s='s' * (n != 1))}"] + ['    ' + l for l in body]
+            more = [f"- {NEAR_MISS.format(n=n, s='s' * (n != 1))}"] + ['    ' + l for e in entries for l in e]
         else:
             more = []
         out.append(ghead(bs, num))
@@ -860,12 +875,11 @@ def render(x, rows, max_skeletons=SKELETONS, min_spare=SPARE, hard=HARD, log=sys
             msg = empty(dict(apps=[[v for b, _, _ in parts_out for g in b['apps'] for v in g]]), shows)
             out.append(f'- {msg}')
         else:
-            moved = {id(bb) for bb, _ in later}
             for b, show, body in parts_out:
                 if body:
                     out += body
-                elif id(b) in moved:
-                    continue            # its near misses are under the "more near-miss HTRs" line
+                elif taken_in[id(b)]:
+                    continue            # what it took to HTR is shown under an approach of another part, or below
                 else:
                     stats['empty_part'] += 1
                     msg = empty(b, show)
@@ -880,7 +894,14 @@ def render(x, rows, max_skeletons=SKELETONS, min_spare=SPARE, hard=HARD, log=sys
         num = len(tried) + bs[0]['gi'] + 1
         chosen = []
         for b in bs:
-            vs = [v for v in b['run'] if v.within][:hard - len(extra)]
+            # one per approach, as above: its shortest finish within goal
+            per = {}
+            for v in b['run']:
+                if v.within:
+                    k = approach_key(b, v)
+                    if k not in per or length(v) < length(per[k]):
+                        per[k] = v
+            vs = list(per.values())[:hard - len(extra)]
             extra += vs
             if vs:
                 chosen.append((b, vs))
@@ -958,13 +979,7 @@ SAMPLE = """Skeleton #8 based on corner solution D B2 D L2 U R2 B2 U. L=7, 5 spa
 - **D B2 D**
     - After R2, 1qt edges will be RH (good) and FH (good): +0+0+3(+0)
         - **R2 U L2 B2 L2 B2 U L2 R2 // 12**
-- 4 more near-miss HTRs
-    - (U') U'
-        - After R2 B2 R2 U2 B2, 1qt edges will be RD (good) and FD (good): +0+4+0(+1)
-            - R2 B2 R2 U2 B2 U' B2 U' // no good
-    - D B2 D
-        - After L2, 1qt edges will be RH (good) and FH (good): +0+0+3(+0)
-            - L2 U B2 L2 B2 L2 U' // no good
+- 2 more near-miss HTRs
     - (U' L2 U)
         - After (F2 R2 B2 R2), 1qt edges will be RH (good) and FH (good): +0+3+0(+0)
             - (F2 R2 B2 R2 U' B2 U) // no good
