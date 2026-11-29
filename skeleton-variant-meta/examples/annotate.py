@@ -54,7 +54,7 @@ data/generated.jsonl (add_generated.py, from the subset generator's page through
 
 Not printed, because the solver does not have it: fixable / unfixable and locked slices, reflected slices, the name
 of an insertion (corner swap, slice, floppy swap), cs-parity, and a NISS in the middle of a skeleton."""
-import sys, os, re, json, subprocess, argparse, collections, random, hashlib
+import sys, os, re, json, subprocess, argparse, collections, random, hashlib, urllib.parse
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, '/data/fmc/judging-a-dr/research/tool')
@@ -105,6 +105,8 @@ EASY_FIRST = True         # the examples of a corner case by the skeleton their 
 # a section of the scramble lists under the name it has in the document: the "4b3" scrambles of the Advanced DR
 # Bounding Examples doc are the subset generator's 4c3 (4a3 and 4b3 together)
 NAME = {'4b3': '4c3'}
+# the web app, from the examples page: the document's scrambles are links to it (APP#s=SCRAMBLE)
+APP = 'app/'
 # a section whose DRs are not gone through with their own quarter turns: the quarter turns the solver takes them
 # with.  A 0c0 DR is gone through as a 2qt one
 SOLVE_QT = {'0c0': '2'}
@@ -967,7 +969,7 @@ def reread(x, solved):
         assert got == read_check(x, v, m, full) and int(d['moves']) == len(full), (x['id'], full, got)
 
 
-DATE = '26 Nov 2026'
+DATE = '28 Nov 2026'
 
 # the block shown under "How to read an example": one skeleton's list of one example, as it is printed (SAMPLE_ID)
 SAMPLE_ID = '4b2-02'
@@ -992,7 +994,7 @@ INTRO = """# The skeleton/variant meta: example solves
 
 {date}
 
-Example solves using the meta from [Advanced DR Bounding](https://docs.google.com/document/d/13F8HonrKJyHjU9EwfiHDRyY4X77vPriYeaVSrh5guq0), using a computer implementation of the meta. The goal is {goals} moves to leave-slice for a 0-2qt/3qt/4qt DR.
+Example solves using the meta from [Advanced DR Bounding](https://docs.google.com/document/d/13F8HonrKJyHjU9EwfiHDRyY4X77vPriYeaVSrh5guq0), using a computer implementation of the meta. The goal is {goals} moves to leave-slice for a 0-2qt/3qt/4qt DR. Each scramble is a link that opens it in the [Annotated DR Solver]({app}).
 
 Every scramble is a DR on U/D, generated using JTuu's [subset generator](https://jtuu.be/subsets.html). For each corner case, the scrambles are given from easiest to hardest: by the skeleton on which the solver first finds its shortest solution.
 
@@ -1032,7 +1034,7 @@ def document(done, max_skeletons=SKELETONS, min_spare=SPARE, hard=HARD):
     o = [INTRO.format(date=DATE, skeletons=max_skeletons, sample=SAMPLE.rstrip('\n'), under='<' if SLACK else '<=',
                       ext_after=', the extensions to extra qt after all the others.' if after else '.',
                       ext_top='' if after else f' (if they are among the top {max_skeletons})',
-                      null_ext='Include' if NULL_EXT else 'Leave out', goals='/'.join(map(str, GOALS)))]
+                      null_ext='Include' if NULL_EXT else 'Leave out', goals='/'.join(map(str, GOALS)), app=APP)]
     # the corner cases in the document's order (ORDER; as they come in with REVERSE off); in each, the examples with
     # a within-goal solution from easiest to hardest (EASY_FIRST: by the skeleton the shortest solution found is
     # first found on; with none found, the one of the shortest hard-to-find solution, numbered after the skeletons
@@ -1064,7 +1066,9 @@ def document(done, max_skeletons=SKELETONS, min_spare=SPARE, hard=HARD):
         head, body = text.split('\n', 1)
         scr, _ = head.split('  // ')
         assert scr == x['scramble']
-        o += ['', f"### {NAME.get(section, section)}, scramble {num[x['id']]}", '', f'`{scr}`', '', f"{info['subset']}, goal {info['goal']}.", body.rstrip('\n')]
+        # the scramble as a link that opens it in the web app (skeleton-variant-meta/app, next to the examples page)
+        link = f"[`{scr}`]({APP}#{urllib.parse.urlencode({'s': scr})})"
+        o += ['', f"### {NAME.get(section, section)}, scramble {num[x['id']]}", '', link, '', f"{info['subset']}, goal {info['goal']}.", body.rstrip('\n')]
     return '\n'.join(o) + '\n'
 
 
