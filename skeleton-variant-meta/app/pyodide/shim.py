@@ -20,7 +20,6 @@ If annotate.py changes `main()`'s options or `dump()`'s solver arguments, change
 import io
 import json
 import os
-import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -51,10 +50,7 @@ def configure(opts_json='{}'):
 
 
 def section_of(subset):
-    """The section of a DR, as in the scramble files, from its subset as the solver names it ("4c3 4e" ...): its
-    corner case, under the section name annotate.py displays it with (NAME: the 4b3 section is shown as 4c3)."""
-    corners = subset.split()[0]
-    return {shown: sec for sec, shown in A.NAME.items()}.get(corners, corners)
+    return A.section_of(subset)
 
 
 def solver_args(x_json):
@@ -76,21 +72,8 @@ def render(x_json, rows_path):
     return json.dumps(dict(text=text, info=info, log=log.getvalue()))
 
 
-# a move in annotate.py's text: a face letter with 2 or ' or nothing, standing alone (not in "L=7", "RD", "FH")
-MOVE = re.compile(r"(?<![\w=])([URFDLB])(2|')?(?![\w=/])")
-
-
-# a corner or edge case name: F or R (the side axes), then the type: "FV corners", "RD (good)"
-CASE = re.compile(r"(?<![\w=])([FR])([HVD])(?= corners| \((?:good|bad)\))")
-AXIS_FACE = {'U': 'U', 'D': 'U', 'F': 'F', 'B': 'F', 'R': 'R', 'L': 'R'}
-
-
 def unrotate(text, rename):
-    """The text with each move's face renamed back, and the axis letter of each corner and edge case name: the
-    text's F and R axes are other axes of the pasted scramble (on F/B, the text's F axis is U/D)."""
-    back = {to: face for face, to in zip('URFDLB', rename)}
-    text = MOVE.sub(lambda m: back[m.group(1)] + (m.group(2) or ''), text)
-    return CASE.sub(lambda m: AXIS_FACE[back[m.group(1)]] + m.group(2), text)
+    return A.unrotate(text, rename)
 
 
 def document():

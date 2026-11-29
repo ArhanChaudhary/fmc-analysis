@@ -6,8 +6,7 @@
 // --prepare: take each scramble as the app does, from its full scramble alone (the solver's `prepare`: DR moves,
 // subset -> section), not from the data file's dr_scramble and section, which it must agree with.
 //
-// The document must be report/EXAMPLES.md byte for byte (where not, it says whether the examples or the intro
-// differ, as ../python/check_examples.py does).  --native DOC: it must also be DOC byte for byte, the document CPython's annotate.py writes from the same solver lines
+// --native DOC: the document must be DOC byte for byte, the document CPython's annotate.py writes from the same solver lines
 // (check_examples.py on the lean outputs of ../solver/golden/run_node.mjs).  --out DIR: also write the document and
 // each ID.md there.  Exits 1 if anything differs.  Needs the solver built (../solver: cargo build --release --target
 // wasm32-unknown-unknown).
@@ -86,14 +85,16 @@ const split = (text) => {
   const i = text.search(/^## [0-9]/m);
   return [text.slice(0, i), text.slice(i)];
 };
-const [gi, ge] = split(doc);
-const [wi, we] = split(await readFile(new URL('skeleton-variant-meta/report/EXAMPLES.md', root), 'utf8'));
-let ok = ge === we && gi === wi;
-console.log(ok ? 'document identical to report/EXAMPLES.md'
-  : `document DIFFERS from report/EXAMPLES.md (examples ${ge === we ? 'identical' : 'differ'}, intro ${gi === wi ? 'identical' : 'differs'})`);
+// (report/EXAMPLES.md is no longer annotate.py's document but a list of links to the app, so the reference is
+// CPython's document from the same solver lines)
+let ok = true;
 if (native) {
-  const same = doc === (await readFile(native, 'utf8'));
-  console.log(`whole document ${same ? 'identical to' : 'DIFFERS from'} ${native} (CPython)`);
-  ok &&= same;
+  const [gi, ge] = split(doc);
+  const [wi, we] = split(await readFile(native, 'utf8'));
+  ok = gi === wi && ge === we;
+  console.log(ok ? `document identical to ${native} (CPython)`
+    : `document DIFFERS from ${native} (examples ${ge === we ? 'identical' : 'differ'}, intro ${gi === wi ? 'identical' : 'differs'})`);
+} else {
+  console.log('no --native document given: nothing compared');
 }
 exit(ok ? 0 : 1);

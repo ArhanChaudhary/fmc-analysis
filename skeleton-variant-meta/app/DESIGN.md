@@ -1,5 +1,9 @@
 # Design: the skeleton/variant example generator as a client-side web app
 
+Since 28 Nov 2026, `report/EXAMPLES.md` is a static list of links to the app (the same scrambles and sections),
+and annotate.py takes scrambles as input as well as example ids; the checks below that compared with the report
+compare the browser's document with CPython's instead.
+
 Status: proposal, 27 Nov 2026. Phases 0–3 done 28 Nov 2026 (see [Phase 0 results](#phase-0-results),
 [Phase 1 results](#phase-1-results), [Phase 2 results](#phase-2-results) and [Phase 3 results](#phase-3-results)).
 

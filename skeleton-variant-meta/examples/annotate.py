@@ -1,8 +1,12 @@
 #!/usr/bin/env python
 """Annotated example solves with the skeleton/variant meta, in the layout of the "Advanced DR Bounding Examples" doc.
 
-usage: annotate.py [options] ID [ID ...]        ID as in data/scrambles.jsonl and data/generated.jsonl (2c3-01,
-                                                ...), or `all`
+usage: annotate.py [options] INPUT [INPUT ...]  INPUT: an id as in data/scrambles.jsonl and data/generated.jsonl
+                                                (2c3-01, ...), `all` for all of them, a scramble (any face turns
+                                                that leave a DR, quoted as one argument), or @FILE with one scramble
+                                                per line (blank lines and lines starting with # left out).  A
+                                                scramble's report is also printed; a DR on F/B or R/L is gone through
+                                                turned onto U/D and written back on its own axis
        --skeletons K                            skeletons gone through (default 8; a skeleton and its mirror on the
                                                 other side count as one; 0: all)
        --spare K                                ... taken from the ones with at least K spare moves (default 2)
@@ -50,13 +54,16 @@ data/generated.jsonl (add_generated.py, from the subset generator's page through
 
 Not printed, because the solver does not have it: fixable / unfixable and locked slices, reflected slices, the name
 of an insertion (corner swap, slice, floppy swap), cs-parity, and a NISS in the middle of a skeleton."""
-import sys, os, json, subprocess, argparse, collections, random
+import sys, os, re, json, subprocess, argparse, collections, random, hashlib
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, '/data/fmc/judging-a-dr/research/tool')
 import fmccube as fc
 
 DRVAR = '/data/fmc/dr-variants/research/drvar/target-annot/release/drvar'
+# reads a pasted scramble for the solver (skeleton-variant-meta/app/solver, `cargo build --release --bin prepare`):
+# its DR's axis, the faces renamed onto U/D, DR moves, subset
+PREPARE = '/data/fmc/skeleton-variant-meta/app/solver/target/release/prepare'
 RULES = '/data/fmc/dr-variants/research/out/meta/rules_1123.tsv'
 BOUND = 1                 # column of the corner-case-aware bound in the rules file (0 simple, 2 comprehensive)
 PMAX = 1                  # approaches to 2qt with at most this many extra moves
@@ -382,6 +389,46 @@ def bad_edges(scramble):
     st = fc.apply(fc.solved(), fc.parse(scramble))
     return sum(AXIS[st[k]] != FACE_AXIS[tuple(k[1])] for k in st
                if k[0][1] != 0 and k[1][1] == 0 and sum(v != 0 for v in k[0]) == 2)
+
+
+def section_of(subset):
+    """The section of a DR, as in the scramble files, from its subset as the solver names it ("4c3 4e" ...): its
+    corner case, under the section name it is shown with (NAME: the 4b3 section is shown as 4c3)."""
+    corners = subset.split()[0]
+    return {shown: sec for sec, shown in NAME.items()}.get(corners, corners)
+
+
+# a move in the text: a face letter with 2 or ' or nothing, standing alone (not in "L=7", "RD", "FH")
+MOVE_RE = re.compile(r"(?<![\w=])([URFDLB])(2|')?(?![\w=/])")
+# a corner or edge case name: F or R (the side axes), then the type: "FV corners", "RD (good)"
+CASE_RE = re.compile(r"(?<![\w=])([FR])([HVD])(?= corners| \((?:good|bad)\))")
+AXIS_FACE = {'U': 'U', 'D': 'U', 'F': 'F', 'B': 'F', 'R': 'R', 'L': 'R'}
+
+
+def unrotate(text, rename):
+    """The text of a DR on F/B or R/L, which is gone through turned onto U/D by renaming faces (`rename`: what U R F
+    D L B became), with every move renamed back, and the axis letter of each corner and edge case name (the text's F
+    and R axes are other axes of the scramble as given: on F/B, the text's F axis is U/D)."""
+    back = {to: face for face, to in zip('URFDLB', rename)}
+    text = MOVE_RE.sub(lambda m: back[m.group(1)] + (m.group(2) or ''), text)
+    return CASE_RE.sub(lambda m: AXIS_FACE[back[m.group(1)]] + m.group(2), text)
+
+
+def from_scrambles(scrambles_):
+    """Scramble records for pasted scrambles, read by PREPARE: {id, section, scramble (turned onto U/D), dr_scramble,
+    rename}, the id from the scramble (so a cached solver output is always its own); or an error message."""
+    r = subprocess.run([PREPARE], input='\n'.join(scrambles_) + '\n', capture_output=True, text=True)
+    if r.returncode:
+        sys.exit(f'prepare failed: {r.stderr[-400:]}')
+    out = []
+    for s, line in zip(scrambles_, r.stdout.splitlines()):
+        p = json.loads(line)
+        if not p['ok']:
+            out.append((s, p['error']))
+            continue
+        out.append((s, dict(id='scramble-' + hashlib.sha1(p['scramble'].encode()).hexdigest()[:10], section=section_of(p['subset']),
+                            scramble=p['scramble'], dr_scramble=p['dr'], rename=p['rename'])))
+    return out
 
 
 def label(x, dr):
@@ -1023,7 +1070,7 @@ def cut_form(form, nq, setup=False):
 def main():
     global HH, CAP, UNSOLVED, REVERSE, SLACK, HCAP, EXT_ORDER, NULL_EXT, GOALS
     ap = argparse.ArgumentParser()
-    ap.add_argument('ids', nargs='+')
+    ap.add_argument('inputs', nargs='+', metavar='INPUT')
     ap.add_argument('--skeletons', type=int, default=SKELETONS, help='skeletons gone through (0: all)')
     ap.add_argument('--spare', type=int, default=SPARE, help='fewest spare moves of a skeleton that is gone through')
     ap.add_argument('--hard', type=int, default=HARD, help='hard-to-find finishes shown from the other skeletons')
@@ -1047,17 +1094,45 @@ def main():
     UNSOLVED, REVERSE, SLACK = (None if a.unsolved < 0 else a.unsolved), not a.keep_order, a.slack
     HCAP = a.hcap
     sc = scrambles()
-    ids = list(sc) if a.ids == ['all'] else a.ids
-    done = []
-    for i in ids:
-        x = sc[i]
+    # the inputs in order: example ids as they are, scrambles (given or from @FILE) read by PREPARE all at once
+    items, pasted = [], []
+    for arg in a.inputs:
+        if arg == 'all':
+            items += [('id', i) for i in sc]
+        elif arg in sc:
+            items.append(('id', arg))
+        elif arg.startswith('@'):
+            for line in open(arg[1:]):
+                if line.strip() and not line.lstrip().startswith('#'):
+                    items.append(('scramble', len(pasted)))
+                    pasted.append(line.strip())
+        else:
+            items.append(('scramble', len(pasted)))
+            pasted.append(arg)
+    read = from_scrambles(pasted) if pasted else []
+    os.makedirs(a.out, exist_ok=True)
+    done, failed = [], 0
+    for kind, i in items:
+        if kind == 'id':
+            x = sc[i]
+        else:
+            s, x = read[i]
+            if isinstance(x, str):
+                print(f'{s}: {x}', file=sys.stderr)
+                failed += 1
+                continue
         text, info, solved = render(x, dump(x, a.out, a.fresh), a.skeletons, a.spare, a.hard)
         if a.reread:
             reread(x, solved)
-        open(f'{a.out}/{i}.md', 'w').write(text)
+        if x.get('rename', 'URFDLB') != 'URFDLB':
+            text = unrotate(text, x['rename'])
+        open(f"{a.out}/{x['id']}.md", 'w').write(text)
+        if kind == 'scramble':
+            print(text)
         done.append((x, info, text))
     if a.doc:
         open(a.doc, 'w').write(document(done, a.skeletons, a.spare, a.hard))
+    sys.exit(1 if failed else 0)
 
 
 if __name__ == '__main__':
