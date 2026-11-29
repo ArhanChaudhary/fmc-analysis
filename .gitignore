@@ -50,6 +50,9 @@ htr-routes/research/htfirst/target/
 htr-routes/research/verify/vhtr/target/
 /dr-variants/research/drvar/target/
 /dr-variants/research/out/meta/*.rec
+/dr-variants/research/out/meta/*.ext
+/dr-variants/research/out/meta/states*.bin
+/dr-variants/research/out/meta/states*.bin.sub
 /dr-variants/research/out/meta/run*.tsv
 /dr-variants/research/out/meta/niss*.tsv
 /dr-variants/research/out/meta/*.log
