@@ -1,0 +1,16 @@
+[package]
+name = "patools"
+version = "0.1.0"
+edition = "2021"
+description = "Premove abuse: what a premove from a NISS EO does to the DRs of the linear EOs on the other two axes"
+
+[dependencies]
+rayon = "1.10"
+
+[lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+
+[profile.release]
+opt-level = 3
+codegen-units = 1
+lto = true

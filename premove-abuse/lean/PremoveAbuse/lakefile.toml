@@ -1,0 +1,11 @@
+name = "PremoveAbuse"
+version = "0.1.0"
+defaultTargets = ["PremoveAbuse"]
+
+[[require]]
+name = "EODR"
+path = "../../../eo-to-dr/lean/EODR"
+
+[[lean_lib]]
+name = "PremoveAbuse"
+precompileModules = true

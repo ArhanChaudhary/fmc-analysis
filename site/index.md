@@ -95,3 +95,10 @@ The corners of any state, not just a DR, with DBL held and R, U, F turns: what y
 - [Worked examples](corners-3d/examples.html): twelve states read step by step, every pattern within 3 moves of all good, 200 random states with the answers folded away, and DR cases in DR turns and with all turns.
 - [Errata](corners-3d/errata.html): what the search shows is wrong in something said on the server, with an example.
 - [Look up a state](corners-3d/tool/): type a scramble, get the corner types, the floors, the distance to HTR and the turns that get closer.
+
+## Premove abuse
+
+You switched (R) for a NISS EO like (R) B2 L, so every linear EO you do on normal on the other two axes checks an (R) premove for free, each on the DR axis the premove changes. Two things to count before you check. The edges after the premove are e + 4 − 2b: e is the edge count of the linear case on the target axis, b how many of the four red edges are among them (Zagros's "edges with red on them flip states", proved); with no R or L quarter turn in the EO it's simply the bad edges your NISS EO fixes. And the switch's EOs: count the 4-movers plus three times the 3-movers, and the chance of a sub-12 is about 1 − 2^(−count/16), half at 16, three quarters at 32. With the server's thresholds against the numbers. Real on 50,000 random scrambles and exact over every EO state, with the edge rules proved in Lean.
+
+- [Write-up](premove-abuse/): the edge count after the premove (by hand and at a glance, how it moves, what it's worth), how the sub-12 chance grows with 3- and 4-movers, the NISS EO's edges, the server's thresholds and the claims check. It opens with the short version.
+- [Worked examples](premove-abuse/examples.html): three switches read step by step, then 140 real switches with every linear EO of at most 4 turns, each switch's count, every EO's edges by e + 4 − 2b, and the premove-abuse DRs folded away.

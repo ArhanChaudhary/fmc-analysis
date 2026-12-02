@@ -1,0 +1,14 @@
+{"version": "1.3.0",
+ "packagesDir": ".lake/packages",
+ "packages":
+ [{"type": "path",
+   "scope": "",
+   "name": "EODR",
+   "manifestFile": "lake-manifest.json",
+   "inherited": false,
+   "dir": "../../../eo-to-dr/lean/EODR",
+   "copy": false,
+   "configFile": "lakefile.toml"}],
+ "name": "PremoveAbuse",
+ "lakeDir": ".lake",
+ "fixedToolchain": false}
