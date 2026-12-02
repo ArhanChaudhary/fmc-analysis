@@ -25,7 +25,9 @@ pub fn split_attempt(text: &str) -> (String, String) {
 }
 
 /// The moves of a solution so far, as written in a solve: moves on the normal side, and moves in brackets on the
-/// inverse side (NISS); everything after `//` on a line is a comment.  Returns (normal, inverse).
+/// inverse side (NISS); everything after `//` on a line is a comment, and a bracket may run over a line break.
+/// Returns (normal, inverse), each in the order written.  [`crate::Index::find`] reads the scramble with it too, so
+/// brackets on the scramble's line count as well.
 pub fn parse_solution(text: &str) -> Result<(Vec<Move>, Vec<Move>), String> {
     let (mut normal, mut inverse) = (String::new(), String::new());
     let mut on_inverse = false;

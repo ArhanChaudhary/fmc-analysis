@@ -27,7 +27,8 @@ export class Index {
         }
     }
     /**
-     * A solver's own DR from one text: the scramble, then the moves so far (NISS moves in brackets); or a setup.
+     * A solver's own DR from one text: the scramble, then the moves so far (NISS moves in brackets, on any line); or a
+     * setup.
      * Its HTRs go up to `above` moves over its optimal.
      * @param {string} text
      * @param {number} above

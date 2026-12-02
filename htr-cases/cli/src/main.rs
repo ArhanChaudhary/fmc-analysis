@@ -4,7 +4,7 @@
 //! htr-cases text FILE                 the shortest generator of every case (the page's htr-cases.txt)
 //! htr-cases list                     every case (without its HTRs), as JSON
 //! htr-cases case N [--turned]         one case with its HTRs, as JSON
-//! htr-cases find SCRAMBLE MOVES       the case of a DR (NISS moves in brackets), as JSON
+//! htr-cases find SCRAMBLE MOVES       the case of a DR (NISS moves in brackets, in either), as JSON
 //! htr-cases all-dist FILE             the fewest face turns from every DR coset to HTR (the library's all_dist.bin)
 //! ```
 //!

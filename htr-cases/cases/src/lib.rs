@@ -22,7 +22,7 @@ pub mod labels;
 pub mod orient;
 
 use allmoves::AllMoves;
-use attempt_sim::cube::{format_moves, parse_moves, Move, MoveTables};
+use attempt_sim::cube::{format_moves, Move, MoveTables};
 use attempt_sim::dr::{DrTables, MOVE_NAMES};
 use attempt_sim::htr::{Htr, SUBSET_NAMES};
 use classes::{Class, Entry};
@@ -307,7 +307,7 @@ impl Index {
     }
 
     /// Read a solver's DR from one text: a scramble and the moves to DR after it, or a setup
-    /// ([`find::split_attempt`]).
+    /// ([`find::split_attempt`]); NISS moves in brackets, on any line ([`Index::find`]).
     pub fn find_attempt(&self, text: &str, above: usize) -> Result<FoundInfo, String> {
         let (scramble, moves) = find::split_attempt(text);
         if scramble.is_empty() {
@@ -317,11 +317,12 @@ impl Index {
     }
 
     /// Read a solver's DR from a scramble and the moves so far (NISS moves in brackets), with its HTRs of up to
-    /// `above` moves over its optimal ([`Index::longest`]).
+    /// `above` moves over its optimal ([`Index::longest`]).  Brackets count wherever they are, on the scramble's line
+    /// too (an attempt written on one line, or a setup with NISS moves): the moves outside them continue the scramble,
+    /// and the ones in them, in the order written, are undone before it.  A bracket may also run over a line break.
     pub fn find(&self, scramble: &str, solution: &str, above: usize) -> Result<FoundInfo, String> {
-        let scramble: Vec<Move> = parse_moves(scramble.split("//").next().unwrap_or(""))?;
-        let (normal, inverse) = find::parse_solution(solution)?;
-        let moves = find::state_moves(&scramble, &normal, &inverse);
+        let (normal, inverse) = find::parse_solution(&format!("{scramble}\n{solution}"))?;
+        let moves = find::state_moves(&[], &normal, &inverse);
         let found = find::find(&self.htr, &self.cube, &moves)?;
         let x = found.coset;
         if x == self.cosets.solved {

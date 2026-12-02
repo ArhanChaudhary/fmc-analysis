@@ -108,7 +108,8 @@ phone, where "Show in list" goes back), and nothing in the list moves: the card 
 has the case, its subset, its optimal and its label; under the cube are its lookalikes, its pair a U2 apart, the
 slider for how far over the optimal and its HTRs. Over the list, a second slider shows only the cases with optimal
 that or less. *Find your case* takes one text: the scramble on the first line and the moves to DR after it, or just a
-setup (`find::split_attempt`).
+setup (`find::split_attempt`). NISS moves in brackets count on the inverse on any line, the scramble's own included
+(the whole attempt on one line, or a setup with NISS moves), and a bracket may run over a line break (`Index::find`).
 
 **Average optimal finish.** Each subset and bad-edge count's heading gives, after its number of cases, the average
 optimal finish of its DR states: the fewest DR moves from the DR to solved, averaged over all of them, each counted
@@ -179,6 +180,9 @@ geometry of the turns and doesn't use the coset tables:
 - The guide's setups have the subsets the guide gives them, and its 4b2 and 2c3 examples have the parity and the
   direction it says.
 - NISS moves in brackets count on the inverse; the page's one field reads a scramble with moves, or a setup.
+- NISS on a real attempt (an FMC scramble, EO on the inverse and DR on the normal side, both found by nissy), written
+  seven ways (brackets on their own line, on the scramble's line, before the scramble, over a line break, with
+  labels): each gives exactly what the same DR written without NISS gives; without the brackets it is no DR.
 - 0c3, 2c4 and 4a3: every case has its labels but the 4a3s on diagonals, the same on both versions of a case; U and
   Swap-U the same from every side, R and F swapping with a y rotation (which turns the edges too); a 0c3 found on R/L has its letter on R/L's axes.
 - The panel's slider: up to 4 over the optimal, not past 11 moves unless the optimal is; case 1 lists only `U D`.

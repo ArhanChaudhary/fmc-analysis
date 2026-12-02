@@ -481,6 +481,43 @@ fn niss_moves_count_on_the_inverse() {
     assert!(attempt("  // nothing\n").is_err());
 }
 
+/// NISS on a real attempt, written every way a solver might: an FMC scramble from nissy, EO on F/B found by nissy on
+/// the inverse (`solve eofb` of the inverted scramble), then DR on U/D found by nissy on the normal side from there
+/// (`solve drud-eofb`).  Brackets count wherever they are: on the lines after the scramble, on the scramble's own line
+/// (the whole attempt on one line, or a setup), split over two lines, or before the scramble.  Every way gives what
+/// the same DR gives written without NISS (the inverse moves undone before the scramble), and dropping the brackets
+/// gives no DR at all.
+#[test]
+fn niss_brackets_anywhere_on_a_real_attempt() {
+    let ix = index();
+    let scramble = "R' U' F L' F B2 D' B2 L U' F2 L' F2 B' R2 B2 U2 B2 R B2 L F2 R2 F2 R' U' F";
+    let (eo, dr) = ("D R F U' B", "U' R U F2 D' R D B2 R");
+    // without NISS: the EO undone before the scramble, then the scramble and the DR; a DR on U/D on the whole cube
+    let plain = format!("B' U F' R' D' {scramble} {dr}");
+    assert!(cube().state(&moves(&plain)).dr_perms().is_some(), "nissy's DR is a DR on U/D");
+    let json = |text: &str| ix.find_attempt(text, DEFAULT_ABOVE).map(|f| serde_json::to_string(&f).unwrap());
+    let want = json(&plain).unwrap();
+
+    for text in [
+        format!("{scramble}\n({eo}) // EO\n{dr} // DR"),
+        format!("Scramble: {scramble}\nEO: ({eo})\nDR: {dr}"),
+        format!("{scramble} ({eo}) {dr}"),
+        format!("{scramble} ({eo}) // EO\n{dr} // DR"),
+        format!("({eo}) {scramble} {dr}"),
+        format!("{scramble} (D R F\nU' B) {dr}"),
+        format!("(D R) {scramble}\n(F U' B) {dr}"),
+    ] {
+        assert_eq!(json(&text), Ok(want.clone()), "{text:?}");
+    }
+    // the command line's two arguments, brackets in the scramble's
+    let two = ix.find(&format!("{scramble} ({eo})"), dr, DEFAULT_ABOVE).map(|f| serde_json::to_string(&f).unwrap());
+    assert_eq!(two, Ok(want));
+    // without the brackets the EO is on the wrong side: not a DR
+    assert!(json(&format!("{scramble} {eo} {dr}")).is_err());
+    assert!(json(&format!("{scramble} ({eo} {dr}")).is_err(), "an open bracket");
+    assert!(json(&format!("{scramble} {eo}) {dr}")).is_err(), "a bracket closed and never opened");
+}
+
 /// The labels of 0c3, 2c4 and 4a3: one type for a 0c3, a swap type and good, mid or bad for a 2c4, good or bad for a
 /// 4a3 (none for one with its corners on diagonals); the same on both versions of a case (the E slice turned).  U and
 /// Swap-U are the same from every side; R and F are read on the case as drawn (a y rotation swaps them, and turns the
