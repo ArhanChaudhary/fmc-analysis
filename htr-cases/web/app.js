@@ -1,5 +1,6 @@
 // The HTR case index: the list of cases from the WebAssembly module (worker.js), drawn with cube.js.
 import { CubeView, DEFAULT_VIEW } from './cube.js';
+import { FINISH } from './finish.js';
 
 // ---- the worker -------------------------------------------------------------------------------------------------
 
@@ -279,7 +280,9 @@ function buildIndex() {
     const section = el('section', { class: 'subset', id: `subset-${subset}` }, el('h2', {}, subset, el('span', { class: 'n' }, counted(all))));
     for (const [edges, byMoves] of byEdges) {
       const groupsBox = el('div', { class: 'groups' });
-      const block = el('div', { class: 'edges' }, el('h3', {}, `${subset} ${edges}e`, el('span', { class: 'n' }, counted([...byMoves.values()].flat()))), groupsBox);
+      // the group's average optimal finish (DR to solved, DR moves, over all its states), after its count
+      const finish = `average optimal finish ${FINISH[`${subset} ${edges}e`].toFixed(2)}`;
+      const block = el('div', { class: 'edges' }, el('h3', {}, `${subset} ${edges}e`, el('span', { class: 'n' }, `${counted([...byMoves.values()].flat())} · ${finish}`)), groupsBox);
       for (const [moves, list] of byMoves) {
         const grid = el('div', { class: 'grid' });
         for (const c of list) {

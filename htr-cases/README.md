@@ -110,6 +110,16 @@ slider for how far over the optimal and its HTRs. Over the list, a second slider
 that or less. *Find your case* takes one text: the scramble on the first line and the moves to DR after it, or just a
 setup (`find::split_attempt`).
 
+**Average optimal finish.** Each subset and bad-edge count's heading gives, after its number of cases, the average
+optimal finish of its DR states: the fewest DR moves from the DR to solved, averaged over all of them, each counted
+once. `finish_averages.py` writes them to `web/finish.js` from the census of every DR state made for *Judging a DR by
+hand* (`../judging-a-dr/research/out/census.csv`, the numbers of its Appendix A). Its subset labels are this page's:
+fed through that study's reader (`drtools read --quick`), every case's generator made of DR moves (1,025 of the 1,272,
+covering all 54 subset and edge counts) gets the subset and edges the page gives it, and the same length to HTR with DR
+moves. The census keeps 4a3 and 4b3 in one row, 4c3, and 4a4 and 4b4 in 4c4, but tells them apart, and the two halves
+have the same average: inverting every DR-move generator of those subsets gives the other one with the same edges
+(257 cases).
+
 ## Layout
 
 | Where | What |
@@ -118,8 +128,9 @@ setup (`find::split_attempt`).
 | `cases/tests/checks.rs` | the checks (below) |
 | `cli/` | `htr-cases text FILE`, `list`, `case N [--turned] [--above K]`, `find SCRAMBLE MOVES [--above K]`, `all-dist FILE` |
 | `wasm/` | the WebAssembly API the page uses (wasm-bindgen) |
-| `web/` | the page: `index.html`, `app.js`, `cube.js` (the 3D drawing, canvas 2D), `worker.js`, `cases.css`, `pkg/` (the built module, committed), `htr-cases.txt` (generated) |
+| `web/` | the page: `index.html`, `app.js`, `cube.js` (the 3D drawing, canvas 2D), `worker.js`, `cases.css`, `pkg/` (the built module, committed), `htr-cases.txt` (generated), `finish.js` (generated) |
 | `build-web.sh` | rebuilds `web/pkg/` and `web/htr-cases.txt` |
+| `finish_averages.py` | writes `web/finish.js`, the average optimal finish of each subset and bad-edge count |
 
 The DR group, the HTR cosets and the whole-cube model come from the attempt simulator's library
 (`../attempt-sim/tool/sim`: `dr.rs`, `htr.rs`, `cube.rs`).

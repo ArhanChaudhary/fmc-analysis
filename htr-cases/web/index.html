@@ -24,7 +24,8 @@
   <h1 class="title">HTR cases</h1>
   <p class="lede">
     Every HTR case of a DR on U/D, up to rotations, mirrors and the E slice: <b>1,272 cases</b>, grouped by subset, then
-    bad edges, then the optimal: the fewest moves to HTR, leaving DR on the way or not. On each cube the bad pieces are solid
+    bad edges, then the optimal: the fewest moves to HTR, leaving DR on the way or not. Each subset and bad-edge count also
+    gives its average optimal finish: the fewest DR moves from the DR to solved, averaged over its DR states. On each cube the bad pieces are solid
     <span class="swatch bad"></span>gray and the rest is glass.
     Click a case to open it in the side panel, with its HTRs up to 0 to 4 moves over its optimal (a slider there sets
     it). Drag a cube there to rotate it.
@@ -36,6 +37,13 @@
       <li><b>Bad pieces.</b> A corner is bad when it sits in the other tetrad (where no half turn can take it); an edge is
         bad when an M-slice edge (UF UB DF DB) sits on an S-slice place (UL UR DL DR), or the other way. They are
         counted in the frame with few of them, as subsets are named: 2c3 2e and 6c3 6e are one case.</li>
+      <li><b>Average optimal finish.</b> Next to the number of cases of each subset and bad-edge count: the average, over
+        all of its DR states, each counted once, of the fewest DR moves (U, D, R2, L2, F2, B2) from the DR to solved. That is
+        the whole finish, not only the moves to HTR. It is exact, from the optimal finish of each of the 19,508,428,800 DR
+        states, the same numbers as <a href="../judging-a-dr/#appendix-a-all-48-subsets">Judging a DR by hand, Appendix
+        A</a>. There 4a3 and 4b3 share one row, 4c3: the inverse of a 4a3 DR is a 4b3 with as many bad edges and the same
+        optimal finish, so the two have the same average, and so do 4a4 and 4b4. For how the DRs solvers reach compare
+        with all states counted once, see <a href="../judging-a-dr/#4-the-data">section 4</a> of that page.</li>
       <li><b>One case.</b> Everything that decides which move sequences take a DR to HTR: two DRs are the same case when
         exactly the same sequences take them to HTR. Rotations and mirrors that keep U/D on top and bottom count as the
         same case (the picture shows one of them), and so does the E slice: turning it makes every bad piece good and
