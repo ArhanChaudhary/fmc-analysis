@@ -118,7 +118,10 @@ fed through that study's reader (`drtools read --quick`), every case's generator
 covering all 54 subset and edge counts) gets the subset and edges the page gives it, and the same length to HTR with DR
 moves. The census keeps 4a3 and 4b3 in one row, 4c3, and 4a4 and 4b4 in 4c4, but tells them apart, and the two halves
 have the same average: inverting every DR-move generator of those subsets gives the other one with the same edges
-(257 cases).
+(257 cases). In brackets after the average, the group's rank, lowest average first, by the exact average (a fraction,
+so two that print the same can rank apart). The 4a/4b twins, the only groups with the same exact average, count as
+one case: they share a rank and the next rank is not skipped, so the ranks run from 1 to 48, one per
+subset of that study.
 
 ## Layout
 
