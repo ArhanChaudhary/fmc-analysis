@@ -112,18 +112,17 @@ fn bounds_are_floors_on_every_htr_state() {
 ///
 /// | bad slices | HH | RD (FD) | RV (FV) | DD |
 /// |---|---|---|---|---|
-/// | 0 | fr=0: +0, fr=1: +5, add +2 per reflected slice, max +7 | fr=0: +0 (DD: +1), fr=1: +3, add +2 if reflected | fr=0: +0 (VV: +1), fr=1: +1, add +2 if reflected | DV: +0, VV: +1, DD: +2 |
+/// | 0 | fr=0: +0, add +2 per reflected slice; fr=1: +5, add +2 if both slices are reflected | fr=0: +0 (DD: +1), fr=1: +3, add +2 if reflected | fr=0: +0 (VV: +1), fr=1: +1, add +2 if reflected | DV: +0, VV: +1, DD: +2 |
 /// | 1 | fr=0: +3, fr=1: +5 | fr=0: +3, fr=1: +4 | fr=0: +3, fr=1: +2 | +3 |
 /// | 2 | +6 | +5 | +5 | +5 |
 ///
-/// but for one cell: HH, no bad slice, fr=1, one slice reflected, where the table's +7 is over a real finish
-/// (`R2 U2 R2 U2 L2 U'` is solved by `U L2 U2 R2 U2 R2`: +5) and the rules file has +5.
+/// HH, no bad slice, fr=1 with one slice reflected is +5 (`R2 U2 R2 U2 L2 U'` is solved by `U L2 U2 R2 U2 R2`).
 #[test]
 fn corner_case_aware_column_is_the_docs_table() {
     let md = model();
     let cx = rules(md, REFL);
     let (h, d, v) = (0u8, 1u8, 2u8);
-    let mut lowered = 0usize;
+    let mut one_reflected = 0usize;
     for z in 0..md.hg.st.len() as u32 {
         let cs = &md.cases[md.hcase[z as usize] as usize];
         let (bad, fr) = (cs.bad(), cs.fr == 1);
@@ -135,7 +134,7 @@ fn corner_case_aware_column_is_the_docs_table() {
             _ => h,
         };
         let table = match (cs.kind, bad) {
-            (0, 0) => (if fr { 5 } else { 0 } + 2 * n).min(7),
+            (0, 0) => if fr { 5 + 2 * u8::from(n == 2) } else { 2 * n },
             (0, 1) => if fr { 5 } else { 3 },
             (0, _) => 6,
             (1 | 2, 0) => (if fr { 3 } else { u8::from(other == d) }) + 2 * n,
@@ -150,16 +149,13 @@ fn corner_case_aware_column_is_the_docs_table() {
             (5, 1) => 3,
             _ => 5,
         };
-        let want = if (cs.kind, bad, fr, n) == (0, 0, true, 1) {
-            lowered += 1;
-            assert_eq!(table, 7);
-            5
-        } else {
-            table
-        };
-        assert_eq!(cx.n_of(z)[CCA], want, "{} with {n} reflected", cs.name());
+        if (cs.kind, bad, fr, n) == (0, 0, true, 1) {
+            one_reflected += 1;
+            assert_eq!(table, 5);
+        }
+        assert_eq!(cx.n_of(z)[CCA], table, "{} with {n} reflected", cs.name());
     }
-    assert_eq!(lowered, 3072, "HH, no bad slice, fr=1, one reflected slice");
+    assert_eq!(one_reflected, 3072, "HH, no bad slice, fr=1, one reflected slice");
 }
 
 /// A rules file with one line per case knows nothing of reflected slices: N is the case's, whatever the state.

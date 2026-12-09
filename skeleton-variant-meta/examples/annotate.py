@@ -67,8 +67,7 @@ DRVAR = '/data/fmc/dr-variants/research/drvar/target-annot/release/drvar'
 # its DR's axis, the faces renamed onto U/D, DR moves, subset
 PREPARE = '/data/fmc/skeleton-variant-meta/app/solver/target/release/prepare'
 # the bounds of Advanced DR Bounding as the doc has them on 9 Dec 2026, with the reflected slices
-# (dr-variants/research/meta/rule_bounds_1209.py).  The corner-case-aware table is the doc's but for one cell, HH
-# with no bad slice, fr=1 and exactly one reflected slice: +5 here, where the doc's +7 is over the shortest finish
+# (dr-variants/research/meta/rule_bounds_1209.py): the corner-case-aware table is the doc's
 RULES = '/data/fmc/dr-variants/research/out/meta/rules_1209.tsv'
 REFLECTED = True          # ... which count reflected slices: the solver's lines must have been made with such rules
 BOUND = 1                 # column of the corner-case-aware bound in the rules file (0 simple, 2 comprehensive)

@@ -47,21 +47,7 @@
   "i_tuple": "2, 0, 0, 2",
   "i_L": 9
  },
- "bound": {
-  "case": "2c3",
-  "scramble": "B2 D' R2 D L2 R2 B2 D R2 D2 B2 R2 U2",
-  "side": "the inverse of ",
-  "path": "B2 U' B2 U R2 L2 B2 D",
-  "len": 8,
-  "finish": "R2 U2 F2 L2 D2",
-  "fin": 5,
-  "total": 13,
-  "kind": "F-D",
-  "L": 7,
-  "tuple": "0, 0, 2, 4",
-  "nb": 5,
-  "says": 14
- },
+ "bound": null,
  "premove": {
   "case": "4b2",
   "scramble": "U F2 D2 L2 U2 R2 D' L2 D' L2 B2 R2 U'",
@@ -93,91 +79,91 @@
   "other": "(P, S, T, N) = (2, 1, 1, 0)",
   "other_P": 2
  },
- "boost": "1.1x-1.8x",
+ "boost": "1.1x-1.9x",
  "boost_all": [
-  1.28,
-  1.23,
+  1.25,
+  1.22,
   1.18,
-  1.2,
+  1.22,
   1.13,
-  1.11,
+  1.12,
   1.33,
-  1.37,
+  1.4,
   1.18,
-  1.16,
-  1.75,
-  1.79
+  1.17,
+  1.83,
+  1.9
  ],
  "opt": {
   "rows": [
    {
     "name": "Step 4",
-    "work": "81%",
+    "work": "83%",
     "mean": "+0.0 points",
     "worst": "+0.0 points"
    },
    {
     "name": "Step 4, P+S+T ≤ 6",
-    "work": "76%",
+    "work": "79%",
     "mean": "+0.0 points",
     "worst": "+0.1 points (4b2)"
    },
    {
     "name": "**Step 4, P+S+T ≤ 5**",
-    "work": "68%",
+    "work": "72%",
     "mean": "+0.5 points",
     "worst": "+1.3 points (4b2)"
    },
    {
     "name": "Step 4, P+S+T ≤ 4",
-    "work": "56%",
+    "work": "61%",
     "mean": "+1.2 points",
     "worst": "+3.1 points (4b2)"
    },
    {
     "name": "Step 4, the best two caps that miss no more than the meta in any corner case (S ≤ 3, T ≤ 5)",
-    "work": "65%",
+    "work": "69%",
     "mean": "+0.5 points",
     "worst": "+1.0 points (2c3)"
    },
    {
     "name": "Step 4, the best three caps that miss no more than the meta in any corner case (S ≤ 3, T ≤ 5, S+T ≤ 6)",
-    "work": "65%",
+    "work": "69%",
     "mean": "+0.5 points",
     "worst": "+1.0 points (2c3)"
    },
    {
-    "name": "Step 4, the best single cap that includes N and misses no more than the meta (S+T+N ≤ 7)",
-    "work": "79%",
-    "mean": "+0.2 points",
-    "worst": "+1.2 points (4b2)"
+    "name": "Step 4, the best single cap that includes N and misses no more than the meta (T+N ≤ 7)",
+    "work": "82%",
+    "mean": "+0.1 points",
+    "worst": "+0.6 points (4b2)"
    },
    {
     "name": "Step 4, S+T+N ≤ 5",
-    "work": "64%",
-    "mean": "+3.0 points",
-    "worst": "+11.1 points (4b2)"
+    "work": "63%",
+    "mean": "+3.8 points",
+    "worst": "+13.9 points (4b2)"
    },
    {
     "name": "Step 4, T+N ≤ 4",
-    "work": "65%",
-    "mean": "+3.0 points",
-    "worst": "+11.3 points (4b2)"
+    "work": "64%",
+    "mean": "+3.6 points",
+    "worst": "+13.1 points (4b2)"
    },
    {
     "name": "P+S+T+N ≤ 5, without step 4 (the doc's S+T+N ≤ min(G−L, 5) − P)",
-    "work": "75%",
-    "mean": "+2.8 points",
-    "worst": "+10.1 points (4b2)"
+    "work": "73%",
+    "mean": "+3.9 points",
+    "worst": "+13.0 points (4b2)"
    }
   ],
   "nrules": 128468,
-  "floor_cut": "19%",
+  "floor_cut": "17%",
   "floor_lost_n": 0,
   "floor_lost": "no within-goal DR",
   "after": "",
-  "meta_work": 0.6820358037948608,
-  "best2": 0.6543528437614441,
-  "best3": 0.6481332182884216
+  "meta_work": 0.7226471900939941,
+  "best2": 0.6937031745910645,
+  "best3": 0.6887815594673157
  }
 }

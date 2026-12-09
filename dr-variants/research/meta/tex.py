@@ -6,7 +6,7 @@ import fmccube as fc
 import pandas as pd
 from tcommon import HCAP
 DRVAR = '/data/fmc/dr-variants/research/drvar/target/release/drvar'
-RULES = '/data/fmc/dr-variants/research/out/meta/rules_1123.tsv'
+RULES = '/data/fmc/dr-variants/research/out/meta/rules_1209.tsv'
 def ls_solved(st):
     sol = fc.solved()
     return all(st[k] == sol[k] for k in st if k[0][1] != 0)

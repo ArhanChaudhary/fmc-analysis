@@ -14,16 +14,15 @@ corner-case-aware table has changed.  As the doc has it now (RD stands for FD, R
 
   bad slices  HH                            RD                         RV                         DD
   0           fr=0: +0                      fr=0: +0 (DD edges: +1)    fr=0: +0 (VV edges: +1)    DV: +0
-              fr=1: +5                      fr=1: +3                   fr=1: +1                   VV: +1
-              add +2 per reflected slice    add +2 if reflected        add +2 if reflected        DD: +2
-              max +7
+                add +2 per reflected slice  fr=1: +3                   fr=1: +1                   VV: +1
+              fr=1: +5                      add +2 if reflected        add +2 if reflected        DD: +2
+                add +2 if both reflected
   1           fr=0: +3, fr=1: +5            fr=0: +3, fr=1: +4         fr=0: +3, fr=1: +2         +3
   2           +6                            +5                         +5                         +5
 
-That table is at most the shortest finish in every cell but one: HH, no bad slice, fr=1, exactly one reflected
-slice, where it gives +7 and the shortest finish is +5 (R2 U2 R2 U2 L2 U' is solved by U L2 U2 R2 U2 R2: HH corners,
-RH good, FH good/reflected, fr=1).  The file has +5 there, the only value that is a floor and not under the line
-"fr=1: +5"; with both slices reflected the +7 is the shortest finish.  Everything else is the table as it stands.
+That table is at most the shortest finish in every cell.  (The HH line read "fr=1: +5, add +2 per reflected slice,
+max +7" earlier that day, which is over with exactly one reflected slice: R2 U2 R2 U2 L2 U' is solved by
+U L2 U2 R2 U2 R2, HH corners, RH good, FH good/reflected, fr=1, so +5.  The doc was changed to the line above.)
 
 The simple and the comprehensive table are as on 23 Nov (taken from rules_1123.tsv).  The comprehensive table's
 "add +2 per reflected slice" is over the shortest finish as written (in 14 of the 80 (case, reflected) rows with no
@@ -47,7 +46,7 @@ def other_edges(kind, F, R):
 def cca_doc(kind, F, R, fr, bad, n):
     """The corner-case-aware table as the doc has it on 9 Dec 2026, with n reflected slices."""
     if kind == 'H-H':
-        return [min((5 if fr else 0) + 2 * n, 7), 5 if fr else 3, 6][bad]
+        return [(5 + 2 * (n == 2)) if fr else 2 * n, 5 if fr else 3, 6][bad]
     if kind == 'D-D':
         return {'DV': 0, 'VV': 1, 'DD': 2}[''.join(sorted(F + R))] if bad == 0 else [None, 3, 5][bad]
     cor = kind[2]
@@ -58,13 +57,6 @@ def cca_doc(kind, F, R, fr, bad, n):
     if bad == 1:
         return (4 if fr else 3) if cor == 'D' else (2 if fr else 3)
     return 5
-
-
-def cca(kind, F, R, fr, bad, n):
-    """... as the rules file has it: the one cell where the doc's table is over the shortest finish, at +5."""
-    if (kind, bad, fr, n) == ('H-H', 0, 1, 1):
-        return 5
-    return cca_doc(kind, F, R, fr, bad, n)
 
 
 def comp(kind, F, R, cs, fr, bad, n, base):
@@ -85,7 +77,7 @@ assert (r.groupby(['case', 'n']).min_penalty.nunique() == 1).all()
 case_n = r.groupby(['case', 'n']).min_penalty.min().to_dict()       # (case, reflected) -> shortest finish - corner moves
 assert all(min(case_n.get((k, n), 99) for n in range(3)) == m for k, m in zip(c.case, c.case_min))
 
-rows, stat, over_doc, changed = [], dict(cca=[0, 0], comp=[0, 0]), set(), set()
+rows, stat, changed = [], dict(cca=[0, 0], comp=[0, 0]), set()
 for _, x in c.iterrows():
     last = None
     for n in range(3):
@@ -94,23 +86,19 @@ for _, x in c.iterrows():
             continue
         assert n == 0 or x.kind != 'D-D', 'D-D corners have no must-have edges'
         floor = case_n[(x.case, n)]
-        v = {'cca': cca(x.kind, x.F, x.R, x.fr, x.bad, n), 'comp': comp(x.kind, x.F, x.R, x.cs, x.fr, x.bad, n, int(x.comp))}
+        v = {'cca': cca_doc(x.kind, x.F, x.R, x.fr, x.bad, n), 'comp': comp(x.kind, x.F, x.R, x.cs, x.fr, x.bad, n, int(x.comp))}
         for name in ('cca', 'comp'):
             assert v[name] <= floor, (name, x.case, n, v[name], floor)
             stat[name][0] += 1; stat[name][1] += v[name] == floor
-        if cca_doc(x.kind, x.F, x.R, x.fr, x.bad, n) > floor:
-            over_doc.add((x.kind, x.bad, x.fr, n))
         if n == 0 and v['cca'] != x.cca_1123:
             kind = {'F-D': 'R-D', 'F-V': 'R-V'}.get(x.kind, x.kind)
             edges = '' if x.bad else other_edges(x.kind, x.F, x.R)
             changed.add((kind, x.bad, edges, x.fr, int(x.cca_1123), v['cca']))
         last = [int(x.simple), v['cca'], v['comp'], int(floor)]
         rows.append(last)
-assert over_doc == {('H-H', 0, 1, 1)}, over_doc
 assert len(rows) == 648
 for name, (k, e) in stat.items():
     print(f'{name:5s} floor in {k} of {k} (case, reflected slices) rows; equal to the shortest finish in {e}')
-print('the doc\'s corner-case-aware table is over the shortest finish only for', sorted(over_doc), '(kind, bad slices, fr, reflected slices): +7 against +5; the file has +5')
 print('corner-case-aware, nothing reflected, against the text of 23 Nov (corners, bad slices, other edges, fr, then, now):')
 for ch in sorted(changed):
     print('   ', ch)

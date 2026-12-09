@@ -20,6 +20,9 @@ PAIRS_HOW = 'Count the corner/edge pairs in the U and D layers right after the v
 GOAL = {2: 12, 3: 13, 4: 14}
 # the 19 Nov page's numbers that the change list quotes
 OLD = {'4b2': dict(miss='8.2%', routes='77'), '2c3': dict(miss='6.9%', routes='169')}
+# the 24 Nov page's (the doc's table of 23 Nov, reflected slices left out): HTRs to finish per DR, and the within-goal
+# DRs of the sample that were lost to the bound alone
+OLD24 = {'4b2': dict(htr='62'), '2c3': dict(htr='195'), 'lost': 3}
 ALL = [(m, k) for m in (2, 3, 4) for k in BYQT[m]]
 C = {k: J[m]['cases'][k] for m, k in ALL}
 # the premove pass: 'add' = the pass, then every skeleton in full (the meta); False = no pass
@@ -57,7 +60,7 @@ STD_TITLE, STD_LINK = 'HTR search order and limits', 'ORDER-AND-LIMITS.md'
 # ------------------------------------------------------------------------------------------------------- intro
 w('# The skeleton/variant meta')
 w()
-w('24 Nov 2026')
+w('9 Dec 2026')
 w()
 w(f'A meta for finding DR finishes within a certain goal move count, based on [*Advanced DR Bounding*]({DOC}).')
 w('The meta is based on the extra moves needed on top of a corner skeleton: any algorithm that solves corners, modulo corner swaps and rotations. Its length L is counted after removing any corner swaps.')
@@ -233,13 +236,14 @@ w()
 ratios = [C[k]['bounds']['none']['htr_med'] / C[k]['bounds']['cca']['htr_med'] for _, k in ALL]
 dmiss = max(C[k]['bounds']['cca']['miss'] - C[k]['bounds']['none']['miss'] for _, k in ALL)
 dms = [C[k]['bounds']['cca']['miss'] - C[k]['bounds']['none']['miss'] for _, k in ALL]
-if max(abs(v) for v in dms) < 5e-3: tail = 'with only a negligible change in missed within-goal finishes.'
+if max(abs(v) for v in dms) == 0: tail = 'with no change in missed within-goal finishes.'
+elif max(abs(v) for v in dms) < 5e-3: tail = 'with only a negligible change in missed within-goal finishes.'
 elif max(dms) <= 5e-4: tail = f'and lowers the chance of missing a within-goal finish by up to {-100 * min(dms):.1f} points.'
 elif min(dms) >= -5e-4: tail = f'and raises the chance of missing a within-goal finish by up to {100 * max(dms):.1f} points.'
 else: tail = f'and moves the chance of missing a within-goal finish by {100 * min(dms):+.1f} to {100 * max(dms):+.1f} points, depending on the corner case.'
 w(f'Filtering by the DR Bounding lower limit **reduces the number of HTRs to check by {min(ratios):.0f}-{max(ratios):.0f}x**, ' + tail)
 w()
-w(f'The stats below use the "corner-case-aware" bound from [*Advanced DR Bounding*]({DOC}), without the reflection penalty (which would improve the numbers). See the doc for details.')
+w(f'The stats below use the "corner-case-aware" bound from [*Advanced DR Bounding*]({DOC}) as the doc has it on 9 Dec 2026, with its +2 for reflected slices. See the doc for details.')
 w()
 w('How to read the columns:')
 w()
@@ -274,7 +278,8 @@ w(f"Skeletons with two more quarter turns are part of the meta. Without them, {b
   f"Skeletons with four more quarter turns would save at most {nout} within-goal DR{'s' if nout != 1 else ''} in any corner case.")
 w()
 w('Each missed DR is filed under what its nearest within-goal HTR breaks, on the side where it breaks the least' + (', in the premove pass or linearly' if PASS else '') + '. Cells are shares of within-goal DRs, '
-  f"and the {'six' if DROP else 'five'} columns on the right add up to the meta\'s chance of missing, up to rounding.")
+  f"and the {'five' if DROP else 'four'} columns on the right add up to the meta\'s chance of missing, up to rounding. "
+  'No DR is lost to the bound: its N is never more than the HTR\'s shortest finish.')
 w()
 e = EX['lostpairs']
 if not DROP:
@@ -289,20 +294,16 @@ else:
     assert MC['pairs'] == 0
     w('**Dropped by step 6** counts DRs with a within-goal variant that passes steps 3 to 5 and loses to another variant of its skeleton with more pairs. There is none in the sample.')
 if DROP: w()
-e = EX['bound']
-assert e or MC['bound'] == 0
-w(f"**Error in DR Bound** counts DRs lost because the corner-case-aware table asks +5 for RD or FD corners with 1 bad slice and cs/fr 1/1, where +4 is enough. "
-  + (f"For example, on {e['side']}the {e['case']} DR `{e['scramble']}`, `{e['path']}` reaches HTR in that case in {e['len']} moves and `{e['finish']}` finishes in {e['fin']}, "
-     f"{e['total']} in all. That reads ({e['tuple']}) on a {e['L']}-move skeleton, but the bound says N ≥ {e['nb']}, which makes {e['says']}." if e else 'There is none in the sample.'))
-w()
+# the bound is a lower bound on every HTR state (drvar/tests/reflected.rs), so no DR can be lost to it alone
+assert EX['bound'] is None and MC['bound'] == 0, 'a within-goal DR is lost to the bound alone'
 w('| Corner case | Missed with only the DR\'s own quarter turns | Missed | Needs a second pre-2qt move | Needs P+S+T of 6 or more | Needs both | '
-  + ('Dropped by step 6 | ' if DROP else '') + 'Error in DR Bound | Needs four more quarter turns |')
-w('|---|---|---|---|---|---|---|---|' + ('---|' if DROP else ''))
+  + ('Dropped by step 6 | ' if DROP else '') + 'Needs four more quarter turns |')
+w('|---|---|---|---|---|---|---|' + ('---|' if DROP else ''))
 for m, k in ALL:
     x = C[k]['miss']['counts']; n = max(C[k]['wg'], 1)
     assert x.get('floor', 0) == 0, (k, x)
     w(f"| {k} | {pct(own[k])} | {pct(C[k]['bounds']['cca']['miss'])} | {pct(x['P'] / n)} | {pct(x['P+S+T'] / n)} | {pct(x['several'] / n)} | "
-      + (f"{pct(x['pairs'] / n)} | " if DROP else '') + f"{pct(x['bound'] / n)} | {pct(x['outside'] / n)} |")
+      + (f"{pct(x['pairs'] / n)} | " if DROP else '') + f"{pct(x['outside'] / n)} |")
 w()
 
 # ---- what the pairs do
@@ -431,8 +432,12 @@ w('## Appendix A. Varying the bound')
 w()
 w(f'[*Advanced DR Bounding*]({DOC}) doc ')
 w('defines three estimates for the lower bound: simple, corner-case-aware, and comprehensive. We have chosen')
-w('the middle one. Each level prunes the HTRs by a factor of roughly 2x, at the cost of more complicated recognition,')
-w('but the biggest jump is between using any type of DR Bounding vs. none.')
+def lvl(hi, lo):
+    r = [C[k]['bounds'][hi]['htr_med'] / C[k]['bounds'][lo]['htr_med'] for _, k in ALL]
+    a, z = f'{min(r):.0f}', f'{max(r):.0f}'
+    return f'{a}x' if a == z else f'{a}-{z}x'
+w(f"the middle one. Simple prunes the HTRs by a factor of {lvl('none', 'simple')} over the baseline, corner-case-aware by {lvl('simple', 'cca')} over simple,")
+w(f"and comprehensive by {lvl('cca', 'comp')} over corner-case-aware, each at the cost of more complicated recognition.")
 if DROP: w('Step 6 compares variants with the same N, so each bound makes its own groups' + ('.' if BASE_STEP else ', and the baseline has no step 6.'))
 w()
 for m in (2, 3, 4):
@@ -538,6 +543,11 @@ w('- **Search.** On both sides, every HTR in reach with the DR\'s quarter turns 
   f"That's {CK['htrs']} HTRs" + (f", and the premove pass adds {sum(J[m]['hcap']['reach_pre'] for m in (2, 3, 4)):,}" if PASS else '')
   + f". Of those, {sum(J[m]['hcap']['kept'] + J[m]['hcap']['kept_pre'] for m in (2, 3, 4)):,} are at most G−1 moves away. Every table is counted on these, with its own caps on top.")
 w('- **Finish.** The shortest leave-slice finish in half turns from that HTR, from an exact table. An HTR is within goal when its moves plus that finish fit the goal.')
+w(f'- **Bound.** N is read on the HTR\'s NISS@1qt case from the tables of [*Advanced DR Bounding*]({DOC}) as they stand on 9 Dec 2026, reflected slices included. '
+  'The corner-case-aware N is at most the shortest finish on every HTR state. '
+  'The comprehensive table\'s "+2 per reflected slice" is taken only when cs-parity is good for the edges (cs=0 with H edges, cs=1 with DD or VV edges), '
+  'and for HH corners with fr=1 only for a second reflected slice. Taken every time, it asks for more than the shortest finish on some HTRs: '
+  "`R2 U2 R2 U2 L2 U'` has HH corners, cs/fr 0/1 and one reflected slice, which would make +7, and `U L2 U2 R2 U2 R2` solves it in +5.")
 w('- **Reading a solution.** A solution is cut at its quarter turns into sections. The skeleton of a section is the fewest half turns that do the same to the corners, '
   'up to a corner swap of the side axes (`R2 F2 R2`), a slice, and a U2 or D2 next to a quarter turn, which only turns that quarter turn the other way. '
   'L is the quarter turns plus those moves, and a section\'s extra moves are its length minus its skeleton\'s. '
@@ -574,6 +584,13 @@ w('- **Routes to 2qt.** Distinct move sequences, on either side, up to the point
 w('- **Skeletons.** Counted the same way: the skeletons with at least one HTR the table\'s limits allow, before any bound' + (' and before step 6.' if DROP else '.')
   + (' They are counted in the linear check only: a skeleton of the premove pass is a skeleton of the DR with its last quarter turn made first.' if PASS else ''))
 w()
+w('### Changes from the 24 Nov version')
+w()
+w(f"- **Reflected slices count.** The bound is the doc's corner-case-aware table as it stands on 9 Dec 2026, with its +2 for reflected slices. "
+  f"That takes the HTRs to finish per DR from {OLD24['4b2']['htr']} to {num(C['4b2']['bounds']['cca']['htr_med'])} on 4b2 and from {OLD24['2c3']['htr']} to {num(C['2c3']['bounds']['cca']['htr_med'])} on 2c3.")
+w(f"- **The bound loses no DR.** The table of 23 Nov asked +5 for RD or FD corners with 1 bad slice and cs/fr 1/1, where +4 is enough, "
+  f"and {OLD24['lost']} within-goal DRs of the sample were lost to that. The doc has +4 now.")
+w()
 w('### Changes from the 19 Nov version')
 w()
 o4, o2 = OLD['4b2'], OLD['2c3']
@@ -608,7 +625,6 @@ w(f"- **The cap on the moves to HTR is new.** HTRs G moves away are left out. It
 w()
 w('### Left out of the meta')
 w()
-w('- **Reflection penalties.** The doc\'s "+2 per reflected slice" terms aren\'t tracked here.')
 w('- **cs-parity.** Only the comprehensive bound needs it, and checking it during a solve is slow.')
 open(sys.argv[1], 'w').write('\n'.join(out) + '\n')
 print('written', sys.argv[1], len(out), 'lines')
