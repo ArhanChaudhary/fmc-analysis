@@ -484,7 +484,8 @@ pub struct Cls {
     /// bad slices and cs | fr << 1 of the member with the smallest rule bound
     pub bad: u8,
     pub csfr: u8,
-    /// lower bounds on path + finish by up to four other rules (`Ctx::xpen`, one N per case), over the members
+    /// lower bounds on path + finish by up to four other rules (`Ctx::n_of`: the N of each member's HTR state), over
+    /// the members
     pub lbx: [u8; 4],
 }
 
@@ -493,8 +494,12 @@ pub struct Ctx<'a> {
     pub im: Imager,
     /// smallest finish over each case's states, minus the kind's corner moves
     pub tpen: Vec<u8>,
-    /// up to four other rules to try: N for each case (all four default to the sheet's rule)
-    pub xpen: Vec<[u8; 4]>,
+    /// up to four other rules to try: N for each case with 0, 1 and 2 of its slices reflected (`Model::hrefl`).
+    /// All default to the sheet's rule, which does not look at reflected slices
+    pub xpen: Vec<[[u8; 4]; 3]>,
+    /// fingerprint of the rules file's text (FNV-1a, 64 bits; 0 with no rules file): `metaannot` prints it, so that
+    /// lines made with one table are not taken for lines made with another
+    pub rules_id: u64,
 }
 impl<'a> Ctx<'a> {
     pub fn new(md: &'a Model) -> Ctx<'a> {
@@ -503,8 +508,33 @@ impl<'a> Ctx<'a> {
             tfin[c as usize] = tfin[c as usize].min(md.fin[i]);
         }
         let tpen = tfin.iter().zip(&md.cases).map(|(&f, c)| f - LC[c.kind as usize]).collect();
-        let xpen = md.cases.iter().map(|c| [c.heur; 4]).collect();
-        Ctx { md, im: Imager::new(), tpen, xpen }
+        let xpen = md.cases.iter().map(|c| [[c.heur; 4]; 3]).collect();
+        Ctx { md, im: Imager::new(), tpen, xpen, rules_id: 0 }
+    }
+
+    /// N of each rule for HTR state `zi`: its case's, for the number of its slices that are reflected.
+    pub fn n_of(&self, zi: u32) -> [u8; 4] {
+        self.xpen[self.md.hcase[zi as usize] as usize][self.md.hrefl[zi as usize].count_ones() as usize]
+    }
+
+    /// Do the rules look at reflected slices (a case whose N changes with them)?
+    pub fn counts_reflected(&self) -> bool {
+        self.xpen.iter().any(|c| c[0] != c[1] || c[1] != c[2])
+    }
+
+    /// The rules from the text of a rules file (`name` for the messages): the N of 1 to 4 rules on each line,
+    /// separated by tabs, the same number of rules on every line.  Either one line per case (the order of
+    /// `metacases`), for rules that do not look at reflected slices, or three lines per case: its N with 0, 1 and 2
+    /// reflected slices (a number of them the case cannot have repeats the line before).
+    pub fn set_rules(&mut self, txt: &str, name: &str) {
+        let rows: Vec<Vec<u8>> = txt.lines().map(|l| l.split('\t').map(|v| v.trim().parse::<u8>().unwrap_or_else(|_| fatal!("{name}: not a number: {l}"))).collect()).collect();
+        let nc = self.md.cases.len();
+        assert!(rows.len() == nc || rows.len() == 3 * nc, "{name}: one line per case, or three (0, 1 and 2 reflected slices)");
+        let per = rows.len() / nc;
+        let k = rows[0].len();
+        assert!((1..=4).contains(&k) && rows.iter().all(|r| r.len() == k), "{name}: 1 to 4 rules, the same number on every line");
+        self.xpen = (0..nc).map(|c| std::array::from_fn(|r| std::array::from_fn(|i| rows[c * per + r.min(per - 1)][i.min(k - 1)]))).collect();
+        self.rules_id = txt.bytes().fold(0xcbf29ce484222325u64, |h, b| (h ^ u64::from(b)).wrapping_mul(0x100000001b3));
     }
 
     /// The classes of a side, keyed by image.
@@ -518,7 +548,7 @@ impl<'a> Ctx<'a> {
             let tot = len + md.fin[zi as usize];
             let lbc = len + LC[cs.kind as usize];
             let (lbr, lbt) = (lbc + cs.heur, lbc + self.tpen[ci]);
-            let lbx = self.xpen[ci].map(|n| lbc + n);
+            let lbx = self.n_of(zi).map(|n| lbc + n);
             let key = self.im.key(w, true);
             let e = map.entry(key).or_insert_with(|| {
                 let mut a = [0u8; 16];
@@ -953,6 +983,47 @@ pub fn cases(md: &Model) {
     }
 }
 
+
+/// drvar metarefl : per NISS@1qt case and which of its slices are reflected (`Model::hrefl`): the states, the
+/// smallest leave-slice penalty among them (finish minus the kind's corner moves; the floor a bound has to stay
+/// under), the smallest half-turn penalty (full finish), the leave-slice penalties as a histogram, and a state with
+/// the shortest full finish, as the half turns that make it (its finish is the same moves backwards).
+pub fn refl_cases(md: &Model) {
+    let mut h = vec![[[0u32; 16]; 4]; md.cases.len()];
+    let mut dmin = vec![[(255u8, 0u32); 4]; md.cases.len()];
+    for (i, &c) in md.hcase.iter().enumerate() {
+        let lc = LC[md.cases[c as usize].kind as usize];
+        let r = md.hrefl[i] as usize;
+        h[c as usize][r][(md.fin[i] - lc) as usize] += 1;
+        dmin[c as usize][r] = dmin[c as usize][r].min((md.hg.d3[i] - lc, i as u32));
+    }
+    println!("case\tkind\tF\tR\tcs\tfr\tbad\trefl_F\trefl_R\tstates\tmin_penalty\tmin_htr_penalty\thist_penalty_0..15\twitness");
+    for (c, cs) in md.cases.iter().enumerate() {
+        for r in 0..4 {
+            let n: u32 = h[c][r].iter().sum();
+            if n == 0 {
+                continue;
+            }
+            let hs: Vec<String> = h[c][r].iter().map(u32::to_string).collect();
+            println!(
+                "{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{n}\t{}\t{}\t{}\t{}",
+                cs.name(),
+                KIND_NAME[cs.kind as usize],
+                ET_NAME[cs.fe as usize],
+                ET_NAME[cs.re as usize],
+                cs.cs,
+                cs.fr,
+                cs.bad(),
+                r & 1,
+                r >> 1,
+                h[c][r].iter().position(|&v| v > 0).unwrap(),
+                dmin[c][r].0,
+                hs.join(" "),
+                wname(&md.hg.word_of(dmin[c][r].1))
+            );
+        }
+    }
+}
 
 /// drvar metax "SCRAMBLE" : every HTR a solver could check on this DR, one line each (TSV), both sides, plus
 /// the within-goal solutions a NISS after 1, 2, ... quarter turns finds with at most 1 extra move before it.
@@ -1448,11 +1519,8 @@ pub fn run_rule(md: &Model, n: usize, seed: u64, mwant: usize, rulefile: &str, o
     use std::io::Write;
     let mut cx = Ctx::new(md);
     let txt = std::fs::read_to_string(rulefile).unwrap_or_else(|e| fatal!("{rulefile}: {e}"));
-    let rows: Vec<Vec<u8>> = txt.lines().map(|l| l.split('\t').map(|v| v.trim().parse::<u8>().unwrap_or_else(|_| fatal!("{rulefile}: not a number: {l}"))).collect()).collect();
-    assert_eq!(rows.len(), md.cases.len(), "one line per case");
-    let k = rows[0].len();
-    assert!((1..=4).contains(&k) && rows.iter().all(|r| r.len() == k), "1 to 4 rules, the same number on every line");
-    cx.xpen = rows.iter().map(|r| std::array::from_fn(|i| r[i.min(k - 1)])).collect();
+    cx.set_rules(&txt, rulefile);
+    let k = txt.lines().next().map_or(0, |l| l.split('\t').count());
     let mut rng = crate::Rng(seed);
     let mut xs = Vec::new();
     while xs.len() < n {

@@ -30,8 +30,9 @@ with the meta of skeleton-variant-meta/report/WRITEUP.md:
   - the skeletons in order of their moves to HTR, then most pairs after each quarter turn, a skeleton and the
     skeleton the inverse reads its solutions on together (normal first);
   - per skeleton side, every variant with P <= 1, L+P+S+T+N <= G and its HTR at most G-1 moves away, taken to
-    HTR; N is the corner-case-aware bound or the mirror floor.  Shown are the solutions within goal and one variant
-    that is no good, the one with the most pairs right after its last insertion;
+    HTR; N is the corner-case-aware bound, reflected slices counted (RULES), or the mirror floor.  Shown are the
+    solutions within goal and one variant that is no good, the one with the most pairs right after its last
+    insertion;
   - a skeleton of 3 or more quarter turns that ends with its last one (HH corners) first with that quarter turn as
     a premove on the other side (`reduced`: the DR that is left, one move less to spend, no mirror floor), then
     linearly;
@@ -41,7 +42,8 @@ A 0c0 DR is gone through as a 2qt one (goal 12).  A 4a1 DR has goal 12; its own 
 approach and no setup to 2qt, so its variants read +T(+N) and have no mirror floor.
 
 Each variant gets its line (setup, the NISS@1qt edges, +P+S+T(+N)) and its moves from 2qt on: the whole solution
-with its length when it is within goal, the moves up to HTR and "no good" when it is not.
+with its length when it is within goal, the moves up to HTR and "no good" when it is not.  A slice of the edges is
+good or bad; a good slice whose must-have edges lie on the opposite side of the corners is "good/reflected".
 
 Moves are the solver's choice of U or D for each turn (annot.rs `human`), and a finish is leave-slice up to a turn
 of both layers.  Every within-goal solution is replayed on a sticker model (judging-a-dr's fmccube) from the doc's
@@ -52,8 +54,8 @@ each within-goal solution with 2 or more quarter turns that ends with the centre
 The scrambles: data/scrambles.jsonl (scrambles.py, from the Advanced DR Bounding Examples doc) and
 data/generated.jsonl (add_generated.py, from the subset generator's page through subsets_page.mjs).
 
-Not printed, because the solver does not have it: fixable / unfixable and locked slices, reflected slices, the name
-of an insertion (corner swap, slice, floppy swap), cs-parity, and a NISS in the middle of a skeleton."""
+Not printed, because the solver does not have it: fixable / unfixable and locked slices, the name of an insertion
+(corner swap, slice, floppy swap), cs-parity, and a NISS in the middle of a skeleton."""
 import sys, os, re, json, subprocess, argparse, collections, random, hashlib, urllib.parse
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -64,7 +66,11 @@ DRVAR = '/data/fmc/dr-variants/research/drvar/target-annot/release/drvar'
 # reads a pasted scramble for the solver (skeleton-variant-meta/app/solver, `cargo build --release --bin prepare`):
 # its DR's axis, the faces renamed onto U/D, DR moves, subset
 PREPARE = '/data/fmc/skeleton-variant-meta/app/solver/target/release/prepare'
-RULES = '/data/fmc/dr-variants/research/out/meta/rules_1123.tsv'
+# the bounds of Advanced DR Bounding as the doc has them on 9 Dec 2026, with the reflected slices
+# (dr-variants/research/meta/rule_bounds_1209.py).  The corner-case-aware table is the doc's but for one cell, HH
+# with no bad slice, fr=1 and exactly one reflected slice: +5 here, where the doc's +7 is over the shortest finish
+RULES = '/data/fmc/dr-variants/research/out/meta/rules_1209.tsv'
+REFLECTED = True          # ... which count reflected slices: the solver's lines must have been made with such rules
 BOUND = 1                 # column of the corner-case-aware bound in the rules file (0 simple, 2 comprehensive)
 PMAX = 1                  # approaches to 2qt with at most this many extra moves
 # the write-up's meta also drops the variants with P+S+T > 5.  The examples keep them (None), to show every
@@ -130,8 +136,18 @@ def solver_args(x):
     return SOLVE_QT.get(x['section'], '-'), str(GOALS[min(max(qt, 2), 4) - 2])
 
 
+def rules_id():
+    """The fingerprint the solver prints of its rules file's text (`rules` on the DR's line: FNV-1a, 64 bits, in
+    hex), for RULES."""
+    h = 0xcbf29ce484222325
+    for b in open(RULES, 'rb').read():
+        h = ((h ^ b) * 0x100000001b3) & 0xffffffffffffffff
+    return f'{h:016x}'
+
+
 def dump(x, outdir, fresh=False):
-    """The solver's lines for one scramble (cached)."""
+    """The solver's lines for one scramble (cached).  Cached lines that were made with other arguments or with
+    another rules file (the doc's table has changed before) are refused."""
     path = f'{outdir}/{x["id"]}.jsonl'
     m, g = solver_args(x)
     if fresh or not os.path.exists(path):
@@ -143,6 +159,8 @@ def dump(x, outdir, fresh=False):
     rows = [json.loads(l) for l in open(path)]
     if rows[0]['pmax'] < PMAX or rows[0]['cap'] < (CAP or OPEN) or (g != '-' and rows[0]['goal'] != int(g)):
         sys.exit(f"{path} was made with P <= {rows[0]['pmax']}, P+S+T <= {rows[0]['cap']}, goal {rows[0]['goal']}: run again with --fresh")
+    if rows[0].get('refl', False) != REFLECTED or rows[0].get('rules') != rules_id():
+        sys.exit(f"{path} was made with other rules than {os.path.basename(RULES)}: run again with --fresh")
     return rows
 
 
@@ -218,12 +236,13 @@ class Variant:
         if 'members' in c:
             short = [m for m in c['members'] if m['len'] == c['wl']]
             assert short and all(m['L'] == self.L and m['e'] == c['e'] for m in short), 'members read like their class'
-            assert min(m['n'][BOUND] for m in short) == self.N and len({(m['fe'], m['re'], m['bf'], m['br'], m['fr']) for m in short}) == 1
+            case = lambda m: (m['fe'], m['re'], m['bf'], m['br'], m['rf'], m['rr'], m['fr'])
+            assert min(m['n'][BOUND] for m in short) == self.N and len({case(m) for m in short}) == 1
             if not self.within:
-                f = short[0]
-                assert (c['hfe'], c['hre'], c['hbf'], c['hbr'], c['hfr']) == (f['fe'], f['re'], f['bf'], f['br'], f['fr'])
+                assert (c['hfe'], c['hre'], c['hbf'], c['hbr'], c['hrf'], c['hrr'], c['hfr']) == case(short[0])
         r = (self.red or {}).get('show') or c
-        return dict(w=c['h'], finish=c['hfin'], len=n, kind=r['hkind'], fe=r['hfe'], re=r['hre'], bf=r['hbf'], br=r['hbr'], fr=r['hfr'])
+        return dict(w=c['h'], finish=c['hfin'], len=n, kind=r['hkind'], fe=r['hfe'], re=r['hre'], bf=r['hbf'], br=r['hbr'],
+                    rf=r['hrf'], rr=r['hrr'], fr=r['hfr'])
 
 
 def group_sizes(vs):
@@ -310,7 +329,7 @@ def reduced(rows):
             # other way's), for the variant's line
             c['red'] = dict(pre=rdr[(side, df)]['pre'], last=rdr[(side, df)]['last'], lead=rdr[(side, dstar)]['last'], same=df == dstar)
             if df != dstar:
-                c['red']['show'] = {f: ds[df][f] for f in ('L', 'e', 'nb', 'wl', 'hkind', 'hfe', 'hre', 'hbf', 'hbr', 'hfr', 'hcsp')}
+                c['red']['show'] = {f: ds[df][f] for f in ('L', 'e', 'nb', 'wl', 'hkind', 'hfe', 'hre', 'hbf', 'hbr', 'hrf', 'hrr', 'hfr', 'hcsp')}
             out[k]['classes'].append(c)
     return out
 
@@ -350,8 +369,11 @@ def split(m, a2):
 
 
 def edges(m):
-    f = f"F{m['fe']} ({'bad' if m['bf'] else 'good'})"
-    r = f"R{m['re']} ({'bad' if m['br'] else 'good'})"
+    """The NISS@1qt edges of a variant: each slice good or bad, and a good slice reflected (its must-have edges
+    have the right H/D/V arrangement on the opposite side of the corners), as the doc writes it."""
+    assert not (m['bf'] and m['rf']) and not (m['br'] and m['rr']), 'only a good slice is reflected'
+    f = f"F{m['fe']} ({'bad' if m['bf'] else 'good/reflected' if m['rf'] else 'good'})"
+    r = f"R{m['re']} ({'bad' if m['br'] else 'good/reflected' if m['rr'] else 'good'})"
     a, b = (f, r) if m['kind'] in F_FIRST else (r, f)
     # for DD corners the direction of the last quarter turn flips fr, and the bound does not use it
     return f'{a} and {b}' + (', fr=1' if m['fr'] and m['kind'] != 'D-D' else '')
@@ -402,8 +424,8 @@ def section_of(subset):
 
 # a move in the text: a face letter with 2 or ' or nothing, standing alone (not in "L=7", "RD", "FH")
 MOVE_RE = re.compile(r"(?<![\w=])([URFDLB])(2|')?(?![\w=/])")
-# a corner or edge case name: F or R (the side axes), then the type: "FV corners", "RD (good)"
-CASE_RE = re.compile(r"(?<![\w=])([FR])([HVD])(?= corners| \((?:good|bad)\))")
+# a corner or edge case name: F or R (the side axes), then the type: "FV corners", "RD (good)", "RV (good/reflected)"
+CASE_RE = re.compile(r"(?<![\w=])([FR])([HVD])(?= corners| \((?:good|good/reflected|bad)\))")
 AXIS_FACE = {'U': 'U', 'D': 'U', 'F': 'F', 'B': 'F', 'R': 'R', 'L': 'R'}
 
 
@@ -947,12 +969,10 @@ def read_check(x, v, m, full):
     assert L + sum(ex) == len(full), (x['id'], full, v.c['hread'])
     rL, rP, rS, rT, rN, rwl = v.reading()
     if m['len'] == rwl:
-        # the line's N is the table's for the case the finish is read from, and the finish cannot beat it, but for
-        # the table's one known error: the corner-case-aware table asks +5 for RD or FD corners with 1 bad slice and
-        # cs/fr 1/1, where +4 is enough (the write-up's "Error in DR Bound").  The line keeps the table's +5
-        known = (BOUND == 1 and m['kind'] in ('R-D', 'F-D') and m['bf'] + m['br'] == 1 and (((v.red or {}).get('show') or v.c)['hcsp'], m['fr']) == (1, 1)
-                 and (rN, got[4]) == (5, 4))
-        assert got[:4] == (rL, rP, rS, rT) and (got[4] >= rN or known), (x['id'], full, got, v.tuple())
+        # the line's N is the table's for the case the finish is read from, and the finish cannot beat it: the
+        # corner-case-aware table of RULES is a floor.  (Until 9 Dec 2026 the doc asked +5 for RD or FD corners with
+        # 1 bad slice and fr=1, a move over with cs=1, the write-up's "Error in DR Bound"; it is +4 now.)
+        assert got[:4] == (rL, rP, rS, rT) and got[4] >= rN, (x['id'], full, got, v.tuple())
     return got
 
 
@@ -969,7 +989,7 @@ def reread(x, solved):
         assert got == read_check(x, v, m, full) and int(d['moves']) == len(full), (x['id'], full, got)
 
 
-DATE = '28 Nov 2026'
+DATE = '9 Dec 2026'
 
 # the block shown under "How to read an example": one skeleton's list of one example, as it is printed (SAMPLE_ID)
 SAMPLE_ID = '4b2-02'
@@ -979,11 +999,11 @@ SAMPLE = """Skeleton #8 based on corner solution D B2 D L2 U R2 B2 U. L=7, 5 spa
     - After L2 B2 L2 F2, 1qt edges will be RD (good) and FH (good): +0+3+2(+0)
         - L2 B2 L2 F2 U' F2 R2 L2 D // no good
 - **D B2 D**
-    - After R2, 1qt edges will be RH (good) and FH (good): +0+0+3(+0)
+    - After R2, 1qt edges will be RH (good) and FH (good/reflected): +0+0+3(+2)
         - **R2 U L2 B2 L2 B2 U L2 R2 // 12**
 - 2 more near-miss HTRs
     - (U' L2 U)
-        - After (F2 R2 B2 R2), 1qt edges will be RH (good) and FH (good): +0+3+0(+0)
+        - After (F2 R2 B2 R2), 1qt edges will be RH (good/reflected) and FH (good): +0+3+0(+2)
             - (F2 R2 B2 R2 U' B2 U) // no good
     - D (D')
         - After (B2 L2 B2 L2), 1qt edges will be FD (good) and RH (good): +0+3+2(+0)

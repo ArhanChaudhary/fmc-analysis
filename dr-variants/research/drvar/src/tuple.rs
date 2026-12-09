@@ -693,7 +693,8 @@ pub fn run_rest(md: &Model, n: usize, seed: u64, mwant: usize, rulefile: &str, o
     println!("HTRs of the left-over DRs\t{tot}");
 }
 
-/// The N of up to four rules for each case, from a file with one line per case (order of `metacases`).
+/// The N of up to four rules for each case, from a rules file (`Ctx::set_rules`: one line per case in the order of
+/// `metacases`, or three with the reflected slices).
 pub fn load_rules(cx: &mut Ctx, rulefile: &str) {
     let txt = std::fs::read_to_string(rulefile).unwrap_or_else(|e| fatal!("{rulefile}: {e}"));
     load_rules_text(cx, &txt, rulefile);
@@ -701,12 +702,7 @@ pub fn load_rules(cx: &mut Ctx, rulefile: &str) {
 
 /// `load_rules` from the text of the rules file (`name` for the messages).
 pub fn load_rules_text(cx: &mut Ctx, txt: &str, name: &str) {
-    let rulefile = name;
-    let rows: Vec<Vec<u8>> = txt.lines().map(|l| l.split('\t').map(|v| v.trim().parse::<u8>().unwrap_or_else(|_| fatal!("{rulefile}: not a number: {l}"))).collect()).collect();
-    assert_eq!(rows.len(), cx.md.cases.len(), "one line per case");
-    let k = rows[0].len();
-    assert!((1..=4).contains(&k) && rows.iter().all(|r| r.len() == k));
-    cx.xpen = rows.iter().map(|r| std::array::from_fn(|i| r[i.min(k - 1)])).collect();
+    cx.set_rules(txt, name);
 }
 
 /// drvar metatuple N SEED M RULEFILE OUT [DEEP] : the HTRs of `metarun N SEED M` (corner bound within the goal),

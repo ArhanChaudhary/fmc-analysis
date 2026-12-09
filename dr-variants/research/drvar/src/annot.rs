@@ -2,7 +2,9 @@
 //!
 //! One JSON object per line:
 //!
-//!   {"t":"dr", ...}     the DR: subset, quarter turns, goal, optimal leave-slice length
+//!   {"t":"dr", ...}     the DR: subset, quarter turns, goal, optimal leave-slice length, whether the rules count
+//!                       reflected slices (`refl`: a rules file with three lines per case) and a fingerprint of
+//!                       the rules file's text (`rules`: FNV-1a, 64 bits, in hex)
 //!   {"t":"skel", ...}   one corner skeleton of a side (`tuple::skeletons_cmd`'s list): quarter turns, L, the skeleton
 //!                       moves of each section, one way to write it
 //!   {"t":"cls", ...}    one HTR of a side (a class of `Ctx::classes`, the unit the page counts), read against its own
@@ -13,7 +15,8 @@
 //! to the records the page is built from.  What is added is only what a worked example has to show:
 //!
 //!   * the members of a class as move sequences, with the NISS@1qt case of the HTR state each lands on (corner kind,
-//!     F and R edges, which of the two slices is bad, cs, fr), its N under each bound and its finish;
+//!     F and R edges, which of the two slices is bad and which is reflected, cs, fr), its N under each bound and
+//!     its finish;
 //!   * one spelling of each approach to 2qt.  A class is a set of paths that differ in which of U and D is turned,
 //!     so the paths of two HTRs after the same approach may be written with different turns before 2qt.  Every
 //!     class after an approach is given by the members that start with one common spelling of it (the one with the
@@ -84,6 +87,13 @@ fn bad_flags(kind: u8, fe: u8, re: u8) -> (bool, bool) {
         4 => (fe != v, re == d),
         _ => (fe == h, re == h),
     }
+}
+
+/// Which of the F and R slices of HTR state `z` is reflected (`Model::hrefl`): must-have edges with the right
+/// H/D/V arrangement, on the opposite side of the corners.
+fn refl_flags(md: &Model, z: u32) -> (bool, bool) {
+    let r = md.hrefl[z as usize];
+    (r & 1 != 0, r & 2 != 0)
 }
 
 struct Skel {
@@ -528,13 +538,14 @@ fn side_lines(cx: &Ctx, sec: &Sec, fm: &Forms, names: &[[usize; 10]; 4], out: &m
             let hr = read(sec, &y, &hw, &md.hg.st[md.hg.get(&hw.iter().fold(y, |t, &mv| t.apply_move(mv))).unwrap() as usize]);
             let hcs = &md.cases[md.hcase[hz as usize] as usize];
             let (hbf, hbr) = bad_flags(hcs.kind, hcs.fe, hcs.re);
+            let (hrf, hrr) = refl_flags(md, hz);
             // where the last insertion ends: the quarter turn that closes the last section with extra moves
             let hq = hr.q as usize;
             let lastsec = (0..hq).rev().find(|&j| hr.e[j] > 0).unwrap_or(hq - 1);
             let hcut = h.iter().enumerate().filter(|(_, &mv)| is_qt(mv)).nth(lastsec).unwrap().0;
             write!(
                 out,
-                ",\"h\":\"{}\",\"hfin\":\"{}\",\"htot\":{htot},\"hrot\":{hrot},\"hcut\":{hcut},\"ha2\":{},\"hL\":{},\"he\":[{}],\"hkind\":\"{}\",\"hfe\":\"{}\",\"hre\":\"{}\",\"hbf\":{hbf},\"hbr\":{hbr},\"hcsp\":{},\"hfr\":{}{}",
+                ",\"h\":\"{}\",\"hfin\":\"{}\",\"htot\":{htot},\"hrot\":{hrot},\"hcut\":{hcut},\"ha2\":{},\"hL\":{},\"he\":[{}],\"hkind\":\"{}\",\"hfe\":\"{}\",\"hre\":\"{}\",\"hbf\":{hbf},\"hbr\":{hbr},\"hrf\":{hrf},\"hrr\":{hrr},\"hcsp\":{},\"hfr\":{}{}",
                 wname(&h),
                 wname(&hfin),
                 hr.a2,
@@ -545,7 +556,7 @@ fn side_lines(cx: &Ctx, sec: &Sec, fm: &Forms, names: &[[usize; 10]; 4], out: &m
                 ET_NAME[hcs.re as usize],
                 hcs.cs,
                 hcs.fr,
-                if p.lean { String::new() } else { format!(",\"hn\":[{}]", nums(&cx.xpen[md.hcase[hz as usize] as usize])) }
+                if p.lean { String::new() } else { format!(",\"hn\":[{}]", nums(&cx.n_of(hz))) }
             )
             .unwrap();
             if within {
@@ -568,17 +579,18 @@ fn side_lines(cx: &Ctx, sec: &Sec, fm: &Forms, names: &[[usize; 10]; 4], out: &m
                     let cs = &md.cases[md.hcase[*zi as usize] as usize];
                     let (bf, br) = bad_flags(cs.kind, cs.fe, cs.re);
                     assert_eq!(u8::from(bf) + u8::from(br), cs.bad());
+                    let (rf, rr) = refl_flags(md, *zi);
                     let mr = read(sec, &y, &wu, &md.hg.st[*zi as usize]);
                     let mq = mr.q as usize;
                     let m = format!(
-                        "{{\"len\":{},\"L\":{},\"e\":[{}],\"fe\":\"{}\",\"re\":\"{}\",\"bf\":{bf},\"br\":{br},\"fr\":{},\"n\":[{}]}}",
+                        "{{\"len\":{},\"L\":{},\"e\":[{}],\"fe\":\"{}\",\"re\":\"{}\",\"bf\":{bf},\"br\":{br},\"rf\":{rf},\"rr\":{rr},\"fr\":{},\"n\":[{}]}}",
                         w.len(),
                         mr.l,
                         nums(&mr.e[..mq]),
                         ET_NAME[cs.fe as usize],
                         ET_NAME[cs.re as usize],
                         cs.fr,
-                        nums(&cx.xpen[md.hcase[*zi as usize] as usize])
+                        nums(&cx.n_of(*zi))
                     );
                     if seen.insert(m.clone()) {
                         if seen.len() > 1 {
@@ -595,11 +607,12 @@ fn side_lines(cx: &Ctx, sec: &Sec, fm: &Forms, names: &[[usize; 10]; 4], out: &m
                     let cs = &md.cases[md.hcase[*zi as usize] as usize];
                     let (bf, br) = bad_flags(cs.kind, cs.fe, cs.re);
                     assert_eq!(u8::from(bf) + u8::from(br), cs.bad());
+                    let (rf, rr) = refl_flags(md, *zi);
                     let mr = read(sec, &y, &wu, &md.hg.st[*zi as usize]);
                     let mq = mr.q as usize;
                     write!(
                         out,
-                        "{}{{\"w\":\"{}\",\"len\":{},\"fin\":{},\"finish\":\"{}\",\"q\":{mq},\"L\":{},\"e\":[{}],\"route\":\"{:x}\",\"kind\":\"{}\",\"fe\":\"{}\",\"re\":\"{}\",\"bf\":{bf},\"br\":{br},\"cs\":{},\"fr\":{},\"n\":[{}]}}",
+                        "{}{{\"w\":\"{}\",\"len\":{},\"fin\":{},\"finish\":\"{}\",\"q\":{mq},\"L\":{},\"e\":[{}],\"route\":\"{:x}\",\"kind\":\"{}\",\"fe\":\"{}\",\"re\":\"{}\",\"bf\":{bf},\"br\":{br},\"rf\":{rf},\"rr\":{rr},\"cs\":{},\"fr\":{},\"n\":[{}]}}",
                         if i > 0 { "," } else { "" },
                         wname(&wu),
                         w.len(),
@@ -613,7 +626,7 @@ fn side_lines(cx: &Ctx, sec: &Sec, fm: &Forms, names: &[[usize; 10]; 4], out: &m
                         ET_NAME[cs.re as usize],
                         cs.cs,
                         cs.fr,
-                        nums(&cx.xpen[md.hcase[*zi as usize] as usize])
+                        nums(&cx.n_of(*zi))
                     )
                     .unwrap();
                 }
@@ -646,11 +659,13 @@ fn annotate(cx: &Ctx, sec: &Sec, fm: &Forms, scr: &str, x: &St, mwant: Option<us
     let mut out = String::new();
     writeln!(
         out,
-        "{{\"t\":\"dr\",\"scramble\":\"{scr}\",\"subset\":\"{}\",\"qt\":{},\"m\":{m},\"goal\":{goal},\"lsopt\":{},\"lsopt_turn\":{},\"pmax\":{pmax},\"cap\":{cap}}}",
+        "{{\"t\":\"dr\",\"scramble\":\"{scr}\",\"subset\":\"{}\",\"qt\":{},\"m\":{m},\"goal\":{goal},\"lsopt\":{},\"lsopt_turn\":{},\"pmax\":{pmax},\"cap\":{cap},\"refl\":{},\"rules\":\"{:016x}\"}}",
         md.subset(x),
         qt_count(md, x),
         md.lsopt(x),
-        (0..4).map(|i| md.lsopt(&turned(x, i))).min().unwrap()
+        (0..4).map(|i| md.lsopt(&turned(x, i))).min().unwrap(),
+        cx.counts_reflected(),
+        cx.rules_id
     )
     .unwrap();
     let sides = [("N", *x, x.inv()), ("I", x.inv(), *x)];

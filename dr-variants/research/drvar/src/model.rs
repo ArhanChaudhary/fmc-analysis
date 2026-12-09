@@ -156,6 +156,58 @@ pub fn bad_by_rule(kind: u8, fe: u8, re: u8) -> u8 {
     bf as u8 + br as u8
 }
 
+/// The must-have edges of each corner kind (the doc's table), as the H/D/V arrangement the F pair and the R pair
+/// have to have: HH corners need FH and RH, RD corners RD, FD corners FD, RV corners RV, FV corners FV, DD none.
+pub fn must_have(kind: u8) -> (Option<u8>, Option<u8>) {
+    let (h, d, v) = (0u8, 1u8, 2u8);
+    match kind {
+        0 => (Some(h), Some(h)),
+        1 => (None, Some(d)),
+        2 => (Some(d), None),
+        3 => (None, Some(v)),
+        4 => (Some(v), None),
+        _ => (None, None),
+    }
+}
+
+/// H, D or V (0, 1, 2) of a pair of edges of one slice, by the colours the two share: a U/D colour, none, a side
+/// colour (edges are named by their home position: 0 UF 1 UL 2 UB 3 UR 4 DF 5 DL 6 DB 7 DR).
+pub fn pair_type(a: u8, b: u8) -> u8 {
+    assert!(a != b && a % 2 == b % 2, "two edges of one slice");
+    if a / 4 == b / 4 {
+        0
+    } else if a % 4 == b % 4 {
+        2
+    } else {
+        1
+    }
+}
+
+/// How the bad edges of HTR state `z` lie against its bad corners at 1qt: (F pair, R pair), each the number of bad
+/// corners its two edges touch.
+///
+/// The bad pieces at 1qt are the ones in the layer the last quarter turn turns; here the U layer (the D layer holds
+/// the other half of every set, which gives the same answer).  Four corners, the two F edges (of UF UB DF DB) and the
+/// two R edges (of UR UL DR DL) in it.  An edge touches a corner when they are neighbours on the solved cube (two
+/// colours in common), so each edge touches 0, 1 or 2 of the bad corners and a pair 0 to 4.
+///
+/// A pair of must-have edges with the right H/D/V arrangement (a good slice) touches 4 or 0: 4 when it lies with
+/// the corners, 0 when it has the right arrangement on the opposite side of them (HH corners white, the pair
+/// yellow; RV corners on R, the pair on L; RD corners at UR and DL, the pair at UL and DR).  The second is the
+/// doc's "reflected" slice.  Every other pair touches 2 (checked on every HTR state in `load_cases`).
+pub fn slice_touch(z: &St) -> (u8, u8) {
+    let mut bad = [false; 8];
+    for p in 0..4 {
+        bad[z.c[p] as usize] = true;
+    }
+    // edge e sits between the corners 4 l + i and 4 l + (i + 1) % 4 of its layer l (e = 4 l + i)
+    let touch = |e: u8| -> u8 {
+        let (l, i) = (e / 4 * 4, e % 4);
+        u8::from(bad[(l + i) as usize]) + u8::from(bad[(l + (i + 1) % 4) as usize])
+    };
+    (touch(z.e[0]) + touch(z.e[2]), touch(z.e[1]) + touch(z.e[3]))
+}
+
 pub struct Model {
     pub core: Core,
     pub cls: Classes,
@@ -167,6 +219,9 @@ pub struct Model {
     pub case_of_kf: Vec<u16>,
     /// case of every H state
     pub hcase: Vec<u8>,
+    /// reflected slices of every H state: bit 0 the F slice, bit 1 the R slice (`slice_touch` 0: must-have edges
+    /// with the right H/D/V arrangement, on the opposite side of the corners)
+    pub hrefl: Vec<u8>,
     /// corner coordinate -> corner kind (0..6) for HTR corners, 255 otherwise
     pub ckind: Vec<u8>,
     /// corner coordinate in J_c?
@@ -196,7 +251,7 @@ impl Model {
         let e630 = E630::new(&core, &cls);
         let ccl = CornerClasses::new(&core);
         let sidx = SliceIndex::new(&core);
-        Model { core, cls, cq, e630, hg: Hgrp::new(), cases: Vec::new(), case_of_kf: Vec::new(), hcase: Vec::new(), ckind: vec![255; 40320], jc: vec![false; 40320], hcorner: vec![false; 40320], rem: Vec::new(), exact: Vec::new(), fin: Vec::new(), ls: Vec::new(), lsi: None, ccl, sidx }
+        Model { core, cls, cq, e630, hg: Hgrp::new(), cases: Vec::new(), case_of_kf: Vec::new(), hcase: Vec::new(), hrefl: Vec::new(), ckind: vec![255; 40320], jc: vec![false; 40320], hcorner: vec![false; 40320], rem: Vec::new(), exact: Vec::new(), fin: Vec::new(), ls: Vec::new(), lsi: None, ccl, sidx }
     }
 
     pub fn new(cases_tsv: &str, exact_path: &str) -> Model {
@@ -226,6 +281,7 @@ impl Model {
             cases: Vec::new(),
             case_of_kf: Vec::new(),
             hcase: Vec::new(),
+            hrefl: Vec::new(),
             ckind: vec![255; 40320],
             jc: vec![false; 40320],
             hcorner: vec![false; 40320],
@@ -335,6 +391,20 @@ impl Model {
             *mc = (*mc).min(self.hg.d3[i]);
         }
         assert!(cnt.iter().all(|&n| n == 3072));
+        // reflected slices.  The case's F and R labels are the arrangement of the two pairs, and a pair touches 4
+        // or 0 bad corners exactly when it is a must-have pair with the right arrangement
+        self.hrefl = vec![0; self.hg.st.len()];
+        for (i, s) in self.hg.st.iter().enumerate() {
+            let cs = &self.cases[self.hcase[i] as usize];
+            assert!(s.e[0] % 2 == 0 && s.e[2] % 2 == 0 && s.e[1] % 2 == 1 && s.e[3] % 2 == 1, "HTR keeps the F and R edges apart");
+            assert_eq!((pair_type(s.e[0], s.e[2]), pair_type(s.e[1], s.e[3])), (cs.fe, cs.re), "the case's edge labels are the pairs' arrangement");
+            let (tf, tr) = slice_touch(s);
+            let (mf, mr) = must_have(cs.kind);
+            assert_eq!(tf != 2, mf == Some(cs.fe), "F pair against the corners: {}", cs.name());
+            assert_eq!(tr != 2, mr == Some(cs.re), "R pair against the corners: {}", cs.name());
+            assert!(tf % 2 == 0 && tr % 2 == 0 && tf <= 4 && tr <= 4);
+            self.hrefl[i] = u8::from(tf == 0) | u8::from(tr == 0) << 1;
+        }
         for &hc in &self.cls.hc {
             assert!(self.ckind[hc] != 255);
         }

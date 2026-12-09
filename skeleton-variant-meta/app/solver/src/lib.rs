@@ -1,8 +1,9 @@
 //! The skeleton/variant meta's solver for the web app (../DESIGN.md): `drvar metaannot` as a WebAssembly module.
 //!
 //! The model is built from the two small files it needs, compiled in (cases216.tsv and the rules file annotate.py
-//! uses); the exact table is left out (nothing here reads it) and the leave-slice table is replaced by its search
-//! (drvar's lsida.rs).  So the output is the CLI's, byte for byte; golden/ checks that on every example scramble.
+//! uses: the doc's bounds of 9 Dec 2026 with the reflected slices, three lines per case); the exact table is left out (nothing
+//! here reads it) and the leave-slice table is replaced by its search (drvar's lsida.rs).  So the output is the
+//! CLI's, byte for byte; golden/ checks that on every example scramble.
 //!
 //! A plain C ABI, so that no binding generator is needed (golden/run_node.mjs is a complete caller):
 //!
@@ -30,8 +31,8 @@ use drvar::model::Model;
 use std::sync::{Mutex, OnceLock};
 
 const CASES: &str = include_str!("../../../../dr-variants/research/data/cases216.tsv");
-const RULES: &str = include_str!("../../../../dr-variants/research/out/meta/rules_1123.tsv");
-const RULES_NAME: &str = "rules_1123.tsv";
+const RULES: &str = include_str!("../../../../dr-variants/research/out/meta/rules_1209.tsv");
+const RULES_NAME: &str = "rules_1209.tsv";
 
 static MODEL: OnceLock<&'static Model> = OnceLock::new();
 static ANNOTATOR: OnceLock<Annotator<'static>> = OnceLock::new();

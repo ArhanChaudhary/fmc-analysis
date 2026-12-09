@@ -66,6 +66,7 @@ def render(x_json, rows_path):
     # dump()'s check that the lines were made with what this run asks for
     _, _, pmax, cap, g = json.loads(solver_args(x_json))
     assert rows[0]['pmax'] >= pmax and rows[0]['cap'] >= cap and (g == '-' or rows[0]['goal'] == int(g)), 'solver lines made with other arguments'
+    assert rows[0].get('refl', False) == A.REFLECTED, 'solver lines made with rules that count reflected slices differently'
     log = io.StringIO()
     text, info, _ = A.render(x, rows, _opts['skeletons'], _opts['spare'], _opts['hard'], log=log)
     _done.append((x, info, text))

@@ -475,6 +475,7 @@ fn main() {
             meta::count(&md, args[2].parse().unwrap(), args[3].parse().unwrap(), args[4].parse().unwrap(), args[5].parse().unwrap());
         }
         "metacases" => meta::cases(&md),
+        "metarefl" => meta::refl_cases(&md),
         "metawit" => meta::witnesses(&md),
         "metacheck" => meta::check(&md, args[2].parse().unwrap(), args[3].parse().unwrap(), args[4].parse().unwrap()),
         "metaniss" => meta::run_niss(&md, args[2].parse().unwrap(), args[3].parse().unwrap(), args[4].parse().unwrap(), &args[5]),

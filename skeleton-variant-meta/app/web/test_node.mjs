@@ -61,7 +61,7 @@ for (const id of ids) {
     const axisOf = { U: 'U', D: 'U', F: 'F', B: 'F', R: 'R', L: 'R' };
     const turned = r.text
       .replace(/(?<![\w=])([URFDLB])(2|')?(?![\w=/])/g, (_, f, suf) => map[f] + (suf ?? ''))
-      .replace(/(?<![\w=])([FR])([HVD])(?= corners| \((?:good|bad)\))/g, (_, a, t) => axisOf[map[a]] + t);
+      .replace(/(?<![\w=])([FR])([HVD])(?= corners| \((?:good|good\/reflected|bad)\))/g, (_, a, t) => axisOf[map[a]] + t);
     check(s.prepared.axis === axis && s.text === turned && s.text.split('  // ')[0] === pasted.trim().split(/\s+/).join(' '),
       `${id} as a DR on ${axis}: read as ${s.prepared.axis}, the text with its moves turned onto ${axis}`);
   }

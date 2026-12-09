@@ -4,6 +4,13 @@ Since 28 Nov 2026, `report/EXAMPLES.md` is a static list of links to the app (th
 and annotate.py takes scrambles as input as well as example ids; the checks below that compared with the report
 compare the browser's document with CPython's instead.
 
+Since 9 Dec 2026 the bound is the doc's table of that day and counts reflected slices. The compiled-in rules file
+is `rules_1209.tsv` (three lines per case, 5 KB), the solver's lines name the reflected slice of every HTR (`hrf`,
+`hrr`; `rf`, `rr` on the members, which the lean output keeps), and the DR's line says that the rules count them
+(`refl`) and carries a fingerprint of the rules file's text (`rules`), which annotate.py checks before it reuses
+cached solver lines. `solver/golden/golden.tsv` was made again. The numbers in the phase results below are from
+before.
+
 Status: proposal, 27 Nov 2026. Phases 0–3 done 28 Nov 2026 (see [Phase 0 results](#phase-0-results),
 [Phase 1 results](#phase-1-results), [Phase 2 results](#phase-2-results) and [Phase 3 results](#phase-3-results)).
 
