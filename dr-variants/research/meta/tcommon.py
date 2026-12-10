@@ -96,9 +96,17 @@ class T:
         if self.uniss:
             assert 'pairs' in r.dtype.names, 'the NISS rule needs the 50-byte records'
             rr = np.fromfile(f'../out/meta/rest{m}{suffix}.t50', dtype=DTP)
-            rr = rr[np.isin(rr['dr'], self.d.index.values)]
+            # the whole skeleton each of them is the premove pass of (`drvar metarest ... WHOLE`), in the same order
+            wh = np.fromfile(f'../out/meta/rest{m}{suffix}.w8', dtype='<u8') if os.path.exists(f'../out/meta/rest{m}{suffix}.w8') else None
+            assert wh is None or len(wh) == len(rr), 'rest .w8 and .t50 are not from one run'
+            sel = np.isin(rr['dr'], self.d.index.values)
+            rr = rr[sel]
             self.nreach_pre = len(rr)
-            if self.hcap: rr = rr[rr['wl'] <= self.g - 1]       # (wl counts the premove)
+            if wh is not None: wh = wh[sel]
+            if self.hcap:
+                sel = rr['wl'] <= self.g - 1                    # (wl counts the premove)
+                rr = rr[sel]
+                if wh is not None: wh = wh[sel]
             # taken off a side: 3 or more quarter turns and no corner move after the last one; on normal only when
             # the skeleton doesn't start with a quarter turn as well (the first section's skeleton moves are the low
             # bits of `shape`)
@@ -109,9 +117,15 @@ class T:
             keep = np.ones(len(rr), bool) if self.rest_both else ~first0(rr)
             if (REST_HH if rest_hh is None else rest_hh) == 'drop': keep &= ~((rr['q'] >= 3) & (rr['lc'] == 0))
             self.replaced = (int(drop.sum()), int(keep.sum()))        # HTRs taken off, HTRs of the left-over DRs put in
+            whole = None if wh is None else np.r_[r['route'][~drop], wh[keep]]
             r = np.concatenate([r[~drop], rr[keep]])
             pre = np.r_[np.zeros(int((~drop).sum()), bool), np.ones(int(keep.sum()), bool)]
+        else:
+            whole = r['route'].copy()
         self.pre = pre
+        # the route of the skeleton an HTR is on, on its own side: its own `route`, and for the premove pass the
+        # whole skeleton's, with the quarter turn that is made first on the other side (None without the .w8 file)
+        self.whole = whole
         self.n = len(r)
         q = r['q'].astype(np.int64)
         e = r['e'].astype(np.int16)

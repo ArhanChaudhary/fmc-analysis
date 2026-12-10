@@ -67,4 +67,8 @@ htr-routes/research/verify/vhtr/target/
 /dr-variants/research/out/meta/*.r12
 /dr-variants/research/out/meta/*.r28
 /dr-variants/research/out/meta/*.r40
+/dr-variants/research/out/meta/tapp*.jsonl
+/dr-variants/research/out/meta/trec*.jsonl
+/dr-variants/research/out/meta/*.s40
+/dr-variants/research/out/meta/*.w8
 /dr-variants/research/out/meta/*.npz

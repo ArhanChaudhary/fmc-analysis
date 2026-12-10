@@ -500,10 +500,16 @@ fn route_from(sec: &Sec, y: &St, w: &[usize]) -> u64 {
 /// A path of the left-over DR that is solved at its last quarter turn is not a unit: with the turn made on the other
 /// side it ends with two quarter turns of the U/D layers in a row, which is the skeleton two quarter turns shorter.
 pub fn rest(cx: &Ctx, sec: &Sec, x: &St, dr: u32) -> Vec<Out> {
+    rest_whole(cx, sec, x, dr).into_iter().map(|u| u.0).collect()
+}
+
+/// `rest` with, for each record, the route of the whole skeleton its solutions are on when they are written on
+/// their own side with the turn at the end (`RestUnit::whole`).
+pub fn rest_whole(cx: &Ctx, sec: &Sec, x: &St, dr: u32) -> Vec<(Out, u64)> {
     let m = qt_count(cx.md, x);
     let mut out = Vec::new();
     for (side, y) in [(0u8, *x), (1u8, x.inv())] {
-        out.extend(rest_side(cx, sec, &y, m, side, dr, false).into_iter().map(|u| u.out));
+        out.extend(rest_side(cx, sec, &y, m, side, dr, false).into_iter().map(|u| (u.out, u.whole)));
     }
     out
 }
@@ -514,6 +520,12 @@ pub struct RestUnit {
     pub key: u64,
     pub out: Out,
     pub sol: Option<Vec<usize>>,
+    /// The route of the whole skeleton on this side: the corner cases at the path's quarter turns from the DR as it
+    /// stands (no turn made first), then the one at the turn that ends the solution.  Before that turn the corners
+    /// are a quarter turn of a layer from solved, so its corner case is the solved one.  This is the skeleton of
+    /// the side's own list (`one`'s `route`, with one quarter turn more than `out.q`) that the premove pass is the
+    /// pass of, whichever way and on whichever layer the turn is made.
+    pub whole: u64,
 }
 
 /// The units of `rest` on one side: `y` is the DR on that side, `m` its quarter turns.
@@ -605,7 +617,8 @@ pub fn rest_side(cx: &Ctx, sec: &Sec, y: &St, m: usize, side: u8, dr: u32, want_
                 pairs,
                 hpairs,
             };
-            out.push(RestUnit { key: k, out: rec, sol });
+            let whole = route_from(sec, &y, w) * 631 + u64::from(sec.bcls[rank_perm(&St::ID.c)]) + 1;
+            out.push(RestUnit { key: k, out: rec, sol, whole });
         }
     }
     out
@@ -661,9 +674,10 @@ pub fn rest_cmd(md: &Model, rulefile: &str, scr: &str) {
     }
 }
 
-/// drvar metarest N SEED M RULEFILE OUT : for the DRs of `metatuple N SEED M`, the HTRs of the left-over DRs of the
-/// NISS rule (`rest`), one 50-byte record each.
-pub fn run_rest(md: &Model, n: usize, seed: u64, mwant: usize, rulefile: &str, out: &str) {
+/// drvar metarest N SEED M RULEFILE OUT [WHOLE] : for the DRs of `metatuple N SEED M`, the HTRs of the left-over DRs
+/// of the NISS rule (`rest`), one 50-byte record each.  WHOLE: a second file with 8 bytes per record, in the same
+/// order: the route of the whole skeleton the record's solutions are on (`RestUnit::whole`).
+pub fn run_rest(md: &Model, n: usize, seed: u64, mwant: usize, rulefile: &str, out: &str, whole: Option<&str>) {
     use rayon::prelude::*;
     use std::io::Write;
     let mut cx = Ctx::new(md);
@@ -678,14 +692,18 @@ pub fn run_rest(md: &Model, n: usize, seed: u64, mwant: usize, rulefile: &str, o
         }
     }
     let mut fb = std::io::BufWriter::new(std::fs::File::create(out).unwrap());
+    let mut fw = whole.map(|p| std::io::BufWriter::new(std::fs::File::create(p).unwrap()));
     let t0 = std::time::Instant::now();
     let mut tot = 0u64;
     for (b, chunk) in xs.chunks(64).enumerate() {
-        let res: Vec<Vec<Out>> = chunk.par_iter().enumerate().map(|(i, x)| rest(&cx, &sec, x, (b * 64 + i) as u32)).collect();
+        let res: Vec<Vec<(Out, u64)>> = chunk.par_iter().enumerate().map(|(i, x)| rest_whole(&cx, &sec, x, (b * 64 + i) as u32)).collect();
         for recs in res {
             tot += recs.len() as u64;
-            for r in recs {
+            for (r, wh) in recs {
                 fb.write_all(&r.bytes()).unwrap();
+                if let Some(f) = fw.as_mut() {
+                    f.write_all(&wh.to_le_bytes()).unwrap();
+                }
             }
         }
         eprintln!("{} / {n}  {:.0}s", (b * 64 + chunk.len()).min(n), t0.elapsed().as_secs_f64());

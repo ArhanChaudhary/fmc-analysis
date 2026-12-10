@@ -813,3 +813,80 @@ pub fn run_pairs(md: &Model, n: usize, seed: u64, mwant: usize, out: &str) {
     }
     println!("HTRs\t{tot}");
 }
+
+/// The skeleton the other side reads the same solutions on, as a route there.  A solution `h0 q1 h1 ... qn hn` of a
+/// state y is read backwards from the inverse of y, and before the inverse's k-th quarter turn its corners are the
+/// moves `h0 q1 ... q(n+1-k)` made from solved.  So the corner cases the inverse goes through are those of the
+/// skeleton's own prefixes, taken from solved and from the last quarter turn to the first.  They depend on the
+/// skeleton alone: two paths in the same corner case of y before a quarter turn are in the same one from solved.
+fn mirror_route(sec: &Sec, form: &[usize]) -> u64 {
+    let mut s = St::ID;
+    let mut cases = Vec::new();
+    for &mv in form {
+        if is_qt(mv) {
+            cases.push(sec.bcls[rank_perm(&s.c)]);
+        }
+        s = s.apply_move(mv);
+    }
+    cases.iter().rev().fold(1u64, |r, &b| r * 631 + u64::from(b) + 1)
+}
+
+/// drvar metaskels N SEED M OUT : for the DRs of `metatuple N SEED M`, every corner skeleton of each side with the
+/// DR's quarter turns or two more (the list of `metaannot`'s "skel" lines), 40 bytes each: DR (u32), side, quarter
+/// turns, L, moves after the last quarter turn, 4 bytes of padding, the route (u64, the `route` of the records),
+/// the route of its mirror on the other side (u64, `mirror_route`), the true pairs in the U and D layers after each
+/// quarter turn of the way to write it that keeps the most (6 bytes, `Skel::pq`), the most quarter turns in a row,
+/// and 5 bytes of padding.
+pub fn run_skels(md: &Model, n: usize, seed: u64, mwant: usize, out: &str) {
+    use rayon::prelude::*;
+    use std::io::Write;
+    let sec = Sec::new();
+    let fm = forms();
+    let mut rng = crate::Rng(seed);
+    let mut xs = Vec::new();
+    while xs.len() < n {
+        let x = crate::random_dr(md, &mut rng);
+        if qt_count(md, &x) == mwant {
+            xs.push(x);
+        }
+    }
+    let goal = goal_of(mwant);
+    let mut fb = std::io::BufWriter::new(std::fs::File::create(out).unwrap());
+    let t0 = std::time::Instant::now();
+    let mut tot = 0u64;
+    for (b, chunk) in xs.chunks(64).enumerate() {
+        let res: Vec<Vec<u8>> = chunk
+            .par_iter()
+            .enumerate()
+            .map(|(i, x)| {
+                let dr = (b * 64 + i) as u32;
+                let mut o = Vec::new();
+                for (side, y) in [(0u8, *x), (1u8, x.inv())] {
+                    for ((q, route), sk) in &skeletons(md, &sec, &fm, &y, &[mwant, mwant + 2], goal) {
+                        // quarter turns in a row: sections between two quarter turns with no move
+                        let (mut run, mut best) = (1u8, 1u8);
+                        for &len in &sk.shape[1..*q] {
+                            run = if len == 0 { run + 1 } else { 1 };
+                            best = best.max(run);
+                        }
+                        let mut pq = [0u8; 6];
+                        pq[..sk.pq.len()].copy_from_slice(&sk.pq);
+                        o.extend(dr.to_le_bytes());
+                        o.extend([side, *q as u8, sk.l as u8, *sk.shape.last().unwrap() as u8, 0, 0, 0, 0]);
+                        o.extend(route.to_le_bytes());
+                        o.extend(mirror_route(&sec, &sk.form).to_le_bytes());
+                        o.extend(pq);
+                        o.extend([best, 0, 0, 0, 0, 0]);
+                    }
+                }
+                o
+            })
+            .collect();
+        for o in res {
+            tot += o.len() as u64 / 40;
+            fb.write_all(&o).unwrap();
+        }
+        eprintln!("{} / {n}  {:.0}s", (b * 64 + chunk.len()).min(n), t0.elapsed().as_secs_f64());
+    }
+    println!("skeletons\t{tot}");
+}

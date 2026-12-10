@@ -94,79 +94,261 @@ For example, the 2c3 DR `U L2 U B2 D2 B2 F2 L2 D L2 U F2 U' R2` has a 13-move so
 
 ## 2. Stats for the recommended meta
 
-Filtering by the DR Bounding lower limit **reduces the number of HTRs to check by 18-40x**, with no change in missed within-goal finishes.
+Filtering by the DR Bounding lower limit **reduces the number of HTRs to finish on the first skeleton by 16-38x**, with no change in missed within-goal finishes, or in the skeleton they are found on. The bound's N is never more than an HTR's shortest finish, so it only takes away HTRs that are no good.
+
+A cap on the moves to HTR (H) doesn't do the bound's job. Without the bound, H ≤ 10/11/12 for 2qt/3qt/4qt, two below the goal, still has 5-11x the HTRs on skeleton #1 and misses 1.5-13.3 points more often. H ≤ 8/9/10 has 0.2-1.5x the bound's, and misses 22-73% of the within-goal DRs.
 
 The stats below use the "corner-case-aware" bound from [*Advanced DR Bounding*](https://docs.google.com/document/d/13F8HonrKJyHjU9EwfiHDRyY4X77vPriYeaVSrh5guq0) as the doc has it on 9 Dec 2026, with its +2 for reflected slices. See the doc for details.
 
+**What is measured.** What the [Annotated DR Solver](app/) does on every DR of the sample with its default options, the way the [example solves](EXAMPLES.md) are made, except that all of a DR's skeletons are gone through where the solver stops at 8. The solver:
+
+- goes through a DR one skeleton at a time. A skeleton and its mirror, the skeleton the other side reads the same solutions on, count as one. Skeletons with the DR's own quarter turns come before the ones with two more. Among those, the skeleton whose own HTR is nearest goes first, and among skeletons equally far, the one with the most pairs after its first quarter turn.
+- numbers the skeletons that have 2 or more spare moves. Skeletons with three quarter turns in a row are left out.
+- takes to HTR, on each of them, every variant with P ≤ 1 and L+P+S+T+N ≤ G whose HTR is at most G−1 moves away, with step 4 and the premove pass as in section 1.
+
+That is the meta of section 1 with two differences: there is no cap on P+S+T, and the HTRs are finished skeleton by skeleton, not in the order of step 6. A skeleton is on the solver's list when one of its variants with P ≤ 1 fits the spare moves before any bound, so it has its number whether or not the bound leaves anything to finish on it.
+
 How to read the columns:
 
-- **HTRs to finish per DR.** The variants the search finishes, as a median over all the case's DRs, within-goal or not.
-- **Within goal.** The share of those HTRs whose finish fits the goal.
-- **Chance of missing a within-goal finish.** The share of within-goal DRs where none of them does.
+- **Limit.** The last row is the solver as it is: the bound, and HTRs at most G−1 moves away. A baseline row is the solver without the bound, where the only N is step 4's, with a cap on H, the moves to HTR (a premove counts as one). The skeletons and their order are the same in every row.
+- **Within-goal on #1.** The share of within-goal DRs, the ones whose optimal is within goal, with a within-goal finish on the first skeleton.
+- **Skeletons checked for 75% and for 90%.** How many skeletons it takes, from #1 on, for 75% or 90% of the within-goal DRs to have a within-goal finish on one of them. A dash means the limit never gets that far, however many skeletons are checked.
+- **HTRs on skeleton #1.** The HTRs the row's limit leaves to finish on the first skeleton, as a median over the within-goal DRs.
+- **Missed within-goal.** The share of within-goal DRs with no within-goal finish on any skeleton.
+
+The skeleton that counts here is the first one with a within-goal finish. The solver's last line, "Found N on skeleton #K", goes by its shortest solution, which can be on a later skeleton. For example, on the 4b2 DR `F2 L2 U2 R2 U F2 D2 U' R2 D F2 D'`, skeleton #1 has `U2 L2 U F2 L2 D' L2 B2 U2 F2 B2 L2` (12 moves) and skeleton #2 has `D F2 D' R2 U' B2 U' L2 D2 L2 F2` (11). The solver prints "Found 11 on skeleton #2", and this section counts #1. The two differ on 12% of the within-goal DRs with a finish on the solver's 8 skeletons.
 
 ### 2qt DRs (goal 12)
 
-**4a2** · 376 DRs, 120 within-goal · 10 skeletons and 42 routes to 2qt per DR (median, both searches). The bound finishes 23× fewer HTRs with no change in the chance of missing.
+**4a2** · 376 DRs, 120 within-goal · 7 skeletons with 2 or more spare moves per DR (median). The bound leaves 21× fewer HTRs on skeleton #1 than the baseline with the same cap, and finds the same on the same skeletons.
 
-| Search | HTRs to finish per DR (median) | Within goal | Chance of missing a within-goal finish |
-|---|---|---|---|
-| Baseline (no DR Bounding) | 281 | 1 in 427 | 3.3% |
-| **Corner-case-aware** | 12 | 1 in 25 | 3.3% |
+| Limit | Within-goal on #1 | Skeletons checked for 75% | Skeletons checked for 90% | HTRs on skeleton #1 (median) | Missed within-goal |
+|---|---|---|---|---|---|
+| Baseline, H ≤ 8 | 60.8% | — | — | 24 | 34.2% |
+| Baseline, H ≤ 9 | 75.0% | 1 | — | 82 | 14.2% |
+| Baseline, H ≤ 10 | 78.3% | 1 | 4 | 258 | 5.8% |
+| Baseline, H ≤ 11 | 79.2% | 1 | 4 | 512 | 3.3% |
+| **Corner-case-aware bound, H ≤ 11** | 79.2% | 1 | 4 | 24 | 3.3% |
 
-**4b2** · 1,584 DRs, 953 within-goal · 24 skeletons and 159 routes to 2qt per DR (median, both searches). The bound finishes 20× fewer HTRs with no change in the chance of missing.
+**4b2** · 1,584 DRs, 953 within-goal · 14 skeletons with 2 or more spare moves per DR (median). The bound leaves 18× fewer HTRs on skeleton #1 than the baseline with the same cap, and finds the same on the same skeletons.
 
-| Search | HTRs to finish per DR (median) | Within goal | Chance of missing a within-goal finish |
-|---|---|---|---|
-| Baseline (no DR Bounding) | 746 | 1 in 379 | 2.2% |
-| **Corner-case-aware** | 37 | 1 in 22 | 2.2% |
+| Limit | Within-goal on #1 | Skeletons checked for 75% | Skeletons checked for 90% | HTRs on skeleton #1 (median) | Missed within-goal |
+|---|---|---|---|---|---|
+| Baseline, H ≤ 8 | 59.7% | — | — | 24 | 29.4% |
+| Baseline, H ≤ 9 | 64.0% | 5 | — | 70 | 13.9% |
+| Baseline, H ≤ 10 | 66.0% | 3 | 9 | 164 | 4.5% |
+| Baseline, H ≤ 11 | 66.1% | 3 | 8 | 282 | 1.7% |
+| **Corner-case-aware bound, H ≤ 11** | 66.1% | 3 | 8 | 16 | 1.7% |
 
 ### 3qt DRs (goal 13)
 
-**0c3** · 101 DRs, 15 within-goal (a small sample) · 4 skeletons and 14 routes to 2qt per DR (median, both searches). The bound finishes 40× fewer HTRs with no change in the chance of missing.
+**0c3** · 101 DRs, 15 within-goal (a small sample) · 1 skeleton with 2 or more spare moves per DR (median). The bound leaves 16× fewer HTRs on skeleton #1 than the baseline with the same cap, and finds the same on the same skeletons.
 
-| Search | HTRs to finish per DR (median) | Within goal | Chance of missing a within-goal finish |
-|---|---|---|---|
-| Baseline (no DR Bounding) | 320 | 1 in 847 | 6.7% |
-| **Corner-case-aware** | 8 | 1 in 36 | 6.7% |
+| Limit | Within-goal on #1 | Skeletons checked for 75% | Skeletons checked for 90% | HTRs on skeleton #1 (median) | Missed within-goal |
+|---|---|---|---|---|---|
+| Baseline, H ≤ 9 | 66.7% | — | — | 28 | 33.3% |
+| Baseline, H ≤ 10 | 66.7% | — | — | 110 | 33.3% |
+| Baseline, H ≤ 11 | 73.3% | — | — | 296 | 26.7% |
+| Baseline, H ≤ 12 | 86.7% | 1 | — | 1,016 | 13.3% |
+| **Corner-case-aware bound, H ≤ 12** | 86.7% | 1 | — | 62 | 13.3% |
 
-**2c3** · 1,048 DRs, 901 within-goal · 53 skeletons and 520 routes to 2qt per DR (median, both searches). The bound finishes 18× fewer HTRs with no change in the chance of missing.
+**2c3** · 1,048 DRs, 901 within-goal · 29 skeletons with 2 or more spare moves per DR (median). The bound leaves 24× fewer HTRs on skeleton #1 than the baseline with the same cap, and finds the same on the same skeletons.
 
-| Search | HTRs to finish per DR (median) | Within goal | Chance of missing a within-goal finish |
-|---|---|---|---|
-| Baseline (no DR Bounding) | 2,224 | 1 in 371 | 1.8% |
-| **Corner-case-aware** | 121 | 1 in 23 | 1.8% |
+| Limit | Within-goal on #1 | Skeletons checked for 75% | Skeletons checked for 90% | HTRs on skeleton #1 (median) | Missed within-goal |
+|---|---|---|---|---|---|
+| Baseline, H ≤ 9 | 52.2% | 3 | — | 37 | 21.6% |
+| Baseline, H ≤ 10 | 59.6% | 2 | — | 159 | 10.7% |
+| Baseline, H ≤ 11 | 62.8% | 2 | 3 | 577 | 3.6% |
+| Baseline, H ≤ 12 | 63.5% | 2 | 3 | 1,540 | 1.2% |
+| **Corner-case-aware bound, H ≤ 12** | 63.5% | 2 | 3 | 64 | 1.2% |
 
-**4c3** · 851 DRs, 511 within-goal · 31 skeletons and 301 routes to 2qt per DR (median, both searches). The bound finishes 27× fewer HTRs with no change in the chance of missing.
+**4c3** · 851 DRs, 511 within-goal · 14 skeletons with 2 or more spare moves per DR (median). The bound leaves 27× fewer HTRs on skeleton #1 than the baseline with the same cap, and finds the same on the same skeletons.
 
-| Search | HTRs to finish per DR (median) | Within goal | Chance of missing a within-goal finish |
-|---|---|---|---|
-| Baseline (no DR Bounding) | 1,645 | 1 in 536 | 0.8% |
-| **Corner-case-aware** | 60 | 1 in 24 | 0.8% |
+| Limit | Within-goal on #1 | Skeletons checked for 75% | Skeletons checked for 90% | HTRs on skeleton #1 (median) | Missed within-goal |
+|---|---|---|---|---|---|
+| Baseline, H ≤ 9 | 43.6% | — | — | 24 | 44.6% |
+| Baseline, H ≤ 10 | 53.8% | 13 | — | 104 | 24.7% |
+| Baseline, H ≤ 11 | 60.1% | 2 | 16 | 352 | 10.0% |
+| Baseline, H ≤ 12 | 60.9% | 2 | 7 | 1,008 | 3.3% |
+| **Corner-case-aware bound, H ≤ 12** | 60.9% | 2 | 7 | 38 | 3.3% |
 
 ### 4qt DRs (goal 14)
 
-**0c4** · 66 DRs, 66 within-goal (a small sample) · 104 skeletons and 1,426 routes to 2qt per DR (median, both searches). The bound finishes 29× fewer HTRs with no change in the chance of missing.
+**0c4** · 66 DRs, 66 within-goal (a small sample) · 33 skeletons with 2 or more spare moves per DR (median). The bound leaves 38× fewer HTRs on skeleton #1 than the baseline with the same cap, and finds the same on the same skeletons.
 
-| Search | HTRs to finish per DR (median) | Within goal | Chance of missing a within-goal finish |
-|---|---|---|---|
-| Baseline (no DR Bounding) | 7,609 | 1 in 793 | 0.0% |
-| **Corner-case-aware** | 266 | 1 in 30 | 0.0% |
+| Limit | Within-goal on #1 | Skeletons checked for 75% | Skeletons checked for 90% | HTRs on skeleton #1 (median) | Missed within-goal |
+|---|---|---|---|---|---|
+| Baseline, H ≤ 10 | 22.7% | — | — | 12 | 48.5% |
+| Baseline, H ≤ 11 | 31.8% | — | — | 72 | 25.8% |
+| Baseline, H ≤ 12 | 45.5% | 3 | 6 | 334 | 1.5% |
+| Baseline, H ≤ 13 | 45.5% | 3 | 6 | 1,403 | 0.0% |
+| **Corner-case-aware bound, H ≤ 13** | 45.5% | 3 | 6 | 36.5 | 0.0% |
 
-**2c4** · 1,243 DRs, 1,123 within-goal · 76 skeletons and 1,078 routes to 2qt per DR (median, both searches). The bound finishes 21× fewer HTRs with no change in the chance of missing.
+**2c4** · 1,243 DRs, 1,123 within-goal · 33 skeletons with 2 or more spare moves per DR (median). The bound leaves 22× fewer HTRs on skeleton #1 than the baseline with the same cap, and finds the same on the same skeletons.
 
-| Search | HTRs to finish per DR (median) | Within goal | Chance of missing a within-goal finish |
-|---|---|---|---|
-| Baseline (no DR Bounding) | 4,109 | 1 in 525 | 0.4% |
-| **Corner-case-aware** | 192 | 1 in 25 | 0.4% |
+| Limit | Within-goal on #1 | Skeletons checked for 75% | Skeletons checked for 90% | HTRs on skeleton #1 (median) | Missed within-goal |
+|---|---|---|---|---|---|
+| Baseline, H ≤ 10 | 37.0% | 6 | — | 19 | 23.2% |
+| Baseline, H ≤ 11 | 47.2% | 3 | — | 81 | 10.8% |
+| Baseline, H ≤ 12 | 54.4% | 2 | 5 | 313 | 2.8% |
+| Baseline, H ≤ 13 | 56.9% | 2 | 4 | 818 | 1.1% |
+| **Corner-case-aware bound, H ≤ 13** | 56.9% | 2 | 4 | 38 | 1.1% |
 
-**4c4** · 691 DRs, 397 within-goal · 56 skeletons and 667 routes to 2qt per DR (median, both searches). The bound finishes 30× fewer HTRs with no change in the chance of missing.
+**4c4** · 691 DRs, 397 within-goal · 11 skeletons with 2 or more spare moves per DR (median). The bound leaves 27× fewer HTRs on skeleton #1 than the baseline with the same cap, and finds the same on the same skeletons.
 
-| Search | HTRs to finish per DR (median) | Within goal | Chance of missing a within-goal finish |
-|---|---|---|---|
-| Baseline (no DR Bounding) | 1,796 | 1 in 736 | 0.0% |
-| **Corner-case-aware** | 60 | 1 in 28 | 0.0% |
+| Limit | Within-goal on #1 | Skeletons checked for 75% | Skeletons checked for 90% | HTRs on skeleton #1 (median) | Missed within-goal |
+|---|---|---|---|---|---|
+| Baseline, H ≤ 10 | 18.4% | — | — | 6 | 73.0% |
+| Baseline, H ≤ 11 | 33.5% | — | — | 46 | 49.4% |
+| Baseline, H ≤ 12 | 47.1% | 10 | — | 224 | 23.9% |
+| Baseline, H ≤ 13 | 50.4% | 4 | — | 736 | 12.8% |
+| **Corner-case-aware bound, H ≤ 13** | 50.4% | 4 | — | 27 | 12.8% |
+
+### Found within k skeletons
+
+This table shows how the solver's finds build up with the skeletons checked: the share of within-goal DRs with a within-goal finish on one of the first k skeletons. The first skeleton has one for 45-87% of them. The solver's default is to stop at 8, which gets it to 84-98%.
+
+| Corner case | Skeleton #1 | Skeletons #1 to #2 | Skeletons #1 to #3 | Skeletons #1 to #4 | Skeletons #1 to #8 | Skeletons #1 to #16 | Every skeleton |
+|---|---|---|---|---|---|---|---|
+| 4b2 | 66.1% | 71.0% | 76.2% | 80.4% | 91.0% | 98.2% | 98.3% |
+| 4a2 | 79.2% | 85.0% | 87.5% | 93.3% | 96.7% | 96.7% | 96.7% |
+| 2c3 | 63.5% | 84.1% | 90.9% | 91.2% | 93.5% | 97.0% | 98.8% |
+| 4c3 | 60.9% | 76.7% | 79.5% | 82.6% | 92.8% | 96.5% | 96.7% |
+| 2c4 | 56.9% | 79.0% | 86.1% | 90.3% | 97.6% | 98.5% | 98.9% |
+| 0c3 | 86.7% | 86.7% | 86.7% | 86.7% | 86.7% | 86.7% | 86.7% |
+| 0c4 | 45.5% | 66.7% | 77.3% | 83.3% | 92.4% | 97.0% | 100.0% |
+| 4c4 | 50.4% | 69.3% | 73.0% | 76.8% | 83.9% | 87.2% | 87.2% |
 
 ### Where the misses come from
+
+With every skeleton checked, the solver misses 113 of the sample's 4,086 within-goal DRs (2.8%). Each one is filed under the first of these that holds. For 82 there is a within-goal finish on a skeleton with fewer than 2 spare moves, and for 1 on a skeleton with three quarter turns in a row. For the other 30 there is none on any skeleton of the list among the variants with P ≤ 1.
+
+Cells are shares of within-goal DRs, and the three columns on the right add up to the first, up to rounding.
+
+| Corner case | Missed | Fewer than 2 spare moves | Three quarter turns in a row | On no skeleton of the list |
+|---|---|---|---|---|
+| 4b2 | 1.7% | 0.6% | 0.1% | 0.9% |
+| 4a2 | 3.3% | 0.8% | 0.0% | 2.5% |
+| 2c3 | 1.2% | 0.2% | 0.0% | 1.0% |
+| 4c3 | 3.3% | 2.5% | 0.0% | 0.8% |
+| 2c4 | 1.1% | 0.7% | 0.0% | 0.4% |
+| 0c3 | 13.3% | 6.7% | 0.0% | 6.7% |
+| 0c4 | 0.0% | 0.0% | 0.0% | 0.0% |
+| 4c4 | 12.8% | 12.8% | 0.0% | 0.0% |
+
+The 2 spare moves are an option of the solver. This table shows what a lower minimum would add: the skeletons to go through per DR (median) and the share of within-goal DRs missed.
+
+| Corner case | Skeletons, 2 or more spare moves (the default) | Skeletons, 1 or more | Skeletons, any | Missed, 2 or more spare moves (the default) | Missed, 1 or more | Missed, any |
+|---|---|---|---|---|---|---|
+| 4b2 | 14 | 16 | 17 | 1.7% | 1.0% | 1.0% |
+| 4a2 | 7 | 7 | 8 | 3.3% | 2.5% | 2.5% |
+| 2c3 | 29 | 36 | 42 | 1.2% | 1.0% | 1.0% |
+| 4c3 | 14 | 20 | 24 | 3.3% | 0.8% | 0.8% |
+| 2c4 | 33 | 50 | 71 | 1.1% | 0.4% | 0.4% |
+| 0c3 | 1 | 2 | 4 | 13.3% | 6.7% | 6.7% |
+| 0c4 | 33 | 65.5 | 88 | 0.0% | 0.0% | 0.0% |
+| 4c4 | 11 | 24 | 47 | 12.8% | 2.0% | 0.0% |
+
+### What the cap on the moves to HTR changes
+
+An HTR that is G moves away is within goal only when it solves the DR as it stands. The solver leaves those out, as step 3 does. That takes 0-21% off the HTRs on skeleton #1, and loses no within-goal DR of the sample.
+
+A cap one lower, H ≤ 10/11/12 for 2qt/3qt/4qt, does lose within-goal DRs. With the bound in place it misses 1.5-13.3 points more often, for 0-52% fewer HTRs on skeleton #1.
+
+This table shows the solver with HTRs at any distance, with its own cap and with a cap one lower.
+
+| Corner case | The solver's cap on H | HTRs on skeleton #1, any distance (median) | HTRs on skeleton #1, the solver's cap (median) | HTRs on skeleton #1, one lower (median) | Missed, any distance | Missed, the solver's cap | Missed, one lower |
+|---|---|---|---|---|---|---|---|
+| 4b2 | 11 | 16 | 16 | 16 | 1.7% | 1.7% | 4.5% |
+| 4a2 | 11 | 24 | 24 | 24 | 3.3% | 3.3% | 5.8% |
+| 2c3 | 12 | 75 | 64 | 49 | 1.2% | 1.2% | 3.6% |
+| 4c3 | 12 | 40 | 38 | 32 | 3.3% | 3.3% | 10.0% |
+| 2c4 | 13 | 42 | 38 | 27 | 1.1% | 1.1% | 2.8% |
+| 0c3 | 12 | 78 | 62 | 30 | 13.3% | 13.3% | 26.7% |
+| 0c4 | 13 | 44.5 | 36.5 | 25.5 | 0.0% | 0.0% | 1.5% |
+| 4c4 | 13 | 29 | 27 | 16 | 12.8% | 12.8% | 23.9% |
+
+### What the premove pass changes
+
+The pass finds within-goal DRs that the linear check misses: 177 of the sample's 4,086. Without it the solver would miss 290 of them (7.1%), and with it 113 (2.8%). With the pass in place of the linear check of that side, as the doc has it, it would miss 234 (5.7%): 177 gained and 121 lost.
+
+This table shows the share of within-goal DRs missed in the three versions, which are the solver's three options for a skeleton that ends with a quarter turn. Lost and gained count within-goal DRs against the solver with no pass.
+
+| Corner case | Within-goal DRs | Missed, no pass | Missed, pass instead of linear | Lost, pass instead of linear | Gained by the pass | Missed, pass and linear (the solver) |
+|---|---|---|---|---|---|---|
+| 4b2 | 953 | 7.5% | 4.1% | 23 | 55 | 1.7% |
+| 4a2 | 120 | 5.0% | 5.0% | 2 | 2 | 3.3% |
+| 2c3 | 901 | 2.9% | 3.6% | 21 | 15 | 1.2% |
+| 4c3 | 511 | 8.4% | 10.0% | 34 | 26 | 3.3% |
+| 2c4 | 1,123 | 3.3% | 2.6% | 17 | 25 | 1.1% |
+| 0c3 | 15 | 20.0% | 13.3% | 0 | 1 | 13.3% |
+| 0c4 | 66 | 6.1% | 3.0% | 2 | 4 | 0.0% |
+| 4c4 | 397 | 25.2% | 18.4% | 22 | 49 | 12.8% |
+| All | 4,086 | 7.1% | 5.7% | 121 | 177 | 2.8% |
+
+**Why the pass alone loses DRs.** What is left after the premove only holds the solutions that end on that quarter turn. A solution that goes on after it, with a slice or a corner swap, is not among them, and on the other side those moves come before 2qt. For example, on the 4c3 DR `B2 U' R2 B2 D2 F2 D' R2 B2 U' L2 R2`, the only within-goal solution the solver finds is `B2 U' R2 B2 D2 F2 U' B2 L2 D' R2 L2` on inverse, which reads (P, S, T, N) = (0, 1, 1, 2). Its skeleton ends with the `D'`, and the slice `R2 L2` comes after. On normal it reads (P, S, T, N) = (2, 1, 1, 0): 2 extra moves before 2qt, so it isn't found there. With the `D'` as a premove, what is left has no solution within the goal.
+
+This table shows the work: the HTRs on skeleton #1 (median) in the three versions.
+
+| Corner case | HTRs on skeleton #1, no pass | HTRs on skeleton #1, pass instead of linear | HTRs on skeleton #1, pass and linear |
+|---|---|---|---|
+| 4b2 | 16 | 16 | 16 |
+| 4a2 | 24 | 24 | 24 |
+| 2c3 | 41 | 46 | 64 |
+| 4c3 | 30 | 31 | 38 |
+| 2c4 | 26 | 32 | 38 |
+| 0c3 | 40 | 46 | 62 |
+| 0c4 | 27 | 28 | 36.5 |
+| 4c4 | 19 | 22 | 27 |
+
+### When there is nothing to find
+
+A DR with no within-goal finish goes through all its skeletons. Over all of them the bound leaves 23-31x fewer HTRs to finish (0c3 aside, where it leaves a median of 0), and nothing at all on 50-72% of the skeletons (without it, 1-7%).
+
+This table shows the skeletons and the HTRs finished on all of them per DR, as medians over all the case's DRs, within-goal or not.
+
+| Corner case | Skeletons per DR (median) | HTRs on all skeletons, baseline with the solver's cap (median) | HTRs on all skeletons, the solver (median) | Skeletons with nothing to finish, baseline | Skeletons with nothing to finish, the solver |
+|---|---|---|---|---|---|
+| 4b2 | 14 | 850 | 37 | 1% | 57% |
+| 4a2 | 7 | 273 | 12 | 1% | 65% |
+| 2c3 | 29 | 3,755 | 145 | 2% | 64% |
+| 4c3 | 14 | 1,574 | 58 | 2% | 57% |
+| 2c4 | 33 | 4,639 | 197 | 4% | 63% |
+| 0c3 | 1 | 168 | 0 | 7% | 72% |
+| 0c4 | 33 | 7,064 | 243 | 3% | 50% |
+| 4c4 | 11 | 1,443 | 46 | 2% | 51% |
+
+### Where the skeletons come from
+
+Most of a DR's skeletons have two more quarter turns than the DR. Some of those have a cancelling pair: two quarter turns with nothing between them in the skeleton, like the `D' U` of the example at the top. The solver calls them null extensions, and leaving them out is one of its options. This table counts the skeletons with 2 or more spare moves per DR (medians, so the parts don't add up exactly to the totals above), and shows what is missed with and without the cancelling pairs.
+
+| Corner case | Skeletons, own quarter turns | Skeletons, two more, no cancelling pair | Skeletons, two more, cancelling pair | Missed (the default) | Missed without the cancelling pairs |
+|---|---|---|---|---|---|
+| 4a2 | 1 | 0 | 6 | 3.3% | 20.8% |
+| 4b2 | 1 | 5 | 8 | 1.7% | 12.1% |
+| 0c3 | 1 | 0 | 0 | 13.3% | 13.3% |
+| 2c3 | 3 | 8 | 19 | 1.2% | 3.8% |
+| 4c3 | 2 | 6 | 6 | 3.3% | 7.6% |
+| 0c4 | 7 | 12 | 14 | 0.0% | 0.0% |
+| 2c4 | 6 | 7 | 20 | 1.1% | 1.4% |
+| 4c4 | 2 | 6 | 0 | 12.8% | 13.4% |
+
+The solver's other option for these skeletons is their place in the order: after all the others (the default), or among them, by the length of their HTR. This table shows the two orders. What is missed is the same, since the skeletons are the same.
+
+| Corner case | Within-goal on #1, two more after | Within-goal on #1, two more among the others | Skeletons checked for 90%, two more after | Skeletons checked for 90%, two more among the others |
+|---|---|---|---|---|
+| 4a2 | 79.2% | 76.7% | 4 | 5 |
+| 4b2 | 66.1% | 66.1% | 8 | 8 |
+| 0c3 | 86.7% | 86.7% | — | — |
+| 2c3 | 63.5% | 63.5% | 3 | 3 |
+| 4c3 | 60.9% | 60.9% | 7 | 7 |
+| 0c4 | 45.5% | 45.5% | 6 | 6 |
+| 2c4 | 56.9% | 56.9% | 4 | 4 |
+| 4c4 | 50.4% | 49.1% | — | — |
+
+### Misses of the meta as written in section 1
+
+The table of corner cases in section 1 counts the misses of the meta as it is written there: every skeleton, with P+S+T ≤ 5. This is where those come from.
 
 Skeletons with two more quarter turns are part of the meta. Without them, 4b2 would miss 36.2% of the time instead of 2.2%, and 4c4 30.7% instead of 0.0%. Skeletons with four more quarter turns would save at most 3 within-goal DRs in any corner case.
 
@@ -182,90 +364,6 @@ Each missed DR is filed under what its nearest within-goal HTR breaks, on the si
 | 0c4 | 6.1% | 0.0% | 0.0% | 0.0% | 0.0% | 0.0% |
 | 2c4 | 2.8% | 0.4% | 0.4% | 0.1% | 0.0% | 0.0% |
 | 4c4 | 30.7% | 0.0% | 0.0% | 0.0% | 0.0% | 0.0% |
-
-### What the cap on the moves to HTR changes
-
-An HTR that is G moves away is within goal only when it solves the DR as it stands. Step 3 leaves those out. That takes 0% to 23% off the HTRs to finish, and loses no within-goal DR of the sample: every DR with such a solution has a nearer within-goal HTR that the meta finishes. Without the premove pass it would lose 151.
-
-This table shows the meta with the corner-case-aware bound, with HTRs at any distance and with the cap.
-
-| Corner case | HTRs to finish per DR, any distance (median) | HTRs to finish per DR, at most G−1 moves (median) | Within-goal DRs lost |
-|---|---|---|---|
-| 4b2 | 44 | 37 | 0 |
-| 4a2 | 16 | 12 | 0 |
-| 2c3 | 137 | 121 | 0 |
-| 4c3 | 69 | 60 | 0 |
-| 2c4 | 223 | 192 | 0 |
-| 0c3 | 8 | 8 | 0 |
-| 0c4 | 322 | 266 | 0 |
-| 4c4 | 76 | 60 | 0 |
-
-### What the premove pass changes
-
-The pass finds within-goal DRs that the linear check misses under the caps: 198 of the sample's 4,086. Without it the meta would miss 249 of them (6.1%), and with it 51 (1.2%). With the pass in place of the linear check of that side, as the doc has it, it would miss 159 (3.9%): 185 gained and 95 lost.
-
-This table shows the chance of missing a within-goal finish in the three versions. Lost and gained count within-goal DRs against the meta with no pass.
-
-| Corner case | Within-goal DRs | Missed, no pass | Missed, pass instead of linear | Lost, pass instead of linear | Gained by the pass | Missed, pass and linear (the meta) |
-|---|---|---|---|---|---|---|
-| 4b2 | 953 | 7.9% | 3.8% | 13 | 54 | 2.2% |
-| 4a2 | 120 | 5.8% | 4.2% | 1 | 3 | 3.3% |
-| 2c3 | 901 | 5.0% | 4.2% | 19 | 29 | 1.8% |
-| 4c3 | 511 | 5.9% | 8.0% | 37 | 26 | 0.8% |
-| 2c4 | 1,123 | 2.9% | 1.7% | 13 | 28 | 0.4% |
-| 0c3 | 15 | 13.3% | 13.3% | 1 | 1 | 6.7% |
-| 0c4 | 66 | 6.1% | 1.5% | 1 | 4 | 0.0% |
-| 4c4 | 397 | 13.4% | 4.3% | 10 | 53 | 0.0% |
-| All | 4,086 | 6.1% | 3.9% | 95 | 198 | 1.2% |
-
-**Why the pass alone loses DRs.** What is left after the premove only holds the solutions that end on that quarter turn. A solution that goes on after it, with a slice or a corner swap, is not among them, and on the other side those moves come before 2qt. All 95 lost DRs are of that kind: every within-goal solution the linear check finds for them has 2 to 4 moves after the last quarter turn of a skeleton that ends in HH. For example, on the 4c3 DR `B2 U' R2 B2 D2 F2 D' R2 B2 U' L2 R2`, the only within-goal solution the meta finishes is `B2 U' R2 B2 D2 F2 U' B2 L2 D' R2 L2` on inverse, which reads (P, S, T, N) = (0, 1, 1, 2). Its skeleton ends with the `D'`, and the slice `R2 L2` comes after. On normal it reads (P, S, T, N) = (2, 1, 1, 0): 2 extra moves before 2qt, so it isn't found there. With the `D'` as a premove, what is left has no solution within the goal.
-
-This table shows the work and how soon a finish is found: the HTRs to finish per DR (median), and the chance of a within-goal finish among the first 10 HTRs finished, in the order of the last table of this section.
-
-| Corner case | HTRs to finish, no pass | HTRs to finish, pass instead of linear | HTRs to finish, pass and linear | Within 10, no pass | Within 10, pass instead of linear | Within 10, pass and linear |
-|---|---|---|---|---|---|---|
-| 4b2 | 27 | 33 | 37 | 72% | 74% | 74% |
-| 4a2 | 9 | 11 | 12 | 77% | 76% | 78% |
-| 2c3 | 87 | 100 | 121 | 65% | 67% | 69% |
-| 4c3 | 43 | 49 | 60 | 54% | 59% | 60% |
-| 2c4 | 135 | 162 | 192 | 56% | 62% | 62% |
-| 0c3 | 8 | 8 | 8 | 47% | 67% | 73% |
-| 0c4 | 172 | 211 | 266 | 34% | 29% | 34% |
-| 4c4 | 39 | 52 | 60 | 49% | 50% | 53% |
-
-### Where the skeletons and routes come from
-
-Most of a DR's skeletons have two more quarter turns than the DR, and that is where most routes to 2qt are. Some of those have a cancelling pair: two quarter turns with nothing between them in the skeleton, like the `D' U` of the example at the top. The counts are medians per DR over both sides, before the bound, so the parts don't add up exactly to the totals of the tables above. The routes of the premove pass are counted too, under the quarter turns of the whole skeleton, premove included. A left-over skeleton that again ends with its last quarter turn counts as a cancelling pair, since the premove comes right after that turn. Skeletons are counted in the linear check only.
-
-| Corner case | Skeletons, own quarter turns | Skeletons, two more, no cancelling pair | Skeletons, two more, cancelling pair | Routes to 2qt, own quarter turns | Routes to 2qt, two more, no cancelling pair | Routes to 2qt, two more, cancelling pair | Missed without the cancelling pairs |
-|---|---|---|---|---|---|---|---|
-| 4a2 | 2 | 0 | 8 | 2 | 0 | 39 | 20.8% |
-| 4b2 | 2 | 14 | 9 | 2 | 98 | 54 | 13.2% |
-| 0c3 | 2 | 0 | 0 | 8 | 0 | 0 | 6.7% |
-| 2c3 | 6 | 31 | 16 | 64 | 292 | 154 | 4.3% |
-| 4c3 | 4 | 23 | 4 | 24 | 208 | 64 | 4.9% |
-| 0c4 | 22 | 82 | 0 | 392 | 846 | 176 | 0.0% |
-| 2c4 | 15 | 49 | 12 | 417 | 507 | 141 | 0.8% |
-| 4c4 | 6 | 50 | 0 | 106 | 526 | 10 | 0.5% |
-
-### Found within K finishes
-
-Here are the chances of finding a within-goal solution within the first several HTRs, in the order of step 6: fewest moves to HTR first, and the most pairs first among HTRs equally far.
-
-Compared to the baseline, using DR bounding boosts the chances of success within 10 or 20 finishes by 1.1x-1.9x.
-
-The order is the same in every table of this page, and it is the standard meta's; only what is discarded changes. [HTR search order and limits](ORDER-AND-LIMITS.md) compares it with going through one skeleton at a time, compares the caps of step 3 with a cap on the moves to HTR alone, and looks at what more NISS would add.
-
-| Corner case | Meta, within 5 | Meta, within 10 | Meta, within 20 | Baseline, within 5 | Baseline, within 10 | Baseline, within 20 |
-|---|---|---|---|---|---|---|
-| 4b2 | 59% | 74% | 87% | 52% | 62% | 72% |
-| 4a2 | 57% | 78% | 88% | 43% | 63% | 72% |
-| 2c3 | 55% | 69% | 80% | 50% | 61% | 72% |
-| 4c3 | 47% | 60% | 80% | 36% | 45% | 57% |
-| 2c4 | 46% | 62% | 77% | 40% | 53% | 66% |
-| 0c3 | 73% | 73% | 80% | 52% | 60% | 72% |
-| 0c4 | 27% | 34% | 55% | 21% | 28% | 38% |
-| 4c4 | 37% | 53% | 76% | 21% | 29% | 40% |
 
 ## Appendix A. Varying the bound
 
@@ -575,9 +673,10 @@ Every number above comes from an exhaustive search of random DRs, with each HTR'
 - **Step 4 on a 6qt skeleton.** S+T+N ≥ P, not counting an extra move in the skeleton's middle section, which the inverse also reads as its middle.
 - **Premove pass.** On each side, a quarter turn is made first on the other side, and every HTR of what is left is listed on skeletons with one quarter turn fewer than the DR or one more, so the whole skeleton, premove included, has the DR's quarter turns or two more. The premove is made all four ways, on the U or the D layer and in either direction. The same paths reach HTR each time, so a path counts as one HTR with the best of its four finishes. P, S, T and N are read on the left-over skeleton, with the cap, the bound and the goal as in steps 3 and 5. L and the solution's length count the premove. Step 4 is not applied, because only one side of what is left is searched. A left-over skeleton that again ends with its last quarter turn is gone through like any other, with no second premove. A left-over path that is solved at its last quarter turn is left out: with the premove it ends on two U/D quarter turns in a row, which is a solution of the skeleton two quarter turns shorter. A skeleton that starts and ends with a quarter turn gets the pass on both sides. A solution that ends on its last quarter turn is reached twice, in the pass and linearly, and counts as an HTR in each.
 - **Pairs.** A pair is a corner and an edge next to each other in the U or D layer with both stickers matching, so there are 0 to 16. A variant's pairs are counted right after its last insertion: on the state just before the quarter turn that closes its last section with extra moves, or just before its last quarter turn when it has no extra moves. A quarter turn of U or D keeps the count, and so does turning D where the variant turns U. Every pair count printed on this page was counted again on the stickers.
-- **Order of finishing.** By moves to HTR, fewest first, over all the DR's skeletons on both sides and the premove pass, whose premove counts as a move. Among HTRs equally far, the ones with the most pairs go first. Ties are taken in random order, and the found-within-K shares are averages over 20 such orders.
+- **Section 2: the solver's rules on the sample's HTRs.** Section 2 counts what the solver of the web app and the example solves does with its default options: per skeleton of its list, in its order, the variants it takes to HTR and the shortest within-goal solution among them. The counts are made from the sample's HTRs as they are stored (every HTR in reach on both sides, and the premove pass's), read with the solver's rules, so that another limit can be counted without solving the sample again. They were set against the solver's own run, DR by DR, on every DR of the sample (1,960 2qt, 2,000 3qt and 2,000 4qt). On every one of them the skeletons and their order are the same, and so are the first skeleton with a within-goal solution and the HTRs on skeleton #1, under every limit of section 2. Two things differ. The stored premove pass leaves out a solution that is solved on reaching HTR: it ends with two quarter turns of the U/D layers in a row, so it is a solution of the skeleton two quarter turns shorter, where the linear check has it. The solver counts it on the longer skeleton as well: 875 variants on 472 DRs. And on 3 DRs a stored finish is one move longer than the solver's, which takes the finish up to a turn of both layers. Between them they move one number of section 2's tables: the HTRs on all skeletons for 2c4, 197 here and 198 in the solver's run. The run's own tally was first checked against what the solver prints, its last line and its HTR count, on all 5,960 DRs. A baseline row counts the same on the same skeletons with the bound taken out: every variant with P ≤ 1 that fits the spare moves with step 4's N, and an HTR within the row's cap.
+- **Order of step 6.** By moves to HTR, fewest first, over all the DR's skeletons on both sides and the premove pass, whose premove counts as a move. Among HTRs equally far, the ones with the most pairs go first. Ties are taken in random order, and the found-within-10 shares of the change list below are averages over 20 such orders.
 - **Routes to 2qt.** Distinct move sequences, on either side, up to the point where the skeleton has 2 quarter turns left, that lead to at least one HTR the table's limits allow. They're counted before any bound, so they don't depend on it.
-- **Skeletons.** Counted the same way: the skeletons with at least one HTR the table's limits allow, before any bound. They are counted in the linear check only: a skeleton of the premove pass is a skeleton of the DR with its last quarter turn made first.
+- **Skeletons of appendix B.** Counted the same way, per side: the skeletons with at least one HTR the table's limits allow, before any bound. They are counted in the linear check only: a skeleton of the premove pass is a skeleton of the DR with its last quarter turn made first.
 
 ### Changes from the 24 Nov version
 

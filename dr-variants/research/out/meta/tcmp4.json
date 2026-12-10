@@ -1,0 +1,42 @@
+{
+ "m": 4,
+ "app_drs": 2000,
+ "rec_drs": 2000,
+ "both": 2000,
+ "identical": 1805,
+ "list": 0,
+ "order": 0,
+ "opt": 0,
+ "pass": 189,
+ "elsewhere": 0,
+ "moved": 0,
+ "app_more": 325,
+ "rec_more": 0,
+ "best": 0,
+ "left": 9,
+ "other": 0,
+ "first": {
+  "b5": 0,
+  "b4": 0,
+  "b3": 0,
+  "b2": 0,
+  "b1": 0,
+  "app": 0,
+  "a0": 0,
+  "a2": 0,
+  "nopass": 0,
+  "preonly": 0
+ },
+ "on1": {
+  "b5": 0,
+  "b4": 0,
+  "b3": 0,
+  "b2": 0,
+  "b1": 0,
+  "app": 0,
+  "a0": 0,
+  "a2": 0,
+  "nopass": 0,
+  "preonly": 0
+ }
+}

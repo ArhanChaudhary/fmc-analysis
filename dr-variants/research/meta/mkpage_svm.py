@@ -1,5 +1,5 @@
-"""Writes the skeleton/variant meta page from ../out/meta/tfinal{2,3,4}.json (tfinal.py), ../out/meta/opt3.npz
-(topt.py) and the examples of texamples.json (texamples.py).  Every number on the page is read from those files.
+"""Writes the skeleton/variant meta page from ../out/meta/tfinal{2,3,4}.json (tfinal.py), trec{2,3,4}.json (trec.py:
+section 2, the rules of the solver app on the stored records; tcmp{2,3,4}.json: the check against the run of the app itself), ../out/meta/opt3.npz (topt.py) and the examples of texamples.json (texamples.py).  Every number on the page is read from those files.
 usage: mkpage_svm.py OUT.md"""
 import sys, json
 import numpy as np
@@ -10,6 +10,11 @@ J = {m: json.load(open(path(f'tfinal{m}.json'))) for m in (2, 3, 4)}
 EX = json.load(open(path('texamples.json')))
 MR = json.load(open(path('mirror.json')))
 SP = json.load(open(path('tsplit.json')))
+# section 2: the solver app's rules on the sample's stored records (trec.py), and how that compares with the
+# app's own run over the sample, DR by DR (tapp.py, tcmp.py)
+TA = {m: json.load(open(path(f'trec{m}.json'))) for m in (2, 3, 4)}
+TC = {m: json.load(open(path(f'tcmp{m}.json'))) for m in (2, 3, 4)}
+TAPP = {m: json.load(open(path(f'tapp{m}.json'))) for m in (2, 3, 4)}
 GF = json.load(open(path('greedy_frontier.json')))
 BASE_STEP = J[2]['baseline_pairs']            # does the baseline use the pairs the way the meta does?
 MODE = J[2]['pairs_mode']                     # 'drop': step 6 drops the less-paired variants; 'first': they are only taken later
@@ -40,12 +45,52 @@ if PASS:
         assert abs(a['miss'] - b['miss']) < 1e-9 and a['htr_med'] == b['htr_med'] and a['n'] == b['n'], ('trule and tfinal disagree', k)
         assert abs(V3[k]['none']['miss'] - C[k]['uniss']['miss0']) < 1e-9 and C[k]['uniss']['lost'] == 0 and a['lost'] == 0
 
+AP = {k: TA[m]['cases'][k] for m, k in ALL}
+LIM = {k: AP[k]['all'] for _, k in ALL}        # per limit, over every skeleton of the solver's list with 2 or more spare
+                                               # moves: app = the solver, b1..b5 = no bound and H <= G-1..G-5, ...
+S8 = {k: AP[k]['lim'] for _, k in ALL}         # the same on the solver's own choice, the first 8 of them
+for m in (2, 3, 4):
+    assert TA[m]['src'] == 'trec' and not TA[m]['errors'] and (TA[m]['k'], TA[m]['spare']) == (8, 2)
+    # the records against the solver app's own run, DR by DR (tcmp.py): the same skeletons in the same order, no HTR
+    # on another skeleton than in the app, and what section 2 counts is the same on every DR under every limit
+    x = TC[m]
+    assert x['list'] == x['order'] == x['moved'] == x['rec_more'] == x['elsewhere'] == x['other'] == 0, ('the records and the app', m, x)
+    assert not any(x['first'].values()) and not any(x['on1'].values()), ('the records and the app: what section 2 counts', m, x)
+    # the app's run itself: its tally is what the solver prints (last line, HTR count) on every DR
+    ck = TAPP[m]['check']
+    assert not TAPP[m]['errors'] and ck['list'] == ck['found'] == ck['first'] == ck['htrs'] == ck['n'], ('the tally of the run and the solver differ', ck)
+    # ... and the numbers of section 2's main tables are the same from the run as from the records
+    for k in BYQT[m]:
+        for name in ('b4', 'b3', 'b2', 'b1', 'app'):
+            a, b = TA[m]['cases'][k]['all'][name], TAPP[m]['cases'][k]['all'][name]
+            assert all(a[f] == b[f] for f in ('any_p75', 'any_p90', 'first_wg_med', 'miss', 'found', 'wg')) and a['within_any'] == b['within_any'], (k, name)
+for m, k in ALL:
+    assert AP[k]['drs'] == C[k]['drs'] and AP[k]['wg'] == C[k]['wg'], ('the sample', k, AP[k]['drs'], C[k]['drs'], AP[k]['wg'], C[k]['wg'])
+    # the bound is a lower bound: it takes no within-goal finish away, so what is found and where stay as they are
+    v = AP[k]['versus_all']['bound']
+    assert v['lost'] == 0 and v['gained'] == 0 and LIM[k]['app']['within_any'] == LIM[k]['b1']['within_any'], k
+    assert (LIM[k]['app']['any_p75'], LIM[k]['app']['any_p90']) == (LIM[k]['b1']['any_p75'], LIM[k]['b1']['any_p90']), k
+    # the solver's own 8 skeletons are the first 8 of the same list
+    assert abs((1 - S8[k]['app']['miss']) - LIM[k]['app']['within_any']['8']) < 1e-12 or not AP[k]['wg'], k
+
 def one_in(n, nok):
     if nok == 0: return 'none'
     v = n / nok
     return f'1 in {v:.1f}' if v < 10 else f'1 in {v:,.0f}'
 def pct(x, dec=1): return '—' if x is None or x != x else f'{100 * x:.{dec}f}%'
 def num(x): return f'{x:,.0f}'
+def med(x):
+    """A median or a count of section 2: a dash when there is none, and a half shown as it is."""
+    if x is None: return '—'
+    x = round(x, 1)
+    return f'{x:,.0f}' if x == int(x) or x >= 100 else f'{x:,.1f}'
+def span(vals, f=lambda v: f'{v:.0f}'):
+    """The range of the values there are, as "a-b" (or "a" when they are all the same)."""
+    vals = [v for v in vals if v is not None]
+    lo, hi = f(min(vals)), f(max(vals))
+    return lo if lo == hi else f'{lo}-{hi}'
+def over(a, b): return None if a is None or not b else a / b
+def dec1(v): return f'{v:.1f}'
 def who(c): return f"{c['drs']:,} DRs, {c['wg']:,} within-goal" + (' (a small sample)' if c['wg'] < 100 else '')
 def times(a, b): return f'{a / b:.0f}×' if b else '—'
 def an(n): return 'an' if n in (8, 11, 18) else 'a'
@@ -56,6 +101,7 @@ out = []
 def w(s=''): out.append(s)
 # the comparison of the orders (mkstd.py), next to this page
 STD_TITLE, STD_LINK = 'HTR search order and limits', 'ORDER-AND-LIMITS.md'
+EXA_LINK, APP_LINK = 'EXAMPLES.md', 'app/'      # the example solves, and the solver they are made with
 
 # ------------------------------------------------------------------------------------------------------- intro
 w('# The skeleton/variant meta')
@@ -231,44 +277,229 @@ w(f"For example, the {e['case']} DR `{e['scramble']}` has a {e['n_total']}-move 
 w()
 
 # ------------------------------------------------------------------------------------------------------- section 2
+HPS = 'first_wg_med'            # HTRs on skeleton #1: median over the within-goal DRs
+CAPS = lambda d: '/'.join(str(GOAL[m] - d) for m in (2, 3, 4))      # a cap d below the goal, for 2qt/3qt/4qt
 w('## 2. Stats for the recommended meta')
 w()
-ratios = [C[k]['bounds']['none']['htr_med'] / C[k]['bounds']['cca']['htr_med'] for _, k in ALL]
-dmiss = max(C[k]['bounds']['cca']['miss'] - C[k]['bounds']['none']['miss'] for _, k in ALL)
-dms = [C[k]['bounds']['cca']['miss'] - C[k]['bounds']['none']['miss'] for _, k in ALL]
-if max(abs(v) for v in dms) == 0: tail = 'with no change in missed within-goal finishes.'
-elif max(abs(v) for v in dms) < 5e-3: tail = 'with only a negligible change in missed within-goal finishes.'
-elif max(dms) <= 5e-4: tail = f'and lowers the chance of missing a within-goal finish by up to {-100 * min(dms):.1f} points.'
-elif min(dms) >= -5e-4: tail = f'and raises the chance of missing a within-goal finish by up to {100 * max(dms):.1f} points.'
-else: tail = f'and moves the chance of missing a within-goal finish by {100 * min(dms):+.1f} to {100 * max(dms):+.1f} points, depending on the corner case.'
-w(f'Filtering by the DR Bounding lower limit **reduces the number of HTRs to check by {min(ratios):.0f}-{max(ratios):.0f}x**, ' + tail)
+r1 = [over(LIM[k]['b1'][HPS], LIM[k]['app'][HPS]) for _, k in ALL]
+w(f'Filtering by the DR Bounding lower limit **reduces the number of HTRs to finish on the first skeleton by {span(r1)}x**, with no change in missed within-goal finishes, or in the skeleton they are found on. '
+  'The bound\'s N is never more than an HTR\'s shortest finish, so it only takes away HTRs that are no good.')
+w()
+r2 = [over(LIM[k]['b2'][HPS], LIM[k]['app'][HPS]) for _, k in ALL]
+d2 = [100 * (LIM[k]['b2']['miss'] - LIM[k]['app']['miss']) for _, k in ALL]
+r4 = [over(LIM[k]['b4'][HPS], LIM[k]['app'][HPS]) for _, k in ALL]
+m4 = [100 * LIM[k]['b4']['miss'] for _, k in ALL if AP[k]['wg']]
+w('A cap on the moves to HTR (H) doesn\'t do the bound\'s job. '
+  f"Without the bound, H ≤ {CAPS(2)} for 2qt/3qt/4qt, two below the goal, still has {span(r2)}x the HTRs on skeleton #1 and misses {span(d2, dec1)} points more often. "
+  f"H ≤ {CAPS(4)} has {span(r4, dec1)}x the bound\'s, and misses {span(m4)}% of the within-goal DRs.")
 w()
 w(f'The stats below use the "corner-case-aware" bound from [*Advanced DR Bounding*]({DOC}) as the doc has it on 9 Dec 2026, with its +2 for reflected slices. See the doc for details.')
 w()
+w(f'**What is measured.** What the [Annotated DR Solver]({APP_LINK}) does on every DR of the sample with its default options, the way the [example solves]({EXA_LINK}) are made, '
+  'except that all of a DR\'s skeletons are gone through where the solver stops at 8. The solver:')
+w()
+w('- goes through a DR one skeleton at a time. A skeleton and its mirror, the skeleton the other side reads the same solutions on, count as one. '
+  'Skeletons with the DR\'s own quarter turns come before the ones with two more. Among those, the skeleton whose own HTR is nearest goes first, and among skeletons equally far, the one with the most pairs after its first quarter turn.')
+w('- numbers the skeletons that have 2 or more spare moves. Skeletons with three quarter turns in a row are left out.')
+w('- takes to HTR, on each of them, every variant with P ≤ 1 and L+P+S+T+N ≤ G whose HTR is at most G−1 moves away, with step 4 and the premove pass as in section 1.')
+w()
+w('That is the meta of section 1 with two differences: there is no cap on P+S+T, and the HTRs are finished skeleton by skeleton, not in the order of step 6. '
+  'A skeleton is on the solver\'s list when one of its variants with P ≤ 1 fits the spare moves before any bound, so it has its number whether or not the bound leaves anything to finish on it.')
+w()
 w('How to read the columns:')
 w()
-w('- **HTRs to finish per DR.** The variants the search finishes, as a median over all the case\'s DRs, within-goal or not.')
-w('- **Within goal.** The share of those HTRs whose finish fits the goal.')
-w('- **Chance of missing a within-goal finish.** The share of within-goal DRs where none of them does.')
+w('- **Limit.** The last row is the solver as it is: the bound, and HTRs at most G−1 moves away. A baseline row is the solver without the bound, where the only N is step 4\'s, with a cap on H, the moves to HTR (a premove counts as one). The skeletons and their order are the same in every row.')
+w('- **Within-goal on #1.** The share of within-goal DRs, the ones whose optimal is within goal, with a within-goal finish on the first skeleton.')
+w('- **Skeletons checked for 75% and for 90%.** How many skeletons it takes, from #1 on, for 75% or 90% of the within-goal DRs to have a within-goal finish on one of them. '
+  'A dash means the limit never gets that far, however many skeletons are checked.')
+w('- **HTRs on skeleton #1.** The HTRs the row\'s limit leaves to finish on the first skeleton, as a median over the within-goal DRs.')
+w('- **Missed within-goal.** The share of within-goal DRs with no within-goal finish on any skeleton.')
+w()
+# the solver's own #K goes by its shortest solution.  The example was read off the solver's output on this DR (10 Dec 2026)
+DIF = "F2 L2 U2 R2 U F2 D2 U' R2 D F2 D'"
+assert any(e['scramble'] == DIF and (e['first_any'], e['first'], e['len_any'], e['found']) == (1, 2, 12, 11) for e in AP['4b2']['differ']), 'another example: run the solver on it'
+ndif = sum(S8[k]['app']['differ'] for k in ORDER); nfound8 = sum(S8[k]['app']['found'] for k in ORDER)
+_run8 = [TAPP[m]['cases'][k]['lim']['app'] for m, k in ALL]
+assert pct(ndif / nfound8, 0) == pct(sum(x['differ'] for x in _run8) / sum(x['found'] for x in _run8), 0), 'the #K share: the records and the run'
+w('The skeleton that counts here is the first one with a within-goal finish. The solver\'s last line, "Found N on skeleton #K", goes by its shortest solution, which can be on a later skeleton. '
+  f"For example, on the 4b2 DR `{DIF}`, skeleton #1 has `U2 L2 U F2 L2 D' L2 B2 U2 F2 B2 L2` (12 moves) and skeleton #2 has `D F2 D' R2 U' B2 U' L2 D2 L2 F2` (11). "
+  f"The solver prints \"Found 11 on skeleton #2\", and this section counts #1. The two differ on {pct(ndif / nfound8, 0)} of the within-goal DRs with a finish on the solver's 8 skeletons.")
 w()
 for m in (2, 3, 4):
-    w(f'### {m}qt DRs (goal {GOAL[m]})')
+    g = GOAL[m]
+    w(f'### {m}qt DRs (goal {g})')
     w()
     for k in BYQT[m]:
-        c = C[k]; b0, b1 = c['bounds']['none'], c['bounds']['cca']; ef = c['effort']
-        dm = 100 * (b1['miss'] - b0['miss'])
-        miss = 'no change in the chance of missing' if abs(dm) < 0.05 else f'a chance of missing {pts(dm / 100)}'
-        w(f"**{k}** · {who(c)} · {num(ef['skel_med'])} skeletons and {num(ef['routes_med'])} routes to 2qt per DR (median, both searches). "
-          f"The bound finishes {times(b0['htr_med'], b1['htr_med'])} fewer HTRs with {miss}.")
+        c = C[k]; x = LIM[k]; b0, b1 = x['b1'], x['app']; ls = AP[k]['list']
+        r = over(b0[HPS], b1[HPS])
+        w(f"**{k}** · {who(c)} · {med(ls['spare_med'])} skeleton{'' if ls['spare_med'] == 1 else 's'} with 2 or more spare moves per DR (median). "
+          + (f"The bound leaves {r:.0f}× fewer HTRs on skeleton #1 than the baseline with the same cap, and finds the same on the same skeletons." if r else
+             'The bound finds the same on the same skeletons as the baseline with the same cap.'))
         w()
-        w('| Search | HTRs to finish per DR (median) | Within goal | Chance of missing a within-goal finish |')
-        w('|---|---|---|---|')
-        w(f"| {BN['none']} | {num(b0['htr_med'])} | {one_in(b0['n'], b0['nok'])} | {pct(b0['miss'])} |")
-        w(f"| **{BN['cca']}** | {num(b1['htr_med'])} | {one_in(b1['n'], b1['nok'])} | {pct(b1['miss'])} |")
+        w('| Limit | Within-goal on #1 | Skeletons checked for 75% | Skeletons checked for 90% | HTRs on skeleton #1 (median) | Missed within-goal |')
+        w('|---|---|---|---|---|---|')
+        for d in (4, 3, 2, 1):
+            v = x[f'b{d}']
+            w(f"| Baseline, H ≤ {g - d} | {pct(v['within_any']['1'])} | {med(v['any_p75'])} | {med(v['any_p90'])} | {med(v[HPS])} | {pct(v['miss'])} |")
+        w(f"| **{BN['cca']} bound, H ≤ {g - 1}** | {pct(b1['within_any']['1'])} | {med(b1['any_p75'])} | {med(b1['any_p90'])} | {med(b1[HPS])} | {pct(b1['miss'])} |")
         w()
 
-# ---- misses
+# ---- found within k skeletons
+w('### Found within k skeletons')
+w()
+f1 = [100 * LIM[k]['app']['within_any']['1'] for k in ORDER]; f8 = [100 * LIM[k]['app']['within_any']['8'] for k in ORDER]
+w('This table shows how the solver\'s finds build up with the skeletons checked: the share of within-goal DRs with a within-goal finish on one of the first k skeletons. '
+  f"The first skeleton has one for {span(f1)}% of them. The solver\'s default is to stop at 8, which gets it to {span(f8)}%.")
+w()
+KS = (1, 2, 3, 4, 8, 16)
+w('| Corner case | ' + ' | '.join('Skeleton #1' if k == 1 else f'Skeletons #1 to #{k}' for k in KS) + ' | Every skeleton |')
+w('|---|' + '---|' * (len(KS) + 1))
+for k in ORDER:
+    x = LIM[k]['app']
+    w(f'| {k} | ' + ' | '.join(pct(x['within_any'][str(i)]) for i in KS) + f" | {pct(1 - x['miss'])} |")
+w()
+
+# ---- the solver's misses
 w('### Where the misses come from')
+w()
+missed = sum(LIM[k]['app']['wg'] - LIM[k]['app']['found'] for k in ORDER)
+why = {key: sum(LIM[k]['app']['why'].get(key, 0) for k in ORDER) for key in ('later', 'spare', 'run3', 'none')}
+assert sum(why.values()) == missed and why['later'] == 0 and sum(LIM[k]['app']['wg'] for k in ORDER) == WG
+w(f"With every skeleton checked, the solver misses {missed:,} of the sample\'s {WG:,} within-goal DRs ({pct(missed / WG)}). Each one is filed under the first of these that holds. "
+  f"For {why['spare']:,} there is a within-goal finish on a skeleton with fewer than 2 spare moves, and for {why['run3']:,} on a skeleton with three quarter turns in a row. "
+  f"For the other {why['none']:,} there is none on any skeleton of the list among the variants with P ≤ 1.")
+w()
+w('Cells are shares of within-goal DRs, and the three columns on the right add up to the first, up to rounding.')
+w()
+w('| Corner case | Missed | Fewer than 2 spare moves | Three quarter turns in a row | On no skeleton of the list |')
+w('|---|---|---|---|---|')
+for k in ORDER:
+    x = LIM[k]['app']; n = max(x['wg'], 1); y = x['why']
+    w(f"| {k} | {pct(x['miss'])} | " + ' | '.join(pct(y.get(key, 0) / n) for key in ('spare', 'run3', 'none')) + ' |')
+w()
+w('The 2 spare moves are an option of the solver. This table shows what a lower minimum would add: the skeletons to go through per DR (median) and the share of within-goal DRs missed.')
+w()
+SPM = [('all/2', '2 or more spare moves (the default)'), ('all/1', '1 or more'), ('all/0', 'any')]
+w('| Corner case | ' + ' | '.join(f'Skeletons, {nm}' for _, nm in SPM) + ' | ' + ' | '.join(f'Missed, {nm}' for _, nm in SPM) + ' |')
+w('|---|' + '---|' * (2 * len(SPM)))
+for k in ORDER:
+    gr = AP[k]['grid']['app']
+    assert abs(gr['all/2']['miss'] - LIM[k]['app']['miss']) < 1e-12
+    w(f'| {k} | ' + ' | '.join(med(gr[key]['nsk_med']) for key, _ in SPM) + ' | ' + ' | '.join(pct(gr[key]['miss']) for key, _ in SPM) + ' |')
+w()
+
+# ---- what the cap on the moves to HTR changes
+assert all(J[m]['hcap']['on'] for m in (2, 3, 4)), 'the page is written for the cap on the moves to HTR (SVM_HCAP=1)'
+hl = sum(C[k]['hcap']['lost'] for k in ORDER)          # (the meta of section 1: the list of changes quotes it)
+w('### What the cap on the moves to HTR changes')
+w()
+hla = sum(AP[k]['versus_all']['hcap']['lost'] for k in ORDER)
+hcut = [100 * (1 - over(LIM[k]['app'][HPS], LIM[k]['a0'][HPS])) for k in ORDER if over(LIM[k]['app'][HPS], LIM[k]['a0'][HPS]) is not None]
+w('An HTR that is G moves away is within goal only when it solves the DR as it stands. The solver leaves those out, as step 3 does. '
+  f"That takes {span(hcut)}% off the HTRs on skeleton #1, and "
+  + ('loses no within-goal DR of the sample.' if hla == 0 else f"loses {hla} of the sample\'s {WG:,} within-goal DRs."))
+w()
+cut2 = [100 * (1 - over(LIM[k]['a2'][HPS], LIM[k]['app'][HPS])) for k in ORDER if over(LIM[k]['a2'][HPS], LIM[k]['app'][HPS]) is not None]
+dm2 = [100 * (LIM[k]['a2']['miss'] - LIM[k]['app']['miss']) for k in ORDER]
+w(f"A cap one lower, H ≤ {CAPS(2)} for 2qt/3qt/4qt, does lose within-goal DRs. With the bound in place it misses {span(dm2, dec1)} points more often, for {span(cut2)}% fewer HTRs on skeleton #1.")
+w()
+w('This table shows the solver with HTRs at any distance, with its own cap and with a cap one lower.')
+w()
+w('| Corner case | The solver\'s cap on H | HTRs on skeleton #1, any distance (median) | HTRs on skeleton #1, the solver\'s cap (median) | HTRs on skeleton #1, one lower (median) | Missed, any distance | Missed, the solver\'s cap | Missed, one lower |')
+w('|---|---|---|---|---|---|---|---|')
+for m, k in sorted(ALL, key=lambda mk: ORDER.index(mk[1])):
+    a, b, c2 = LIM[k]['a0'], LIM[k]['app'], LIM[k]['a2']
+    w(f"| {k} | {GOAL[m] - 1} | {med(a[HPS])} | {med(b[HPS])} | {med(c2[HPS])} | {pct(a['miss'])} | {pct(b['miss'])} | {pct(c2['miss'])} |")
+w()
+
+# ---- what the premove pass changes
+assert PASS
+w('### What the premove pass changes')
+w()
+PV = {k: AP[k]['versus_all'] for k in ORDER}
+tot = {v: sum(LIM[k][v]['wg'] - LIM[k][v]['found'] for k in ORDER) for v in ('nopass', 'preonly', 'app')}
+gaina = sum(PV[k]['pass_added']['gained'] for k in ORDER); lostw = sum(PV[k]['pass_instead']['lost'] for k in ORDER); gainw = sum(PV[k]['pass_instead']['gained'] for k in ORDER)
+assert all(PV[k]['pass_added']['lost'] == 0 for k in ORDER)
+assert tot['preonly'] == tot['nopass'] + lostw - gainw and tot['app'] == tot['nopass'] - gaina
+w(f"The pass finds within-goal DRs that the linear check misses: {gaina} of the sample\'s {WG:,}. "
+  f"Without it the solver would miss {tot['nopass']:,} of them ({pct(tot['nopass'] / WG)}), and with it {tot['app']:,} ({pct(tot['app'] / WG)}). "
+  f"With the pass in place of the linear check of that side, as the doc has it, it would miss {tot['preonly']:,} ({pct(tot['preonly'] / WG)}): {gainw} gained and {lostw} lost.")
+w()
+w('This table shows the share of within-goal DRs missed in the three versions, which are the solver\'s three options for a skeleton that ends with a quarter turn. Lost and gained count within-goal DRs against the solver with no pass.')
+w()
+w('| Corner case | Within-goal DRs | Missed, no pass | Missed, pass instead of linear | Lost, pass instead of linear | Gained by the pass | Missed, pass and linear (the solver) |')
+w('|---|---|---|---|---|---|---|')
+for k in ORDER:
+    x = LIM[k]
+    w(f"| {k} | {x['app']['wg']:,} | {pct(x['nopass']['miss'])} | {pct(x['preonly']['miss'])} | {PV[k]['pass_instead']['lost']} | {PV[k]['pass_added']['gained']} | {pct(x['app']['miss'])} |")
+w(f"| All | {WG:,} | {pct(tot['nopass'] / WG)} | {pct(tot['preonly'] / WG)} | {lostw} | {gaina} | {pct(tot['app'] / WG)} |")
+w()
+e = EX['premove_lost']
+# checked with the solver itself on this DR (10 Dec 2026): "Found 12 on skeleton #1" with the pass and linear and with
+# linear only, one solution and none on a later skeleton; "Found none" with the pass only
+assert e['scramble'] == "B2 U' R2 B2 D2 F2 D' R2 B2 U' L2 R2", 'another example: run the solver on it with its three premove options'
+w('**Why the pass alone loses DRs.** What is left after the premove only holds the solutions that end on that quarter turn. '
+  'A solution that goes on after it, with a slice or a corner swap, is not among them, and on the other side those moves come before 2qt. '
+  f"For example, on the {e['case']} DR `{e['scramble']}`, the only within-goal solution the solver finds is `{e['solution']}` on {e['side']}, which reads {e['tuple']}. "
+  f"Its skeleton ends with the `{e['turn']}`, and {e['after_kind']} `{e['after']}` comes after. On {e['other_side']} it reads {e['other']}: {e['other_P']} extra moves before 2qt, so it isn\'t found there. "
+  f"With the `{e['turn']}` as a premove, what is left has no solution within the goal.")
+w()
+w('This table shows the work: the HTRs on skeleton #1 (median) in the three versions.')
+w()
+w('| Corner case | HTRs on skeleton #1, no pass | HTRs on skeleton #1, pass instead of linear | HTRs on skeleton #1, pass and linear |')
+w('|---|---|---|---|')
+for k in ORDER:
+    w(f"| {k} | " + ' | '.join(med(LIM[k][v][HPS]) for v in ('nopass', 'preonly', 'app')) + ' |')
+w()
+
+# ---- a DR with nothing to find
+w('### When there is nothing to find')
+w()
+rt = [over(LIM[k]['b1']['h_all_med'], LIM[k]['app']['h_all_med']) for k in ORDER]
+e0 = [100 * LIM[k]['b1']['empty_share'] for k in ORDER]; e1 = [100 * LIM[k]['app']['empty_share'] for k in ORDER]
+zr = [k for k in ORDER if not LIM[k]['app']['h_all_med']]
+w('A DR with no within-goal finish goes through all its skeletons. '
+  f"Over all of them the bound leaves {span(rt)}x fewer HTRs to finish"
+  + (f" ({' and '.join(zr)} aside, where it leaves a median of 0)" if zr else '')
+  + f", and nothing at all on {span(e1)}% of the skeletons (without it, {span(e0)}%).")
+w()
+w('This table shows the skeletons and the HTRs finished on all of them per DR, as medians over all the case\'s DRs, within-goal or not.')
+w()
+w('| Corner case | Skeletons per DR (median) | HTRs on all skeletons, baseline with the solver\'s cap (median) | HTRs on all skeletons, the solver (median) | Skeletons with nothing to finish, baseline | Skeletons with nothing to finish, the solver |')
+w('|---|---|---|---|---|---|')
+for k in ORDER:
+    b0, b1 = LIM[k]['b1'], LIM[k]['app']
+    w(f"| {k} | {med(b1['nsk_med'])} | {num(b0['h_all_med'])} | {num(b1['h_all_med'])} | {pct(b0['empty_share'], 0)} | {pct(b1['empty_share'], 0)} |")
+w()
+
+# ---- where the skeletons come from
+w('### Where the skeletons come from')
+w()
+w('Most of a DR\'s skeletons have two more quarter turns than the DR. Some of those have a cancelling pair: two quarter turns with nothing between them in the skeleton, like the `D\' U` of the example at the top. '
+  'The solver calls them null extensions, and leaving them out is one of its options. '
+  'This table counts the skeletons with 2 or more spare moves per DR (medians, so the parts don\'t add up exactly to the totals above), and shows what is missed with and without the cancelling pairs.')
+w()
+w('| Corner case | Skeletons, own quarter turns | Skeletons, two more, no cancelling pair | Skeletons, two more, cancelling pair | Missed (the default) | Missed without the cancelling pairs |')
+w('|---|---|---|---|---|---|')
+for m, k in ALL:
+    ls = AP[k]['list']; o = AP[k]['opts_all']
+    w(f"| {k} | {med(ls['own_med'])} | {med(ls['more_plain_med'])} | {med(ls['more_pair_med'])} | {pct(LIM[k]['app']['miss'])} | {pct(o['no_null']['miss'])} |")
+w()
+w('The solver\'s other option for these skeletons is their place in the order: after all the others (the default), or among them, by the length of their HTR. '
+  'This table shows the two orders. What is missed is the same, since the skeletons are the same.')
+w()
+w('| Corner case | Within-goal on #1, two more after | Within-goal on #1, two more among the others | Skeletons checked for 90%, two more after | Skeletons checked for 90%, two more among the others |')
+w('|---|---|---|---|---|')
+for m, k in ALL:
+    a = LIM[k]['app']; o = AP[k]['opts_all']['by_length']
+    assert abs(o['miss'] - a['miss']) < 1e-12
+    w(f"| {k} | {pct(a['within_any']['1'])} | {pct(o['within_any']['1'])} | {med(a['any_p90'])} | {med(o['any_p90'])} |")
+w()
+
+# ---- misses
+w('### Misses of the meta as written in section 1')
+w()
+w('The table of corner cases in section 1 counts the misses of the meta as it is written there: every skeleton, with P+S+T ≤ 5. This is where those come from.')
 w()
 own = {k: C[k]['own_miss'] for _, k in ALL}
 big = sorted([k for _, k in ALL if own[k] - C[k]['bounds']['cca']['miss'] > 0.1], key=lambda k: -own[k])
@@ -326,106 +557,6 @@ if DROP:
     w()
 # (without a step 6 the pairs only change the order of finishing, and this page keeps the order fixed: what the pairs
 # are worth in it is in the comparison with the standard meta, mkstd.py)
-
-# ---- what the cap on the moves to HTR changes
-HC = {k: C[k]['hcap'] for k in ORDER}
-assert all(J[m]['hcap']['on'] for m in (2, 3, 4)), 'the page is written for the cap on the moves to HTR (SVM_HCAP=1)'
-w('### What the cap on the moves to HTR changes')
-w()
-hl = sum(HC[k]['lost'] for k in ORDER); hlb = sum(HC[k]['lost_base'] for k in ORDER)
-hcut = [1 - C[k]['bounds']['cca']['htr_med'] / HC[k]['htr_med0'] for k in ORDER]
-w('An HTR that is G moves away is within goal only when it solves the DR as it stands. Step 3 leaves those out. '
-  f"That takes {pct(min(hcut), 0)} to {pct(max(hcut), 0)} off the HTRs to finish, and "
-  + ('loses no within-goal DR of the sample: every DR with such a solution has a nearer within-goal HTR that the meta finishes.' if hl == 0 else
-     f"loses {hl} of the sample's {WG:,} within-goal DRs.")
-  + (f" Without the premove pass it would lose {sum(HC[k]['lost_nopass'] for k in ORDER)}." if PASS else ''))
-w()
-w('This table shows the meta with the corner-case-aware bound, with HTRs at any distance and with the cap.')
-w()
-w('| Corner case | HTRs to finish per DR, any distance (median) | HTRs to finish per DR, at most G−1 moves (median) | Within-goal DRs lost |')
-w('|---|---|---|---|')
-for k in ORDER:
-    w(f"| {k} | {num(HC[k]['htr_med0'])} | {num(C[k]['bounds']['cca']['htr_med'])} | {HC[k]['lost']} |")
-w()
-
-# ---- what the premove pass changes
-if PASS:
-    w('### What the premove pass changes')
-    w()
-    WGK = {k: C[k]['wg'] for k in ORDER}
-    tot = {v: sum(V3[k][v]['wg'] - V3[k][v]['found'] for k in ORDER) for v in ('none', 'written', 'added')}
-    lostw = sum(V3[k]['written']['lost'] for k in ORDER); gainw = sum(V3[k]['written']['gained'] for k in ORDER); gaina = sum(V3[k]['added']['gained'] for k in ORDER)
-    assert tot['written'] == tot['none'] + lostw - gainw and tot['added'] == tot['none'] - gaina
-    w(f"The pass finds within-goal DRs that the linear check misses under the caps: {gaina} of the sample's {WG:,}. "
-      f"Without it the meta would miss {tot['none']:,} of them ({pct(tot['none'] / WG)}), and with it {tot['added']:,} ({pct(tot['added'] / WG)}). "
-      f"With the pass in place of the linear check of that side, as the doc has it, it would miss {tot['written']:,} ({pct(tot['written'] / WG)}): "
-      + (f"the same {gainw} gained, and {lostw} lost." if gainw == gaina else f"{gainw} gained and {lostw} lost."))
-    w()
-    w('This table shows the chance of missing a within-goal finish in the three versions. Lost and gained count within-goal DRs against the meta with no pass.')
-    w()
-    w('| Corner case | Within-goal DRs | Missed, no pass | Missed, pass instead of linear | Lost, pass instead of linear | Gained by the pass | Missed, pass and linear (the meta) |')
-    w('|---|---|---|---|---|---|---|')
-    for k in ORDER:
-        v = V3[k]
-        # what the pass finds is the same whether or not the full search follows (and more with the pass on both sides)
-        assert set(v['written']['gained_drs']) <= set(v['added']['gained_drs']) and (BOTH or v['written']['gained_drs'] == v['added']['gained_drs'])
-        w(f"| {k} | {v['none']['wg']:,} | {pct(v['none']['miss'])} | {pct(v['written']['miss'])} | {v['written']['lost']} | {v['added']['gained']} | {pct(v['added']['miss'])} |")
-    w(f"| All | {WG:,} | {pct(tot['none'] / WG)} | {pct(tot['written'] / WG)} | {lostw} | {gaina} | {pct(tot['added'] / WG)} |")
-    w()
-    e = EX['premove_lost']
-    assert all(V3[k]['written']['lost_all_after'] for k in ORDER if V3[k]['written']['lost'])
-    rng = [V3[k]['written']['lost_after'] for k in ORDER if V3[k]['written']['lost']]
-    lo_, hi_ = min(r[0] for r in rng), max(r[1] for r in rng)
-    w('**Why the pass alone loses DRs.** What is left after the premove only holds the solutions that end on that quarter turn. '
-      'A solution that goes on after it, with a slice or a corner swap, is not among them, and on the other side those moves come before 2qt. '
-      f"All {lostw} lost DRs are of that kind: every within-goal solution the linear check finds for them has {lo_} to {hi_} moves after the last quarter turn of a skeleton that ends in HH. "
-      f"For example, on the {e['case']} DR `{e['scramble']}`, the only within-goal solution the meta finishes is `{e['solution']}` on {e['side']}, which reads {e['tuple']}. "
-      f"Its skeleton ends with the `{e['turn']}`, and {e['after_kind']} `{e['after']}` comes after. On {e['other_side']} it reads {e['other']}: {e['other_P']} extra moves before 2qt, so it isn't found there. "
-      f"With the `{e['turn']}` as a premove, what is left has no solution within the goal.")
-    w()
-    w('This table shows the work and how soon a finish is found: the HTRs to finish per DR (median), and the chance of a within-goal finish among the first 10 HTRs finished, in the order of the last table of this section.')
-    w()
-    w('| Corner case | HTRs to finish, no pass | HTRs to finish, pass instead of linear | HTRs to finish, pass and linear | Within 10, no pass | Within 10, pass instead of linear | Within 10, pass and linear |')
-    w('|---|---|---|---|---|---|---|')
-    for k in ORDER:
-        v = V3[k]
-        w(f"| {k} | {num(v['none']['htr_med'])} | {num(v['written']['htr_med'])} | {num(v['added']['htr_med'])} | {pct(v['none']['within'][1], 0)} | {pct(v['written']['within'][1], 0)} | {pct(v['added']['within'][1], 0)} |")
-    w()
-
-# ---- skeletons and routes
-w('### Where the skeletons and routes come from')
-w()
-w('Most of a DR\'s skeletons have two more quarter turns than the DR, and that is where most routes to 2qt are. '
-  'Some of those have a cancelling pair: two quarter turns with nothing between them in the skeleton, like the `D\' U` of the example at the top. '
-  f"The counts are medians per DR over both sides, before the bound{' and before step 6' if DROP else ''}, so the parts don\'t add up exactly to the totals of the tables above."
-  + (' The routes of the premove pass are counted too, under the quarter turns of the whole skeleton, premove included. '
-     'A left-over skeleton that again ends with its last quarter turn counts as a cancelling pair, since the premove comes right after that turn. '
-     'Skeletons are counted in the linear check only.' if PASS else ''))
-w()
-w('| Corner case | Skeletons, own quarter turns | Skeletons, two more, no cancelling pair | Skeletons, two more, cancelling pair | Routes to 2qt, own quarter turns | Routes to 2qt, two more, no cancelling pair | Routes to 2qt, two more, cancelling pair | Missed without the cancelling pairs |')
-w('|---|---|---|---|---|---|---|---|')
-for m, k in ALL:
-    x = SP[k]
-    w(f"| {k} | {num(x['own']['skeletons'])} | {num(x['more_plain']['skeletons'])} | {num(x['more_pair']['skeletons'])} | {num(x['own']['routes'])} | {num(x['more_plain']['routes'])} | {num(x['more_pair']['routes'])} | {pct(x['no_pair']['miss'])} |")
-w()
-
-# ---- found within K
-w('### Found within K finishes')
-w()
-w('Here are the chances of finding a within-goal solution within the first several HTRs, in the order of step 6: fewest moves to HTR first, and the most pairs first among HTRs equally far.')
-w()
-fw = {k: (C[k]['orders']['cca_len'], C[k]['orders']['none_len']) for _, k in ALL}
-br = [fw[k][0][j] / fw[k][1][j] for k in ORDER for j in (1, 2)]
-w(f'Compared to the baseline, using DR bounding boosts the chances of success within 10 or 20 finishes by {min(br):.1f}x-{max(br):.1f}x.')
-w()
-w(f'The order is the same in every table of this page, and it is the standard meta\'s; only what is discarded changes. [{STD_TITLE}]({STD_LINK}) compares it with going through one skeleton at a time, compares the caps of step 3 with a cap on the moves to HTR alone, and looks at what more NISS would add.')
-w()
-w('| Corner case | Meta, within 5 | Meta, within 10 | Meta, within 20 | Baseline, within 5 | Baseline, within 10 | Baseline, within 20 |')
-w('|---|---|---|---|---|---|---|')
-for k in ORDER:
-    a, b = fw[k]
-    w(f'| {k} | ' + ' | '.join(pct(v, 0) for v in a) + ' | ' + ' | '.join(pct(v, 0) for v in b) + ' |')
-w()
 
 # ------------------------------------------------------------------------------------------------------- appendix A
 w('## Appendix A. Varying the bound')
@@ -575,13 +706,32 @@ w('- **Pairs.** A pair is a corner and an edge next to each other in the U or D 
 if DROP:
     w('- **Step 6.** Variants are compared within one skeleton (one side of one DR, the same corner cases at every quarter turn) and one (P, S, T, N), with the N the bound gives. '
       'The most pairs are taken among the variants that pass steps 3 to 5.')
-w('- **Order of finishing.** By moves to HTR, fewest first, over all the DR\'s skeletons on both sides' + (' and the premove pass, whose premove counts as a move' if PASS else '')
+nboth = {m: TC[m]['both'] for m in (2, 3, 4)}; nall = {m: TA[m]['drs'] for m in (2, 3, 4)}
+assert nboth == nall, ('the solver was not run on the whole sample', nboth, nall)
+part = f"{nall[2]:,} 2qt, {nall[3]:,} 3qt and {nall[4]:,} 4qt"
+more = sum(TC[m]['app_more'] for m in (2, 3, 4)); npass = sum(TC[m]['pass'] for m in (2, 3, 4)); nbest = sum(TC[m]['best'] for m in (2, 3, 4))
+nrun = sum(TAPP[m]['check']['n'] for m in (2, 3, 4))
+# the tables of section 2 that take a count over all skeletons: where the run's number is another
+hd = [(k, LIM[k][n]['h_all_med'], TAPP[m]['cases'][k]['all'][n]['h_all_med']) for m, k in ALL for n in ('b1', 'app') if LIM[k][n]['h_all_med'] != TAPP[m]['cases'][k]['all'][n]['h_all_med']]
+w('- **Section 2: the solver\'s rules on the sample\'s HTRs.** Section 2 counts what the solver of the web app and the example solves does with its default options: '
+  'per skeleton of its list, in its order, the variants it takes to HTR and the shortest within-goal solution among them. '
+  'The counts are made from the sample\'s HTRs as they are stored (every HTR in reach on both sides, and the premove pass\'s), read with the solver\'s rules, so that another limit can be counted without solving the sample again. '
+  f"They were set against the solver\'s own run, DR by DR, on every DR of the sample ({part}). "
+  'On every one of them the skeletons and their order are the same, and so are the first skeleton with a within-goal solution and the HTRs on skeleton #1, under every limit of section 2. '
+  f"Two things differ. The stored premove pass leaves out a solution that is solved on reaching HTR: it ends with two quarter turns of the U/D layers in a row, so it is a solution of the skeleton two quarter turns shorter, "
+  f"where the linear check has it. The solver counts it on the longer skeleton as well: {more:,} variants on {npass:,} DRs. "
+  f"And on {nbest} DRs a stored finish is one move longer than the solver\'s, which takes the finish up to a turn of both layers. "
+  + ('Between them they move ' + ('one number' if len(hd) == 1 else f'{len(hd)} numbers') + " of section 2\'s tables: "
+     + '; '.join(f"the HTRs on all skeletons for {k}, {num(a)} here and {num(b)} in the solver\'s run" for k, a, b in hd) + '. ' if hd else "Between them they move no number of section 2\'s tables. ")
+  + f"The run\'s own tally was first checked against what the solver prints, its last line and its HTR count, on all {nrun:,} DRs. "
+  'A baseline row counts the same on the same skeletons with the bound taken out: every variant with P ≤ 1 that fits the spare moves with step 4\'s N, and an HTR within the row\'s cap.')
+w('- **Order of step 6.** By moves to HTR, fewest first, over all the DR\'s skeletons on both sides' + (' and the premove pass, whose premove counts as a move' if PASS else '')
   + '. Among HTRs equally far, the ones with the most pairs go first' + ('' if BASE_STEP else ' (the baseline doesn\'t count them)')
-  + '. Ties are taken in random order, and the found-within-K shares are averages over 20 such orders.')
+  + '. Ties are taken in random order, and the found-within-10 shares of the change list below are averages over 20 such orders.')
 w('- **Routes to 2qt.** Distinct move sequences, on either side, up to the point where the skeleton has 2 quarter turns left, that lead to at least one HTR the table\'s limits allow. '
   + ('They\'re counted before any bound and before step 6, so they don\'t depend on either: the insertions have to be made before their pairs can be compared.' if DROP else
      'They\'re counted before any bound, so they don\'t depend on it.'))
-w('- **Skeletons.** Counted the same way: the skeletons with at least one HTR the table\'s limits allow, before any bound' + (' and before step 6.' if DROP else '.')
+w('- **Skeletons of appendix B.** Counted the same way, per side: the skeletons with at least one HTR the table\'s limits allow, before any bound' + (' and before step 6.' if DROP else '.')
   + (' They are counted in the linear check only: a skeleton of the premove pass is a skeleton of the DR with its last quarter turn made first.' if PASS else ''))
 w()
 w('### Changes from the 24 Nov version')
