@@ -1,9 +1,9 @@
-# The skeleton/variant meta
+# DR Meta Comparison
 
 9 Dec 2026
 
-This study compares the suggested meta for finding DR finishes from [*Advanced DR Bounding*](https://docs.google.com/document/d/13F8HonrKJyHjU9EwfiHDRyY4X77vPriYeaVSrh5guq0) to a 
-standard approach based on absolute moves to HTR.
+This study compares the two metas for finding DR finishes, based on a random sample of 2qt/3qt/4qt DRs, 2,000 of each.  
+The **Baseline** represents the standard meta. The other is the suggested meta from [*Advanced DR Bounding*](https://docs.google.com/document/d/13F8HonrKJyHjU9EwfiHDRyY4X77vPriYeaVSrh5guq0).
 
 We start with a goal move count **G**, which is 12/13/14 for 2qt/3qt/4qt skeletons.
 
@@ -19,18 +19,15 @@ Both metas discard HTRs using > 1 extra move in the approach to 2qt. Because we 
 this does not significantly raise the chance of missing a within-goal solution, but significantly
 reduces the number of HTRs to check.
 
-The difference between the metas is how the threshold is defined. The **Baseline** uses a fixed move-count threshold
-between G-4 and G-1. Using G-4 implies an 8/9/10-move HTR for 2qt/3qt/4qt. Higher thresholds
+The **Baseline** is based on the absolute moves to HTR. It enforces HTR in ≤ G-4, which corresponds
+to 8/9/10-move HTR for 2qt/3qt/4qt. Higher thresholds, up to G-1, are also shown. These 
 decrease the chance of missing a within-goal solution, but increase the number of 
 HTRs that must be checked. 
  
-## The DR Bounding suggested meta
-
-The meta suggested in [*Advanced DR Bounding*](https://docs.google.com/document/d/13F8HonrKJyHjU9EwfiHDRyY4X77vPriYeaVSrh5guq0) is based on the extra moves used on top of a corner skeleton. 
-It enforces moves to HTR ≤ G-1, but also requires that the lower bound on the total solution (given by DR Bounding)
-is ≤ G, using the "corner-case-aware" estimate defined in the doc.
-
-The DR Bounding suggested meta is implemented in the [Annotated DR Solver](app/)
+The **DR Bounding** meta is based on extra moves added to the corner skeleton. 
+It enforces HTR in ≤ G-1, but also requires that the lower bound on the total solution
+is ≤ G, using the "corner-case-aware" estimate defined in the doc. This meta is implemented in the [Annotated DR Solver](app/), 
+with configurable options for these thresholds
 
 ### Skeleton definition 
 
@@ -51,8 +48,7 @@ Examples:
 
 ### Prior chance of within-goal finish
 
-These stats are based on a random sample of 2qt/3qt/4qt DRs, 2,000 of each. This table gives the chance that 
-a corner case has a within-goal solution at all. Of course, it is easy to adjust the goal depending on the situation. 
+This table gives the chance that a corner case has a within-goal solution at all. 
 
 | Corner case | Within-goal DRs | DRs in the sample |
 |---|---|---|
@@ -67,13 +63,15 @@ a corner case has a within-goal solution at all. Of course, it is easy to adjust
 
 ## Comparison stats
 
-Below are stats on how many skeletons must be checked to find a within-goal solution, if possible.
+Below are stats on how many skeletons must be checked to find a within-goal solution, if one exists.
+
+The tables show:
 
 - **Threshold.** The standard meta with different HTR move-count thresholds, or the DR Bounding meta
-- **Within-goal on first skeleton.** For DRs with a within-goal solution, the chance that it can be found on the first skeleton (the one with the shortest HTR)
+- **Within-goal on first skeleton.** The chance that a within-goal solution exists on the first skeleton (the one with the shortest HTR)
 - **HTRs on first skeleton.** The median number of HTRs that the first skeleton has within the threshold
-- **Misses a within-goal solution.** The chance that a within-goal solution does not pass the threshold
-- **Skeletons checked for 75% and for 90%.** How many skeletons it takes, in order of their shortest HTR, to have a 75%/90% chance of finding a within-goal solution, assuming one exists
+- **Misses a within-goal solution.** The chance that a within-goal solution cannot be found using the meta
+- **Skeletons checked for 75% or 90%.** How many skeletons it takes, in order of their shortest HTR, to have a 75% or 90% chance of finding a within-goal solution
 
 ### 2qt DRs (goal 12)
 
@@ -163,7 +161,7 @@ Below are stats on how many skeletons must be checked to find a within-goal solu
 
 ### Where the misses come from
 
-Here we show the reason why the suggested meta misses an existing within-bound solution. We include the effect
+Here we show the reason why the DR Bounding meta misses an existing within-bound solution. We include the effect
 of not checking skeletons with two additional qt, even though the metas allow them
 
 | Corner case | Needs two extra qt | Missed | Needs a second pre-2qt move | Needs four extra qt | Needs a skeleton of length ≥ G-1 |
@@ -176,8 +174,6 @@ of not checking skeletons with two additional qt, even though the metas allow th
 | 0c3 | 0.0% | 13.3% | 0.0% | 6.7% | 6.7% |
 | 0c4 | 6.1% | 0.0% | 0.0% | 0.0% | 0.0% |
 | 4c4 | 21.2% | 12.8% | 0.0% | 0.0% | 12.8% |
-
-Cells are shares of the within-goal DRs. The DRs of the first column are found, but only on a skeleton with two extra qt. The three columns after Missed add up to it, up to rounding, except for one 4b2 DR that needs a skeleton with three quarter turns in a row, which the solver skips as well.
 
 ### Varying the lower-bound rules
 
