@@ -12,16 +12,13 @@ writes (a table, its header, a per-case heading): make that one in mkpage_svm.py
 
 The three pieces of text: from the top down to the first "### 2qt DRs" (the rows of the within-goal table are left to
 the script); "## Reasons for missing a within-goal solution" down to its table; "## Other lower-bound rules" down to its first
-"#### 2qt DRs" (the three factors of its paragraph are left to the script).
+"### 2qt DRs".
 
 usage: svm_text.py PAGE.md"""
 import sys, os, re
 
 GEN = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'mkpage_svm.py')
 DOC = 'https://docs.google.com/document/d/13F8HonrKJyHjU9EwfiHDRyY4X77vPriYeaVSrh5guq0'
-FACTORS = ((r'by a factor of [0-9.\-]+x over the baseline', 'by a factor of {SIMPLE}x over the baseline'),
-           (r'by [0-9.\-]+x over simple', 'by {CCA}x over simple'),
-           (r'by [0-9.\-]+x over corner-case-aware', 'by {COMP}x over corner-case-aware'))
 
 
 def main(page):
@@ -44,12 +41,9 @@ def main(page):
     # the misses: down to the table
     a = at('## Reasons for missing a within-goal solution')
     misses = block(L[a:next(i for i in range(a, len(L)) if L[i].startswith('| Corner case |'))])
-    # the bounds: down to the first per-qt heading, with the three factors taken out
+    # the bounds: down to the first per-qt heading
     a = at('## Other lower-bound rules')
-    bounds = block(L[a:at('#### 2qt DRs (goal 12)', a)])
-    for pat, new in FACTORS:
-        bounds, n = re.subn(pat, new, bounds)
-        assert n == 1, f'the paragraph on the bounds no longer has: {pat}'
+    bounds = block(L[a:at('### 2qt DRs (goal 12)', a)])
 
     src = open(GEN).read()
     for name, text in (('TOP', top), ('MISSES', misses), ('BOUNDS', bounds)):

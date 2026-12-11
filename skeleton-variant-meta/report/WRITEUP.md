@@ -86,7 +86,7 @@ have a higher chance of missing a within-goal solution.
 
 ### 2qt DRs (goal 12)
 
-### 4a2
+#### 4a2
 
 | Threshold | Within-goal on first skeleton | HTRs on first skeleton | Misses within-goal solution | Skeletons checked for 75% | Skeletons checked for 90% |
 |---|---|---|---|---|---|
@@ -96,7 +96,7 @@ have a higher chance of missing a within-goal solution.
 | Baseline, HTR ≤ 11 | 79.2% | 512 | 3.3% | 1 | 4 |
 | **DR Bounding** | 79.2% | 24 | 3.3% | 1 | 4 |
 
-### 4b2
+#### 4b2
 
 | Threshold | Within-goal on first skeleton | HTRs on first skeleton | Misses within-goal solution | Skeletons checked for 75% | Skeletons checked for 90% |
 |---|---|---|---|---|---|
@@ -108,7 +108,7 @@ have a higher chance of missing a within-goal solution.
 
 ### 3qt DRs (goal 13)
 
-### 0c3
+#### 0c3
 
 | Threshold | Within-goal on first skeleton | HTRs on first skeleton | Misses within-goal solution | Skeletons checked for 75% | Skeletons checked for 90% |
 |---|---|---|---|---|---|
@@ -118,7 +118,7 @@ have a higher chance of missing a within-goal solution.
 | Baseline, HTR ≤ 12 | 86.7% | 1,016 | 13.3% | 1 | — |
 | **DR Bounding** | 86.7% | 62 | 13.3% | 1 | — |
 
-### 2c3
+#### 2c3
 
 | Threshold | Within-goal on first skeleton | HTRs on first skeleton | Misses within-goal solution | Skeletons checked for 75% | Skeletons checked for 90% |
 |---|---|---|---|---|---|
@@ -128,7 +128,7 @@ have a higher chance of missing a within-goal solution.
 | Baseline, HTR ≤ 12 | 63.5% | 1,540 | 1.2% | 2 | 3 |
 | **DR Bounding** | 63.5% | 64 | 1.2% | 2 | 3 |
 
-### 4c3
+#### 4c3
 
 | Threshold | Within-goal on first skeleton | HTRs on first skeleton | Misses within-goal solution | Skeletons checked for 75% | Skeletons checked for 90% |
 |---|---|---|---|---|---|
@@ -140,7 +140,7 @@ have a higher chance of missing a within-goal solution.
 
 ### 4qt DRs (goal 14)
 
-### 0c4
+#### 0c4
 
 | Threshold | Within-goal on first skeleton | HTRs on first skeleton | Misses within-goal solution | Skeletons checked for 75% | Skeletons checked for 90% |
 |---|---|---|---|---|---|
@@ -150,7 +150,7 @@ have a higher chance of missing a within-goal solution.
 | Baseline, HTR ≤ 13 | 45.5% | 1,403 | 0.0% | 3 | 6 |
 | **DR Bounding** | 45.5% | 36.5 | 0.0% | 3 | 6 |
 
-### 2c4
+#### 2c4
 
 | Threshold | Within-goal on first skeleton | HTRs on first skeleton | Misses within-goal solution | Skeletons checked for 75% | Skeletons checked for 90% |
 |---|---|---|---|---|---|
@@ -160,7 +160,7 @@ have a higher chance of missing a within-goal solution.
 | Baseline, HTR ≤ 13 | 56.9% | 818 | 1.1% | 2 | 4 |
 | **DR Bounding** | 56.9% | 38 | 1.1% | 2 | 4 |
 
-### 4c4
+#### 4c4
 
 | Threshold | Within-goal on first skeleton | HTRs on first skeleton | Misses within-goal solution | Skeletons checked for 75% | Skeletons checked for 90% |
 |---|---|---|---|---|---|
@@ -172,8 +172,8 @@ have a higher chance of missing a within-goal solution.
 
 ## Reasons for missing a within-goal solution
 
-Here we show the reason why the DR Bounding meta misses an existing within-goal solution. We include the effect
-of not checking skeletons with two additional qt, even though the metas allow them
+Here we show the reason why an existing within-goal solution is missed by either meta with a HTR ≤ G-1 threshold.
+We include the effect of not checking skeletons with two additional qt, even though the metas allow them.
 
 | Corner case | Needs two extra qt | Missed | Needs a second pre-2qt move | Needs four extra qt | Needs a skeleton of length ≥ G-1 |
 |---|---|---|---|---|---|
@@ -190,12 +190,13 @@ of not checking skeletons with two additional qt, even though the metas allow th
 
 [*Advanced DR Bounding*](https://docs.google.com/document/d/13F8HonrKJyHjU9EwfiHDRyY4X77vPriYeaVSrh5guq0) doc 
 defines three estimates for the lower bound: simple, corner-case-aware, and comprehensive. We have chosen
-the middle one. Simple prunes the HTRs by a factor of 4-10x over the baseline, corner-case-aware by 2-5x over simple,
-and comprehensive by 1.5-2.1x over corner-case-aware, each at the cost of more complicated recognition.
+the middle one. These stats show the trade-off between recognition simplicity and HTRs checked. The 
+Simple bound over-estimates the lower bound in a small number of cases, so it has a slightly
+increased chance of missing a within-goal solution. 
 
-#### 2qt DRs (goal 12)
+### 2qt DRs (goal 12)
 
-### 4a2** · 376 DRs, 120 within-goal. Corner-case-aware leaves 2.2× fewer HTRs on the first skeleton than simple, and comprehensive 1.5× fewer again.
+#### 4a2
 
 | Bound | HTRs on first skeleton | Chance of missing a within-goal finish |
 |---|---|---|
@@ -203,7 +204,7 @@ and comprehensive by 1.5-2.1x over corner-case-aware, each at the cost of more c
 | **Corner-case-aware** | 24 | 3.3% |
 | Comprehensive | 16 | 3.3% |
 
-**4b2** · 1,584 DRs, 953 within-goal. Corner-case-aware leaves 2× fewer HTRs on the first skeleton than simple, and comprehensive 1.6× fewer again.
+#### 4b2
 
 | Bound | HTRs on first skeleton | Chance of missing a within-goal finish |
 |---|---|---|
@@ -211,9 +212,9 @@ and comprehensive by 1.5-2.1x over corner-case-aware, each at the cost of more c
 | **Corner-case-aware** | 16 | 1.7% |
 | Comprehensive | 10 | 1.7% |
 
-#### 3qt DRs (goal 13)
+### 3qt DRs (goal 13)
 
-**0c3** · 101 DRs, 15 within-goal (a small sample). Corner-case-aware leaves 4× fewer HTRs on the first skeleton than simple, and comprehensive 1.8× fewer again.
+#### 0c3
 
 | Bound | HTRs on first skeleton | Chance of missing a within-goal finish |
 |---|---|---|
@@ -221,7 +222,7 @@ and comprehensive by 1.5-2.1x over corner-case-aware, each at the cost of more c
 | **Corner-case-aware** | 62 | 13.3% |
 | Comprehensive | 34 | 13.3% |
 
-**2c3** · 1,048 DRs, 901 within-goal. Corner-case-aware leaves 5× fewer HTRs on the first skeleton than simple, and comprehensive 2.1× fewer again.
+#### 2c3
 
 | Bound | HTRs on first skeleton | Chance of missing a within-goal finish |
 |---|---|---|
@@ -229,7 +230,7 @@ and comprehensive by 1.5-2.1x over corner-case-aware, each at the cost of more c
 | **Corner-case-aware** | 64 | 1.2% |
 | Comprehensive | 31 | 1.2% |
 
-**4c3** · 851 DRs, 511 within-goal. Corner-case-aware leaves 4× fewer HTRs on the first skeleton than simple, and comprehensive 1.9× fewer again.
+#### 4c3
 
 | Bound | HTRs on first skeleton | Chance of missing a within-goal finish |
 |---|---|---|
@@ -237,9 +238,9 @@ and comprehensive by 1.5-2.1x over corner-case-aware, each at the cost of more c
 | **Corner-case-aware** | 38 | 3.3% |
 | Comprehensive | 20 | 3.3% |
 
-#### 4qt DRs (goal 14)
+### 4qt DRs (goal 14)
 
-**0c4** · 66 DRs, 66 within-goal (a small sample). Corner-case-aware leaves 5× fewer HTRs on the first skeleton than simple, and comprehensive 2.1× fewer again.
+#### 0c4
 
 | Bound | HTRs on first skeleton | Chance of missing a within-goal finish |
 |---|---|---|
@@ -247,7 +248,7 @@ and comprehensive by 1.5-2.1x over corner-case-aware, each at the cost of more c
 | **Corner-case-aware** | 36.5 | 0.0% |
 | Comprehensive | 17 | 0.0% |
 
-**2c4** · 1,243 DRs, 1,123 within-goal. Corner-case-aware leaves 5× fewer HTRs on the first skeleton than simple, and comprehensive 2× fewer again.
+#### 2c4
 
 | Bound | HTRs on first skeleton | Chance of missing a within-goal finish |
 |---|---|---|
@@ -255,7 +256,7 @@ and comprehensive by 1.5-2.1x over corner-case-aware, each at the cost of more c
 | **Corner-case-aware** | 38 | 1.1% |
 | Comprehensive | 19 | 1.1% |
 
-**4c4** · 691 DRs, 397 within-goal. Corner-case-aware leaves 5× fewer HTRs on the first skeleton than simple, and comprehensive 2.1× fewer again.
+#### 4c4
 
 | Bound | HTRs on first skeleton | Chance of missing a within-goal finish |
 |---|---|---|

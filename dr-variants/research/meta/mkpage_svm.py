@@ -67,16 +67,6 @@ def med(x):
     if x is None: return '—'
     x = round(x, 1)
     return f'{x:,.0f}' if x == int(x) else f'{x:,.1f}'
-def fac(v):
-    """A factor: one decimal below 3 (2 for 2.0), none from there on."""
-    return f'{v:.0f}' if v >= 2.95 or round(v, 1) == round(v) else f'{v:.1f}'
-def span(vals, f=fac):
-    """The range of the values there are, as "a-b" (or "a" when they are all the same)."""
-    vals = [v for v in vals if v is not None]
-    lo, hi = f(min(vals)), f(max(vals))
-    return lo if lo == hi else f'{lo}-{hi}'
-def over(a, b): return None if a is None or not b else a / b
-def who(c): return f"{c['drs']:,} DRs, {c['wg']:,} within-goal" + (' (a small sample)' if c['wg'] < 100 else '')
 
 out = []
 def w(s=''): out.append(s)
@@ -171,15 +161,16 @@ have a higher chance of missing a within-goal solution.
 '''
 MISSES = r'''## Reasons for missing a within-goal solution
 
-Here we show the reason why the DR Bounding meta misses an existing within-goal solution. We include the effect
-of not checking skeletons with two additional qt, even though the metas allow them
+Here we show the reason why an existing within-goal solution is missed by either meta with a HTR ≤ G-1 threshold.
+We include the effect of not checking skeletons with two additional qt, even though the metas allow them.
 '''
 BOUNDS = r'''## Other lower-bound rules
 
 [*Advanced DR Bounding*]({DOC}) doc 
 defines three estimates for the lower bound: simple, corner-case-aware, and comprehensive. We have chosen
-the middle one. Simple prunes the HTRs by a factor of {SIMPLE}x over the baseline, corner-case-aware by {CCA}x over simple,
-and comprehensive by {COMP}x over corner-case-aware, each at the cost of more complicated recognition.
+the middle one. These stats show the trade-off between recognition simplicity and HTRs checked. The 
+Simple bound over-estimates the lower bound in a small number of cases, so it has a slightly
+increased chance of missing a within-goal solution. 
 '''
 
 # ------------------------------------------------------------------------------------------------------- the top
@@ -194,7 +185,7 @@ for m in (2, 3, 4):
     w()
     for k in BYQT[m]:
         x = LIM[k]; b1 = x['app']
-        w(f'### {k}')
+        w(f'#### {k}')
         w()
         w('| Threshold | Within-goal on first skeleton | HTRs on first skeleton | Misses within-goal solution | Skeletons checked for 75% | Skeletons checked for 90% |')
         w('|---|---|---|---|---|---|')
@@ -222,18 +213,13 @@ assert sum(LIM[k]['app']['why'].get('run3', 0) for k in ORDER) <= 1, 'more DRs m
 
 # ------------------------------------------------------------------------------------------------------- varying the lower-bound rules
 # the three bounds of the doc in the solver's place, HTR <= G-1 each: the HTRs they leave on the first skeleton
-f1 = [over(LIM[k]['b1'][HPS], LIM[k]['simple'][HPS]) for _, k in ALL]
-f2 = [over(LIM[k]['simple'][HPS], LIM[k]['app'][HPS]) for _, k in ALL]
-f3 = [over(LIM[k]['app'][HPS], LIM[k]['comp'][HPS]) for _, k in ALL]
-assert None not in f1 + f2 + f3
-text(BOUNDS, DOC=DOC, SIMPLE=span(f1), CCA=span(f2), COMP=span(f3))
+text(BOUNDS, DOC=DOC)
 for m in (2, 3, 4):
-    w(f'#### {m}qt DRs (goal {GOAL[m]})')
+    w(f'### {m}qt DRs (goal {GOAL[m]})')
     w()
     for k in BYQT[m]:
         x = LIM[k]
-        w(f"**{k}** · {who(C[k])}. Corner-case-aware leaves {fac(x['simple'][HPS] / x['app'][HPS])}× fewer HTRs on the first skeleton than simple, "
-          f"and comprehensive {fac(x['app'][HPS] / x['comp'][HPS])}× fewer again.")
+        w(f'#### {k}')
         w()
         w('| Bound | HTRs on first skeleton | Chance of missing a within-goal finish |')
         w('|---|---|---|')
