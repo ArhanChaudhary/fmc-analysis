@@ -1,6 +1,6 @@
 # HTR search order and limits
 
-24 Nov 2026
+11 Dec 2026
 
 This is an analysis of different metas for prioritizing HTRs when searching for a DR finish.
 The key decisions that the meta needs to make are:

@@ -53,7 +53,7 @@ def w(s=''): out.append(s)
 # ---------------------------------------------------------------------------------------------------------------- intro
 w('# HTR search order and limits')
 w()
-w('24 Nov 2026')
+w('11 Dec 2026')
 w()
 w('This is an analysis of different metas for prioritizing HTRs when searching for a DR finish.')
 w('The key decisions that the meta needs to make are:')
