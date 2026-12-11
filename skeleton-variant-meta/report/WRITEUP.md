@@ -9,7 +9,7 @@ The **Baseline** represents the standard meta. The **DR Bounding** meta is the s
 
 Takeaway: *The pruning efficiency of the DR Bounding meta is equivalent to adding 2-3 moves to 
 the length of checked HTRs*. In other words, the DR Bounding meta finds solutions that require an 11-move HTR
-for the same cost as checking just 8-9-move HTRs.
+for the same cost as checking only 8-9-move HTRs.
 
 We start with a goal move count **G**, set to 12/13/14 for 2qt/3qt/4qt skeletons.
 
@@ -22,8 +22,8 @@ Both metas have the same basic structure:
 - If a skeleton ends with a quarter turn, also try applying (U) as a pre-move
 - Repeat on inverse
 
-The effect of these restrictions are analyzed in this document. The largest effect is
-where to draw the "within some threshold" limit, which differs for the two metas.
+The most important effect is the choice of "some threshold", which differs for the two metas.
+The effect of the other, shared restrictions are analyzed below. See also the [order and limits](order-and-limits.html) analysis.
 
 The **Baseline** threshold is based on the absolute moves to HTR. It enforces HTR in ≤ G-4, which corresponds
 to 8/9/10-move HTR for 2qt/3qt/4qt. Higher thresholds, up to G-1, are also shown. These 
