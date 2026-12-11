@@ -94,36 +94,38 @@ TOP = r'''# DR Meta Comparison
 
 9 Dec 2026
 
-This study compares the two metas for finding DR finishes, based on a random sample of 2qt/3qt/4qt DRs, 2,000 of each.  
-The **Baseline** represents the standard meta. The other is the suggested meta from [*Advanced DR Bounding*]({DOC}).
+## Overview
 
-Takeaway: *The DR Bounding meta finds as many solutions as the standard meta, 
-at a cost equivalent to reducing the cap on HTR length by 2-3 moves*. In other words, for the cost 
-of checking all sub-10 HTRs, the DR Bounding meta finds solutions as often as if you had checked all sub-12-to-13 HTRs.
+This study compares two metas for finding DR finishes, based on a random sample of 2qt/3qt/4qt DRs, 2,000 of each.  
+The **Baseline** represents the standard meta. The **DR Bounding** meta is the suggested meta from [*Advanced DR Bounding*]({DOC}).
 
-We start with a goal move count **G**, which is 12/13/14 for 2qt/3qt/4qt skeletons.
+Takeaway: *The pruning efficiency of the DR Bounding meta is equivalent to adding 2-3 moves to 
+the length of checked HTRs*. In other words, the DR Bounding meta finds solutions that require an 11-move HTR
+for the same cost as checking just 8-9-move HTRs.
+
+We start with a goal move count **G**, set to 12/13/14 for 2qt/3qt/4qt skeletons.
 
 Both metas have the same basic structure:
 - Check corner skeletons in order of their shortest HTR
   - Include skeletons with up to 2 extra qt
   - Skip skeletons of length ≥ G-1
 - For each skeleton, check all HTRs with move counts within some threshold
+  - Use at most 1 extra move in the approach to 2qt 
 - If a skeleton ends with a quarter turn, also try applying (U) as a pre-move
 - Repeat on inverse
 
-Both metas discard HTRs using > 1 extra move in the approach to 2qt. Because we are checking both directions,
-this does not significantly raise the chance of missing a within-goal solution, but significantly
-reduces the number of HTRs to check.
+The effect of these restrictions are analyzed in this document. The largest effect is
+where to draw the "within some threshold" limit, which differs for the two metas.
 
-The **Baseline** is based on the absolute moves to HTR. It enforces HTR in ≤ G-4, which corresponds
+The **Baseline** threshold is based on the absolute moves to HTR. It enforces HTR in ≤ G-4, which corresponds
 to 8/9/10-move HTR for 2qt/3qt/4qt. Higher thresholds, up to G-1, are also shown. These 
 decrease the chance of missing a within-goal solution, but increase the number of 
 HTRs that must be checked. 
  
-The **DR Bounding** meta is based on extra moves added to the corner skeleton. 
+The **DR Bounding** threshold is based on extra moves compared to the corner skeleton. 
 It enforces HTR in ≤ G-1, but also requires that the lower bound on the total solution
-is ≤ G, using the "corner-case-aware" estimate defined in the doc. This meta is implemented in the [Annotated DR Solver]({APP}), 
-with configurable options for these thresholds
+is ≤ G, using the [corner-case-aware]({DOC}/edit?tab=t.0) bound.
+This meta is implemented in the [Annotated DR Solver]({APP}), with configurable options for these thresholds
 
 ### Skeleton definition 
 
@@ -161,13 +163,18 @@ The tables show:
 - **HTRs on first skeleton.** The median number of HTRs that the first skeleton has within the threshold
 - **Misses a within-goal solution.** The chance that a within-goal solution cannot be found using the meta
 - **Skeletons checked for 75% or 90%.** How many skeletons it takes, in order of their shortest HTR, to have a 75% or 90% chance of finding a within-goal solution
+
+The DR Bounding meta uses the maximum HTR limit from the Baseline, so the last two rows always have the same chance of missing a within-goal solution.
+They differ in the number of HTRs that would need to be checked to find it. When we tune the Baseline
+threshold to match the number of HTRs checked by the DR Bounding meta, the Baseline will always
+have a higher chance of missing a within-goal solution.
 '''
-MISSES = r'''### Where the misses come from
+MISSES = r'''## Reasons for missing a within-goal solution
 
 Here we show the reason why the DR Bounding meta misses an existing within-goal solution. We include the effect
 of not checking skeletons with two additional qt, even though the metas allow them
 '''
-BOUNDS = r'''### Varying the lower-bound rules
+BOUNDS = r'''## Other lower-bound rules
 
 [*Advanced DR Bounding*]({DOC}) doc 
 defines three estimates for the lower bound: simple, corner-case-aware, and comprehensive. We have chosen
@@ -186,11 +193,8 @@ for m in (2, 3, 4):
     w(f'### {m}qt DRs (goal {g})')
     w()
     for k in BYQT[m]:
-        c = C[k]; x = LIM[k]; b0, b1 = x['b1'], x['app']; ls = AP[k]['list']
-        r = over(b0[HPS], b1[HPS])
-        w(f"**{k}** · {who(c)} · {med(ls['spare_med'])} skeleton{'' if ls['spare_med'] == 1 else 's'} with 2 or more spare moves per DR (median). "
-          + (f"The bound leaves {r:.0f}× fewer HTRs on skeleton #1 than the baseline with the same cap, and finds the same on the same skeletons." if r else
-             'The bound finds the same on the same skeletons as the baseline with the same cap.'))
+        x = LIM[k]; b1 = x['app']
+        w(f'### {k}')
         w()
         w('| Threshold | Within-goal on first skeleton | HTRs on first skeleton | Misses within-goal solution | Skeletons checked for 75% | Skeletons checked for 90% |')
         w('|---|---|---|---|---|---|')

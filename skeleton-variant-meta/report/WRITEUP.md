@@ -2,36 +2,38 @@
 
 9 Dec 2026
 
-This study compares the two metas for finding DR finishes, based on a random sample of 2qt/3qt/4qt DRs, 2,000 of each.  
-The **Baseline** represents the standard meta. The other is the suggested meta from [*Advanced DR Bounding*](https://docs.google.com/document/d/13F8HonrKJyHjU9EwfiHDRyY4X77vPriYeaVSrh5guq0).
+## Overview
 
-Takeaway: *The DR Bounding meta finds as many solutions as the standard meta, 
-at a cost equivalent to reducing the cap on HTR length by 2-3 moves*. In other words, for the cost 
-of checking all sub-10 HTRs, the DR Bounding meta finds solutions as often as if you had checked all sub-12-to-13 HTRs.
+This study compares two metas for finding DR finishes, based on a random sample of 2qt/3qt/4qt DRs, 2,000 of each.  
+The **Baseline** represents the standard meta. The **DR Bounding** meta is the suggested meta from [*Advanced DR Bounding*](https://docs.google.com/document/d/13F8HonrKJyHjU9EwfiHDRyY4X77vPriYeaVSrh5guq0).
 
-We start with a goal move count **G**, which is 12/13/14 for 2qt/3qt/4qt skeletons.
+Takeaway: *The pruning efficiency of the DR Bounding meta is equivalent to adding 2-3 moves to 
+the length of checked HTRs*. In other words, the DR Bounding meta finds solutions that require an 11-move HTR
+for the same cost as checking just 8-9-move HTRs.
+
+We start with a goal move count **G**, set to 12/13/14 for 2qt/3qt/4qt skeletons.
 
 Both metas have the same basic structure:
 - Check corner skeletons in order of their shortest HTR
   - Include skeletons with up to 2 extra qt
   - Skip skeletons of length ≥ G-1
 - For each skeleton, check all HTRs with move counts within some threshold
+  - Use at most 1 extra move in the approach to 2qt 
 - If a skeleton ends with a quarter turn, also try applying (U) as a pre-move
 - Repeat on inverse
 
-Both metas discard HTRs using > 1 extra move in the approach to 2qt. Because we are checking both directions,
-this does not significantly raise the chance of missing a within-goal solution, but significantly
-reduces the number of HTRs to check.
+The effect of these restrictions are analyzed in this document. The largest effect is
+where to draw the "within some threshold" limit, which differs for the two metas.
 
-The **Baseline** is based on the absolute moves to HTR. It enforces HTR in ≤ G-4, which corresponds
+The **Baseline** threshold is based on the absolute moves to HTR. It enforces HTR in ≤ G-4, which corresponds
 to 8/9/10-move HTR for 2qt/3qt/4qt. Higher thresholds, up to G-1, are also shown. These 
 decrease the chance of missing a within-goal solution, but increase the number of 
 HTRs that must be checked. 
  
-The **DR Bounding** meta is based on extra moves added to the corner skeleton. 
+The **DR Bounding** threshold is based on extra moves compared to the corner skeleton. 
 It enforces HTR in ≤ G-1, but also requires that the lower bound on the total solution
-is ≤ G, using the "corner-case-aware" estimate defined in the doc. This meta is implemented in the [Annotated DR Solver](app/), 
-with configurable options for these thresholds
+is ≤ G, using the [corner-case-aware](https://docs.google.com/document/d/13F8HonrKJyHjU9EwfiHDRyY4X77vPriYeaVSrh5guq0/edit?tab=t.0) bound.
+This meta is implemented in the [Annotated DR Solver](app/), with configurable options for these thresholds
 
 ### Skeleton definition 
 
@@ -77,9 +79,14 @@ The tables show:
 - **Misses a within-goal solution.** The chance that a within-goal solution cannot be found using the meta
 - **Skeletons checked for 75% or 90%.** How many skeletons it takes, in order of their shortest HTR, to have a 75% or 90% chance of finding a within-goal solution
 
+The DR Bounding meta uses the maximum HTR limit from the Baseline, so the last two rows always have the same chance of missing a within-goal solution.
+They differ in the number of HTRs that would need to be checked to find it. When we tune the Baseline
+threshold to match the number of HTRs checked by the DR Bounding meta, the Baseline will always
+have a higher chance of missing a within-goal solution.
+
 ### 2qt DRs (goal 12)
 
-**4a2** · 376 DRs, 120 within-goal · 7 skeletons with 2 or more spare moves per DR (median). The bound leaves 21× fewer HTRs on skeleton #1 than the baseline with the same cap, and finds the same on the same skeletons.
+### 4a2
 
 | Threshold | Within-goal on first skeleton | HTRs on first skeleton | Misses within-goal solution | Skeletons checked for 75% | Skeletons checked for 90% |
 |---|---|---|---|---|---|
@@ -89,7 +96,7 @@ The tables show:
 | Baseline, HTR ≤ 11 | 79.2% | 512 | 3.3% | 1 | 4 |
 | **DR Bounding** | 79.2% | 24 | 3.3% | 1 | 4 |
 
-**4b2** · 1,584 DRs, 953 within-goal · 14 skeletons with 2 or more spare moves per DR (median). The bound leaves 18× fewer HTRs on skeleton #1 than the baseline with the same cap, and finds the same on the same skeletons.
+### 4b2
 
 | Threshold | Within-goal on first skeleton | HTRs on first skeleton | Misses within-goal solution | Skeletons checked for 75% | Skeletons checked for 90% |
 |---|---|---|---|---|---|
@@ -101,7 +108,7 @@ The tables show:
 
 ### 3qt DRs (goal 13)
 
-**0c3** · 101 DRs, 15 within-goal (a small sample) · 1 skeleton with 2 or more spare moves per DR (median). The bound leaves 16× fewer HTRs on skeleton #1 than the baseline with the same cap, and finds the same on the same skeletons.
+### 0c3
 
 | Threshold | Within-goal on first skeleton | HTRs on first skeleton | Misses within-goal solution | Skeletons checked for 75% | Skeletons checked for 90% |
 |---|---|---|---|---|---|
@@ -111,7 +118,7 @@ The tables show:
 | Baseline, HTR ≤ 12 | 86.7% | 1,016 | 13.3% | 1 | — |
 | **DR Bounding** | 86.7% | 62 | 13.3% | 1 | — |
 
-**2c3** · 1,048 DRs, 901 within-goal · 29 skeletons with 2 or more spare moves per DR (median). The bound leaves 24× fewer HTRs on skeleton #1 than the baseline with the same cap, and finds the same on the same skeletons.
+### 2c3
 
 | Threshold | Within-goal on first skeleton | HTRs on first skeleton | Misses within-goal solution | Skeletons checked for 75% | Skeletons checked for 90% |
 |---|---|---|---|---|---|
@@ -121,7 +128,7 @@ The tables show:
 | Baseline, HTR ≤ 12 | 63.5% | 1,540 | 1.2% | 2 | 3 |
 | **DR Bounding** | 63.5% | 64 | 1.2% | 2 | 3 |
 
-**4c3** · 851 DRs, 511 within-goal · 14 skeletons with 2 or more spare moves per DR (median). The bound leaves 27× fewer HTRs on skeleton #1 than the baseline with the same cap, and finds the same on the same skeletons.
+### 4c3
 
 | Threshold | Within-goal on first skeleton | HTRs on first skeleton | Misses within-goal solution | Skeletons checked for 75% | Skeletons checked for 90% |
 |---|---|---|---|---|---|
@@ -133,7 +140,7 @@ The tables show:
 
 ### 4qt DRs (goal 14)
 
-**0c4** · 66 DRs, 66 within-goal (a small sample) · 33 skeletons with 2 or more spare moves per DR (median). The bound leaves 38× fewer HTRs on skeleton #1 than the baseline with the same cap, and finds the same on the same skeletons.
+### 0c4
 
 | Threshold | Within-goal on first skeleton | HTRs on first skeleton | Misses within-goal solution | Skeletons checked for 75% | Skeletons checked for 90% |
 |---|---|---|---|---|---|
@@ -143,7 +150,7 @@ The tables show:
 | Baseline, HTR ≤ 13 | 45.5% | 1,403 | 0.0% | 3 | 6 |
 | **DR Bounding** | 45.5% | 36.5 | 0.0% | 3 | 6 |
 
-**2c4** · 1,243 DRs, 1,123 within-goal · 33 skeletons with 2 or more spare moves per DR (median). The bound leaves 22× fewer HTRs on skeleton #1 than the baseline with the same cap, and finds the same on the same skeletons.
+### 2c4
 
 | Threshold | Within-goal on first skeleton | HTRs on first skeleton | Misses within-goal solution | Skeletons checked for 75% | Skeletons checked for 90% |
 |---|---|---|---|---|---|
@@ -153,7 +160,7 @@ The tables show:
 | Baseline, HTR ≤ 13 | 56.9% | 818 | 1.1% | 2 | 4 |
 | **DR Bounding** | 56.9% | 38 | 1.1% | 2 | 4 |
 
-**4c4** · 691 DRs, 397 within-goal · 11 skeletons with 2 or more spare moves per DR (median). The bound leaves 27× fewer HTRs on skeleton #1 than the baseline with the same cap, and finds the same on the same skeletons.
+### 4c4
 
 | Threshold | Within-goal on first skeleton | HTRs on first skeleton | Misses within-goal solution | Skeletons checked for 75% | Skeletons checked for 90% |
 |---|---|---|---|---|---|
@@ -163,7 +170,7 @@ The tables show:
 | Baseline, HTR ≤ 13 | 50.4% | 736 | 12.8% | 4 | — |
 | **DR Bounding** | 50.4% | 27 | 12.8% | 4 | — |
 
-### Where the misses come from
+## Reasons for missing a within-goal solution
 
 Here we show the reason why the DR Bounding meta misses an existing within-goal solution. We include the effect
 of not checking skeletons with two additional qt, even though the metas allow them
@@ -179,7 +186,7 @@ of not checking skeletons with two additional qt, even though the metas allow th
 | 0c4 | 6.1% | 0.0% | 0.0% | 0.0% | 0.0% |
 | 4c4 | 21.2% | 12.8% | 0.0% | 0.0% | 12.8% |
 
-### Varying the lower-bound rules
+## Other lower-bound rules
 
 [*Advanced DR Bounding*](https://docs.google.com/document/d/13F8HonrKJyHjU9EwfiHDRyY4X77vPriYeaVSrh5guq0) doc 
 defines three estimates for the lower bound: simple, corner-case-aware, and comprehensive. We have chosen
@@ -188,7 +195,7 @@ and comprehensive by 1.5-2.1x over corner-case-aware, each at the cost of more c
 
 #### 2qt DRs (goal 12)
 
-**4a2** · 376 DRs, 120 within-goal. Corner-case-aware leaves 2.2× fewer HTRs on the first skeleton than simple, and comprehensive 1.5× fewer again.
+### 4a2** · 376 DRs, 120 within-goal. Corner-case-aware leaves 2.2× fewer HTRs on the first skeleton than simple, and comprehensive 1.5× fewer again.
 
 | Bound | HTRs on first skeleton | Chance of missing a within-goal finish |
 |---|---|---|

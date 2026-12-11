@@ -8,10 +8,10 @@ out again with the tables.  After an edit of the page, run this on it, then rebu
     git diff --stat ../../../skeleton-variant-meta/report/WRITEUP.md
 
 No difference: every edit was text, and the script now has it.  A difference is an edit inside something the script
-writes (a table, its header, a per-case line): make that one in mkpage_svm.py by hand.
+writes (a table, its header, a per-case heading): make that one in mkpage_svm.py by hand.
 
 The three pieces of text: from the top down to the first "### 2qt DRs" (the rows of the within-goal table are left to
-the script); "### Where the misses come from" down to its table; "### Varying the lower-bound rules" down to its first
+the script); "## Reasons for missing a within-goal solution" down to its table; "## Other lower-bound rules" down to its first
 "#### 2qt DRs" (the three factors of its paragraph are left to the script).
 
 usage: svm_text.py PAGE.md"""
@@ -42,10 +42,10 @@ def main(page):
     top[h + 2:end] = ['<ROWS>']
     top = block(top).replace('<ROWS>', '{PRIOR_ROWS}')
     # the misses: down to the table
-    a = at('### Where the misses come from')
+    a = at('## Reasons for missing a within-goal solution')
     misses = block(L[a:next(i for i in range(a, len(L)) if L[i].startswith('| Corner case |'))])
     # the bounds: down to the first per-qt heading, with the three factors taken out
-    a = at('### Varying the lower-bound rules')
+    a = at('## Other lower-bound rules')
     bounds = block(L[a:at('#### 2qt DRs (goal 12)', a)])
     for pat, new in FACTORS:
         bounds, n = re.subn(pat, new, bounds)
