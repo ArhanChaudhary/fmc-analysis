@@ -5,6 +5,10 @@
 This study compares the two metas for finding DR finishes, based on a random sample of 2qt/3qt/4qt DRs, 2,000 of each.  
 The **Baseline** represents the standard meta. The other is the suggested meta from [*Advanced DR Bounding*](https://docs.google.com/document/d/13F8HonrKJyHjU9EwfiHDRyY4X77vPriYeaVSrh5guq0).
 
+Takeaway: *The DR Bounding meta finds as many solutions as the standard meta, 
+at a cost equivalent to reducing the cap on HTR length by 2-3 moves*. In other words, for the cost 
+of checking all sub-10 HTRs, the DR Bounding meta finds solutions as often as if you had checked all sub-12-to-13 DRs.
+
 We start with a goal move count **G**, which is 12/13/14 for 2qt/3qt/4qt skeletons.
 
 Both metas have the same basic structure:
@@ -68,7 +72,7 @@ Below are stats on how many skeletons must be checked to find a within-goal solu
 The tables show:
 
 - **Threshold.** The standard meta with different HTR move-count thresholds, or the DR Bounding meta
-- **Within-goal on first skeleton.** The chance that a within-goal solution exists on the first skeleton (the one with the shortest HTR)
+- **Within-goal on first skeleton.** The chance that an existing within-goal solution can be found on the first skeleton (the one with the shortest HTR)
 - **HTRs on first skeleton.** The median number of HTRs that the first skeleton has within the threshold
 - **Misses a within-goal solution.** The chance that a within-goal solution cannot be found using the meta
 - **Skeletons checked for 75% or 90%.** How many skeletons it takes, in order of their shortest HTR, to have a 75% or 90% chance of finding a within-goal solution
@@ -161,7 +165,7 @@ The tables show:
 
 ### Where the misses come from
 
-Here we show the reason why the DR Bounding meta misses an existing within-bound solution. We include the effect
+Here we show the reason why the DR Bounding meta misses an existing within-goal solution. We include the effect
 of not checking skeletons with two additional qt, even though the metas allow them
 
 | Corner case | Needs two extra qt | Missed | Needs a second pre-2qt move | Needs four extra qt | Needs a skeleton of length ≥ G-1 |
