@@ -85,7 +85,7 @@ The suggested meta of Advanced DR Bounding against the standard meta, for findin
 
 - [Write-up](skeleton-variant-meta/): DR Meta Comparison. Per corner case, from 4b2 to 4c4: the chance of a within-goal solution on the first skeleton, the HTRs to check on it, the misses and where they come from, the skeletons to check for a 75% or 90% chance, and the doc's three lower bounds side by side.
 - [Example solves](skeleton-variant-meta/examples.html): 46 scrambles from 2c4 to 4a1 solved with the meta, skeleton by skeleton: the 8 skeletons with the fewest moves to HTR, the variants checked on each, the solutions found and some near-misses.
-- [HTR search order and limits](skeleton-variant-meta/order-and-limits.html): what going one skeleton at a time costs against finishing the shortest HTR first, which caps on HTR length keep 95% of the solutions, and how much NISS is needed.
+- [HTR search order and limits](skeleton-variant-meta/order-and-limits.html): what going one skeleton at a time costs against finishing the shortest HTR first, which caps on HTR length keep 95% of the solutions for the fewest HTRs, and how much NISS is needed.
 
 ## Corners in 3D
 

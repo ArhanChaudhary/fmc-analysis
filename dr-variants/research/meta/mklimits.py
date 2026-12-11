@@ -2,9 +2,10 @@
 ../out/meta/tlimits.json (tlimits.py).  The report's notation: E = P+S+T, the extra moves added to the corner skeleton
 to reach HTR; H = the moves at which HTR is reached (the moves made before a NISS counted, a skeleton's moves after its
 last quarter turn not).
-The page's text is kept here as it stands on the page (it was edited there by hand).  HTRs per DR are in the json and
-decide the rows in bold (of each kind of restriction, the one with the fewest HTRs per DR that still reaches 95%), but
-the page does not print them.
+The page's text is kept here as it stands on the page (it was edited there by hand).  The page prints reach, the median
+place and, in sections 2 and 3, the HTR count as a multiple of the count within H <= G-4.  The json has more: HTRs per
+DR (their median decides the rows in bold: of each kind of restriction, the one with the fewest that still reaches 95%),
+the HTRs to finish for 95%, first passes of 2 to 10 per skeleton, and H <= G-5.
 usage: mklimits.py OUT.md"""
 import sys, json
 from tcommon import ORDER, BYQT, path as tpath
@@ -14,7 +15,7 @@ ORDER = [k for k in ORDER if k in Lm]
 MS = [m for m in (2, 3, 4) if any(k in Lm for k in BYQT[m])]
 GOAL = {2: 12, 3: 13, 4: 14}
 DOC = 'https://docs.google.com/document/d/13F8HonrKJyHjU9EwfiHDRyY4X77vPriYeaVSrh5guq0/edit?usp=sharing'
-KS = (2, 3, 4, 5, 6, 8, 10)
+KS = (3, 5, 10)                   # HTRs per skeleton in the first pass, the ones shown (the json has 2 to 10)
 FIRSTK = Lm[ORDER[0]]['first']
 ROWS = [('len', 'Breadth first'), ('skel', 'Depth first')] + [(f'two{k}', f'Two pass, {k} per skeleton') for k in KS]
 HK = ['3', '4', '5', '6']          # caps on H shown (the row with no cap on H is H+L <= G-1)
@@ -31,6 +32,14 @@ def byqt(ks):
     return ks[0] if len(ks) == 1 else (' and '.join(ks) if len(ks) == 2 else ', '.join(ks[:-1]) + ', and ' + ks[-1])
 def p50(k, o): return Lm[k]['order'][o]['p50']
 def p95(k, o): return Lm[k]['order'][o]['p95']
+def count(e): return e['n']                                  # the HTRs of a restriction, over the corner case's DRs
+def mult(k, e):
+    """The HTRs of a restriction as a multiple of those within H <= G-4 (NISS after one move, any E), from the totals
+    over the corner case's DRs: the median per DR is 0 at G-4 for 0c3."""
+    base = count(G(k, 'none', Lm[k]['goal'] - 4))
+    assert base > 0
+    v = count(e) / base
+    return '1x' if e is G(k, 'none', Lm[k]['goal'] - 4) else (f'{v:.1f}x' if v < 9.95 else f'{v:,.0f}x')
 def G(k, h, c): return Lm[k]['grid'][f'{h}_{c}']            # H <= h ('none': no cap on H) and H+L <= c
 def reaches(e): return round(100 * e['reach'], 1) >= 95.0     # 95% as the tables print it
 
@@ -79,19 +88,18 @@ w()
 w('For all DRs that have a within-goal solution, we compute')
 w()
 w('- **Median place.** How many HTRs must be checked to find the first within-goal finish, median over all DRs')
-never95 = [k for k in ORDER if p95(k, 'len') is None]
-assert len(never95) == 1, 'the text names the one corner case that never reaches 95%'
-w(f'- **HTRs to finish for 95%.** How many HTRs have to be finished to have a 95% chance of finding a within-goal finish. {never95[0]} never reaches 95%.')
 w()
 ok95 = [k for k in BIG if p95(k, 'len') is not None]
 r50 = {j: [p50(k, f'two{j}') / p50(k, 'len') for k in BIG] for j in KS}
 r95 = {j: [p95(k, f'two{j}') / p95(k, 'len') for k in ok95 if p95(k, f'two{j}') is not None] for j in KS}
 d50 = [p50(k, 'skel') / p50(k, 'len') for k in BIG]; d95 = [p95(k, 'skel') / p95(k, 'len') for k in ok95 if p95(k, 'skel') is not None]
-# "roughly doubling both numbers compared to the optimal": two passes against breadth first, in the corner cases with at least 100 within-goal DRs
+# "roughly doubling the median place compared to the optimal": two passes against breadth first, in the corner cases with at least 100
+# within-goal DRs.  (The page no longer prints the HTRs to finish for 95%; they are still what makes 5 the trade-off: a smaller
+# first pass has the better median place, a larger one the better 95% point.)
 assert 1 < min(r50[FIRSTK]) and max(r50[FIRSTK]) < 2.5 and 1 < min(r95[FIRSTK]) and max(r95[FIRSTK]) < 4, (r50[FIRSTK], r95[FIRSTK])
 assert all(p50(k, 'skel') > p50(k, f'two{FIRSTK}') for k in BIG) and all(p95(k, 'skel') > p95(k, f'two{FIRSTK}') for k in ok95), 'depth first alone is behind the two passes'
 w('Across all corner cases, a two-pass strategy works best, but the depth matters. Too deep is wasteful,')
-w(f'while too shallow falls back to overall depth-first. Trying {FIRSTK} HTRs per skeleton gives the best trade-off, roughly doubling both numbers compared to the optimal.')
+w(f'while too shallow falls back to overall depth-first. Trying {FIRSTK} HTRs per skeleton gives the best trade-off, roughly doubling the median place compared to the optimal.')
 w()
 for m in MS:
     w(f'### {m}qt DRs (goal {GOAL[m]})')
@@ -102,38 +110,34 @@ for m in MS:
                 f"Depth first puts the first solution at place {num(p50(k, 'skel'))} instead of {num(p50(k, 'len'))}. ")
         m50 = min(KS, key=lambda j: (p50(k, f'two{j}'), j))
         lead += f"Of the two-pass orders, {m50} per skeleton has the best median place ({num(p50(k, f'two{m50}'))})"
-        if p95(k, 'len') is not None:
-            m95 = min(KS, key=lambda j: (p95(k, f'two{j}') is None, p95(k, f'two{j}') or 0, j))
-            lead += f", and {m95} per skeleton needs the fewest HTRs for 95% ({num(p95(k, f'two{m95}'))}, against {num(p95(k, 'len'))} breadth first)."
-        else:
-            lead += '.'
+        lead += '.'
         w(lead)
         w()
         if not reaches(x):
             # the DRs out of reach have their within-goal solutions on skeletons with four more quarter turns
             lost = c['wg'] - round(x['reach'] * c['wg'])
             w(f"The analysis only extends skeletons to 2 extra qt, and {lost} of the {c['wg']} within-goal DRs "
-              + ('needs' if lost == 1 else 'need') + f" more, so the success rate stops at {pct(x['reach'])} and 95% is never reached.")
+              + ('needs' if lost == 1 else 'need') + f" more, so the success rate stops at {pct(x['reach'])}.")
             w()
-        w('| Order | Median place | HTRs to finish for 95% |')
-        w('|---|---|---|')
+        w('| Order | Median place |')
+        w('|---|---|')
         for key, name in ROWS:
-            w(f"| {name} | {num(p50(k, key))} | {num(p95(k, key))} |")
+            w(f"| {name} | {num(p50(k, key))} |")
         w()
 
 # ---------------------------------------------------------------------------------------------------------------- section 2
 def best(k, kind):
     """The restriction of this kind with the fewest HTRs per DR that still reaches 95% of within-goal DRs, or None."""
     g = Lm[k]['goal']
-    if kind == 'hl': cand = [(c, G(k, 'none', c)) for c in range(g - 5, g)]
+    if kind == 'hl': cand = [(c, G(k, 'none', c)) for c in range(g - 4, g)]
     elif kind == 'h': cand = [(h, G(k, h, g - 1)) for h in HK]
-    else: cand = [((h, c), G(k, h, c)) for h in HK for c in range(g - 5, g - 1)]
+    else: cand = [((h, c), G(k, h, c)) for h in HK for c in range(g - 4, g - 1)]
     cand = [x for x in cand if reaches(x[1])]
     return min(cand, key=lambda x: (x[1]['htr_med'], x[1]['n'])) if cand else None
 def cap_rows(k):
     """The rows of a corner case's table: (kind, key, name, numbers); kind: 'hl' (H+L), 'h' (H alone), 'both'."""
     g = Lm[k]['goal']
-    rows = [('hl', c, f'H ≤ {c}', G(k, 'none', c)) for c in range(g - 5, g)]
+    rows = [('hl', c, f'H ≤ {c}', G(k, 'none', c)) for c in range(g - 4, g)]
     rows += [('h', h, f'E ≤ {h}', G(k, h, g - 1)) for h in HK]
     both = [(h, g - 2) for h in ('4', '5', '6')]
     b = best(k, 'both')
@@ -162,6 +166,7 @@ w('- **Combined** Cap both separately')
 w()
 w('For each corner case, the tables below show')
 w()
+w('- **HTR count multiplier.** How many times as many HTRs satisfy the restriction as satisfy H ≤ G−4, which is 1x')
 w('- **Reach.** The fraction of within-goal finishes that satisfy the restriction')
 w('- **Median place.** How many HTRs must be checked to find the first within-goal finish. A dash means fewer than half of the within-goal DRs are reached')
 w()
@@ -176,6 +181,8 @@ dmed = [abs(REC[k]['p50'] - H5[k]['p50']) for k in ORDER if REC[k]['p50'] is not
 never = [k for k in low if not reaches(G(k, 'none', Lm[k]['goal'] - 1))]
 # "trims the HTR count by 2x-4x": against E ≤ 5 alone, in the corner cases with at least 100 within-goal DRs
 assert 0.24 <= min(cut) and max(cut) <= 0.5, cut
+trim = [count(H5[k]) / count(REC[k]) for k in BIG]
+assert 2 <= min(trim) and max(trim) < 4.5, trim
 w('Across corner cases, a combined restriction gives the best tradeoff: E ≤ 5, H ≤ G−2, which trims the HTR count')
 w('by 2x-4x while keeping reach above 95%.')
 w()
@@ -186,7 +193,7 @@ for m in MS:
         R = Lm[k]
         bold = {(kind, BEST[k][kind][0]) for kind in BEST[k] if BEST[k][kind]}
         lead = f"**{k}** · {who(R)}. "
-        parts = [best_name(k, kind) for kind in ('hl', 'h', 'both') if BEST[k][kind]]
+        parts = [f"{best_name(k, kind)} ({mult(k, BEST[k][kind][1])}" + (' the HTRs)' if i == 0 else ')') for i, kind in enumerate(kd for kd in ('hl', 'h', 'both') if BEST[k][kd])]
         if parts:
             lead += 'The tightest restrictions with 95% reach: ' + '; '.join(parts[:-1]) + ('; and ' if len(parts) > 1 else '') + parts[-1] + '.'
             if not BEST[k]['both']: lead += f" With H ≤ {R['goal'] - 2} nothing reaches 95%."
@@ -194,10 +201,10 @@ for m in MS:
             lead += 'No restriction reaches 95% of the within-goal DRs here, so no row is in bold.'
         w(lead)
         w()
-        w('| Restriction | Reach | Median place |')
-        w('|---|---|---|')
+        w('| Restriction | HTR count multiplier | Reach | Median place |')
+        w('|---|---|---|---|')
         for kind, key, name, e in cap_rows(k):
-            cells = [name, pct(e['reach']), num(e['p50'])]
+            cells = [name, mult(k, e), pct(e['reach']), num(e['p50'])]
             if (kind, key) in bold: cells = [f'**{x}**' for x in cells]
             w('| ' + ' | '.join(cells) + ' |')
         w()
@@ -205,6 +212,7 @@ for m in MS:
 # ---------------------------------------------------------------------------------------------------------------- section 3
 NOPT = [('none', 'None'), ('n1', 'After 1 move'), ('n2', 'After 1-2 moves'), ('n3', 'After 1-3 moves')]
 def N(k, o): return Lm[k]['niss'][o]
+assert all(count(N(k, 'n1')) == count(REC[k]) for k in ORDER)
 w('## 3. NISS Strategy')
 w()
 w('The search strategy used above always uses linear search on both normal and inverse, and also checks NISS for skeletons that begin or end with a qt.')
@@ -225,12 +233,12 @@ if low1:
     assert all(N(k, 'n2')['reach'] > N(k, 'n1')['reach'] for k in low1)
     w(f"The exceptions are {byqt(low1)}, which get another boost at 1-2 moves.")
 w()
-w('| Corner case | NISS | Reach | Median place |')
-w('|---|---|---|---|')
+w('| Corner case | NISS | HTR count multiplier | Reach | Median place |')
+w('|---|---|---|---|---|')
 for k in ORDER:
     for key, nm_ in NOPT:
         e = N(k, key)
-        w(f"| {k} | {nm_} | {pct(e['reach'])} | {num(e['p50'])} |")
+        w(f"| {k} | {nm_} | {mult(k, e)} | {pct(e['reach'])} | {num(e['p50'])} |")
 
 # ---------------------------------------------------------------------------------------------------------------- conclusions
 conc = [f'- **Shallow first pass** Check up to {FIRSTK} HTRs on each skeleton before moving to the next one. Then make a second depth-first pass',
