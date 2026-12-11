@@ -103,109 +103,80 @@ def w(s=''): out.append(s)
 STD_TITLE, STD_LINK = 'HTR search order and limits', 'ORDER-AND-LIMITS.md'
 EXA_LINK, APP_LINK = 'EXAMPLES.md', 'app/'      # the example solves, and the solver they are made with
 
-# ------------------------------------------------------------------------------------------------------- intro
-w('# The skeleton/variant meta')
-w()
-w('9 Dec 2026')
-w()
-w(f'A meta for finding DR finishes within a certain goal move count, based on [*Advanced DR Bounding*]({DOC}).')
-w('The meta is based on the extra moves needed on top of a corner skeleton: any algorithm that solves corners, modulo corner swaps and rotations. Its length L is counted after removing any corner swaps.')
-w('The extra moves are broken down as in the doc:')
-w()
-w(' - **P**: Additional moves used to reach 2qt')
-w(' - **S**: Additional moves used to set up the 2qt trigger')
-w(' - **T**: Additional moves in the trigger')
-w(' - **N**: Additional moves after reaching HTR ')
-w()
-w('With L the length of the skeleton and G the goal, a solution has L+P+S+T+N moves, and G−L is the number of spare moves.')
-w()
-w('These stats use a goal of 12/13/14 moves for 2qt/3qt/4qt cases, counting the moves from DR to a leave-slice finish.')
-w()
-e = EX['swap']
-pe = EX['pair']
-w('**What a skeleton looks like.** Between two quarter turns it has a single half turn, an X2 U2 Y2 sequence, or nothing. '
-  'Before its first quarter turn it has nothing, X2, U2 X2 or X2 U2 Y2, and after its last one nothing, X2, X2 U2 or X2 U2 Y2 (X and Y are side faces on different axes). '
-  'Whatever else a solution has is extra moves:')
-w()
-w('- `U R2 F2 U` is a 3-move skeleton with T=1. `R2 F2` is `R2` with a corner swap in it (`R2 F2 R2` then `R2`), so the skeleton is `U R2 U`.')
-w('- `U R2 U R2 F2 R2` is also a 3-move skeleton, with N=3.')
-w(f"- On the {pe['case']} DR `{pe['scramble']}`, the solution `{pe['solution']}` has the {pe['L']}-move skeleton `{pe['skeleton']}` and T={pe['T']}: "
-  f"the slice `{pe['slice']}` sits between two quarter turns that have nothing between them in the skeleton (a cancelling pair).")
-w()
-w('Every corner solution of that shape is a skeleton, with its own L, so a DR has many of them (section 2 counts them). Every solution in these stats is read against its own skeleton, section by section (appendix C).')
-w()
-w('**The inverse reads a solution backwards**, so the values swap places:')
-w()
-w('| Skeleton | On normal | On inverse |')
-w('|---|---|---|')
-w('| 2qt | (S, T, N) | (N, T, S) |')
-w('| 3qt | (P, S, T, N) | (N, T, S, P) |')
-w('| 4qt | (P, P, S, T, N) | (N, T, S, P, P) |')
-w('| 5qt | (P, P, P, S, T, N) | (N, T, S, P, P, P) |')
-w()
-w(f"For example, on the {e['case']} DR `{e['scramble']}`, the solution `{e['solution']}` has {an(e['L'])} {e['L']}-move skeleton and reads "
-  f"(P, S, T, N) = ({e['tuple']}). Its inverse, `{e['inverse']}`, solves the inverse scramble and reads ({e['inv_tuple']}).")
-w()
+# ------------------------------------------------------------------------------------------------------- the top of the page
+# The page down to the per-case tables is written by hand, and it is kept here as it was edited on the page (10 Dec 2026).
+# A rebuild writes this text out again: a change made on the page has to be made here too, or it is lost.
+# Only the rows of the within-goal table are read from the data.
+TOP = r'''# The skeleton/variant meta
 
-# ------------------------------------------------------------------------------------------------------- section 1
-w('## 1. The meta')
-w()
-w('The standard meta, roughly speaking, is to spam HTRs whose length is not too far from the goal, on both normal and inverse.')
-w('You don\'t want too many extra moves early in the skeleton, and block building is of limited value, because preserving blocks is often incompatible')
-w('with the approach to HTR.  ')
-w()
-w('Here, we formalize the meta in terms of skeletons and their variants. We quantify "not too far from the goal"')
-w('and "too many extra early moves" as follows:')
-w()
-w('1. **Sort the attempt\'s DRs by corner case**, shortest skeleton first, in the order of the table below.')
-w('2. **Within a DR, find the skeletons on normal and inverse.** Skeletons with two more quarter turns than the DR count too.')
-w('3. **For each skeleton, take the variants with P ≤ 1 and P+S+T ≤ 5 whose HTR is at most G−1 moves away.** At G moves there is no move left for a finish.')
-w('4. **Leave a variant to the other side when it comes earlier there.** A variant\'s early extra moves on one side are its late extra moves on the other, so each side only needs the variants with:')
-w('    - N ≥ S on a 2qt skeleton')
-w('    - N ≥ P on a 3qt skeleton')
-w('    - T+N ≥ P on a 4qt skeleton')
-w('    - S+T+N ≥ P on a 5qt skeleton')
-w('5. **Discard a variant when L+P+S+T+N > G**, where N is the bound\'s N, or the smallest N step 4 allows if that is larger.')
-w(f'6. **Finish the rest in order of moves to HTR, fewest first**, with the skeletons and the two sides mixed. Among HTRs equally far, take the ones with the most pairs first. {PAIRS_HOW}')
-if DROP:
-    w('6. **Among a skeleton\'s remaining variants with the same (P, S, T, N), finish only the ones with the most pairs.** '
-      f'{PAIRS_HOW} Variants tied for the most are all finished.')
-w()
-w('For example, a 2qt skeleton of 6 moves has 6 spare moves at goal 12. With step 4, a setup with S=2 can only take a trigger with T ≤ 2, and a setup with S=3 only T=0, whatever the bound says.')
-w()
-e = EX['step']
-w('The pairs settle which of two HTRs equally far goes first. '
-  + f"On {e['side']}the {e['case']} DR `{e['scramble']}`, `{e['hi_path']}` and `{e['lo_path']}` are variants of the same {e['L']}-move skeleton, "
-  f"both with {e['st']}, and both reach HTR in {e['moves']} moves. There are {e['hi_pairs']} pairs after `{e['hi_cut']}` and {e['lo_pairs']} after `{e['lo_cut']}`, "
-  + ('so only the first is finished: ' if DROP else 'so the first is finished first: ')
-  + (f"`{e['hi_finish']}` makes it {e['hi_total']} moves." if e['hi_finish'] else f"it is solved in {e['hi_total']} moves as it stands.")
-  + f" The second can't be finished in fewer than {e['lo_total']}.")
-w()
-if PASS:
-    e = EX['premove']
-    w('**A skeleton that ends in HH gets a premove pass as well.** When a skeleton of 3 or more quarter turns ends with its last quarter turn (HH corners), '
-      'apply that turn as a premove on the other side and NISS. What is left is a one-fewer-qt case with a goal one lower: take its variants with steps 2, 3 and 5. '
-      'The premove counts as a move to HTR in steps 3 and 6. The skeleton is also checked linearly, as in the steps above. '
-      + ('A skeleton that also starts with a quarter turn ends with one on both sides, and gets the pass on both.' if BOTH else
-         'When the skeleton also starts with a quarter turn, make the pass on inverse only: its first quarter turn is the premove, made on normal.'))
-    w()
-    w('Checking a skeleton linearly means going through its variants on the side it is on, with no premove, as in steps 3 to 5. '
-      'The pass reads the same moves one section later: the last section before 2qt becomes the setup, the setup becomes the trigger, and the trigger becomes the finish. '
-      'So it gets to solutions that have too many early extra moves on both sides. '
-      + (f"For example, on the {e['case']} DR `{e['scramble']}`, the {e['total']}-move solution `{e['solution']}` reads {e['full']} on its {e['q']}qt skeleton, " if e['side'] == 'normal' else
-         f"For example, on the inverse of the {e['case']} DR `{e['scramble']}`, the {e['total']}-move solution `{e['solution']}` reads {e['full']} on its {e['q']}qt skeleton, ")
-      + (f"and the same on {e['other_side']}" if e['same'] else f"and {e['other']} on {e['other_side']}") + f": {e['why']}. "
-      f"With its last `{e['turn']}` as a premove, what is left reads {e['rest']} on a {e['rest_q']}qt skeleton, and steps 3 and 5 let it through.")
-    w()
-    w(f'This is the NISS rule of the Suggested Meta in [*Advanced DR Bounding*]({DOC}), with one difference. There the pass takes the place of checking that side linearly. '
-      'Here the skeleton is still checked linearly as well, because the pass alone loses the solutions that go on after that quarter turn (section 2).')
-    w()
-if DROP: bl = ', so step 6 compares the variants with the same (P, S, T).' if BASE_STEP else ', and step 6 is left out.'
-else: bl = '. The order of step 6 is the same.' if BASE_STEP else '. The order of step 6 is the same, without the pairs.'
-w('In the **baseline** meta, you do the same without DR Bounding: the only N you have is the one from step 4' + bl)
-w('Advanced DR Bounding adds a way to compute N. The stats below show the benefit of using it')
-w('to discard variants. ')
-w()
+9 Dec 2026
+
+This study compares the suggested meta for finding DR finishes from [*Advanced DR Bounding*]({DOC}) to a 
+standard approach based on absolute moves to HTR.
+
+We start with a goal move count **G**, which is 12/13/14 for 2qt/3qt/4qt skeletons.
+
+Both metas have the same basic structure:
+- Check corner skeletons in order of their shortest HTR  
+- For each skeleton, check all HTRs with move counts within some threshold
+- If a skeleton ends with a quarter turn, also try applying (U) as a pre-move
+- Repeat on inverse
+
+The only difference between them is how the threshold is defined. 
+
+The **Baseline** uses a fixed move-count threshold.
+A typical choice would be G-4, i.e. up to 8/9/10 for 2qt/3qt/4qt. We also show results for other choices. 
+ 
+## The suggested meta
+
+The meta suggested in [*Advanced DR Bounding*]({DOC}) is based on the extra moves used on top of a corner skeleton. 
+It allows at most one extra move before reaching 2qt, and requires that the solution's
+lower bound is ≤ G, where the "corner-case-aware" estimate is used as a lower bound for the 
+extra moves after reaching HTR.
+
+The meta is implemented in the [Annotated DR Solver]({APP})
+
+### Skeleton definition 
+
+A skeleton is any algorithm that solves corners, modulo corner swaps and rotations. It will have
+
+ - Before the first quarter turn:
+   - nothing, X2, U2 X2, or X2 U2 Y2
+  - Between each quarter turn:
+    - nothing, X2, or X2 U2 Y2
+  - After the final quarter turn:
+    - nothing, X2, X2 U2, or X2 U2 Y2
+
+Examples:
+- `U R2 F2 U` is a 3-move skeleton (`U F2 U'`) with one extra move
+- `U R2 U R2 F2 R2` is a 3-move skeleton (`U R2 U`), with three extra moves
+- `L2 U B2 U' F2 D' F2 B2 U F2` is an 8-move skeleton (`L2 U B2 U' F2 D' D B2`) with two extra moves
+
+
+### Prior chance of within-goal finish
+
+These stats are based on a random sample of 2qt/3qt/4qt DRs, 2,000 of each. This table gives the chance that 
+a corner case has a within-goal solution at all. Of course, it is easy to adjust the goal depending on the situation. 
+
+| Corner case | Within-goal DRs | DRs in the sample |
+|---|---|---|
+{PRIOR_ROWS}
+
+## Comparison stats
+
+Below are stats on how many skeletons must be checked to find a within-goal solution, if possible.
+
+- **Threshold.** The standard meta with different HTR move-count thresholds, or the DR Bounding meta
+- **Within-goal on first skeleton.** For DRs with a within-goal solution, the chance that it can be found on the first skeleton (the one with the shortest HTR)
+- **HTRs on first skeleton.** The median number of HTRs that the first skeleton has within the threshold
+- **Misses a within-goal solution.** The chance that a within-goal solution does not pass the threshold
+- **Skeletons checked for 75% and for 90%.** How many skeletons it takes, in order of their shortest HTR, to have a 75%/90% chance of finding a within-goal solution, assuming one exists
+'''
+assert [GOAL[m] for m in (2, 3, 4)] == [12, 13, 14]         # the goals the text names, and its caps of G-4
+PRIOR = '\n'.join(f"| {k} | {pct(C[k]['wg'] / C[k]['drs'])} | {C[k]['drs']:,} |" for k in ORDER)
+for line in TOP.replace('{DOC}', DOC).replace('{APP}', APP_LINK).replace('{PRIOR_ROWS}', PRIOR).split('\n'): w(line)
+
+# ---- numbers the rest of the page uses (the sub-sections below and the appendices)
 OPT = EX['opt']
 BIG = [k for k in ORDER if C[k]['wg'] >= 100]
 WG = sum(C[k]['wg'] for k in ORDER)
@@ -223,108 +194,13 @@ def step4_txt():
     if gain4: t += f" (and it finds {gain4} that step 6 drops without it)"
     return t
 SAME_CAPS = abs(OPT['best2'] - OPT['meta_work']) < 1e-9 and abs(OPT['best3'] - OPT['meta_work']) < 1e-9
-s3 = ('No two or three caps together do better than P+S+T ≤ 5 alone without missing more in some corner case' if SAME_CAPS else
-      f"The best two or three caps together finish {pct(1 - min(OPT['best2'], OPT['best3']) / OPT['meta_work'], 0)} fewer HTRs than P+S+T ≤ 5 alone without missing more in any corner case")
-w(f"The cap of step 3 was chosen by scoring every combination of up to three caps on S, T, N and their partial sums (appendix B). "
-  f"Step 4 cuts the HTRs to finish by {pct(cut, 0)}. {step4_txt()}. "
-  f"{s3}, and caps that include N, like S+T+N or T+N, "
-  f"give up more within-goal finishes than they save in HTRs.")
-w()
-w('### Corner cases')
-w()
-w('These stats are based on a random sample of 2qt/3qt/4qt DRs, 2,000 of each (1,960 for 2qt; see appendix C). This table gives the chance that ')
-w('a corner case has a within-goal solution, and the chance that the recommended meta will miss it.')
-w()
-w('| Corner case | Shortest skeleton length | Within-goal DRs | The meta misses a within-goal finish | DRs in the sample |')
-w('|---|---|---|---|---|')
-for k in ORDER:
-    c = C[k]
-    w(f"| {k} | {c['lmin']} | {pct(c['wg'] / c['drs'])} | {pct(c['bounds']['cca']['miss'])} | {c['drs']:,} |")
-w()
-e = EX['missed']
-DM = {k: C[k]['bounds']['cca']['miss'] - C[k]['bounds']['none']['miss'] for k in ORDER}
-dmax = max(abs(v) for v in DM.values())
 MC = {key: sum(C[k]['miss']['counts'].get(key, 0) for k in ORDER) for key in ('P', 'P+S+T', 'several', 'pairs', 'bound', 'outside')}
 MLOST = sum(C[k]['miss']['lost'] for k in ORDER)
 assert sum(MC.values()) == MLOST
-def base_txt(lead):
-    """How the baseline's chance of missing differs from the meta's (DM = meta - baseline, per corner case)."""
-    lo, hi = min(DM.values()), max(DM.values())
-    if dmax < 5e-4: return None
-    if hi <= 5e-4:
-        return (f"{lead} misses up to {-100 * lo:.1f} points more" +
-                (': without the bound, its step 6 has more variants to compare on each skeleton and drops more of them.' if BASE_STEP and DROP else '.'))
-    if lo >= -5e-4: return f"{lead} misses up to {100 * hi:.1f} points less" + ('.' if BASE_STEP or not DROP else ': it has no step 6.')
-    return f"{lead}'s chance of missing is {-100 * hi:+.1f} to {-100 * lo:+.1f} points away from the meta's, depending on the corner case."
-bt = base_txt('The baseline')
-w('As we\'ll see below, the miss percentages do not depend on whether you use DR Bounding to prune the search.' if bt is None else
-  f'These are the misses with DR Bounding. {bt}')
-rest = MC['bound'] + MC['outside']
-if DROP:
-    w(f"The misses come from the two caps of step 3 and from step 6. Of the {MLOST:,} within-goal DRs the meta misses in the sample, a second move before 2qt is needed for {MC['P']:,}, "
-      f"P+S+T of 6 or more for {MC['P+S+T']:,} and both for {MC['several']:,}, and step 6 drops the within-goal variant of {MC['pairs']:,} for one with more pairs."
-      + (' Section 2 has the rest.' if rest else ''))
-else:
-    assert MC['pairs'] == 0
-    w(f"The misses come from the two caps of step 3. Of the {MLOST:,} within-goal DRs the meta misses in the sample, a second move before 2qt is needed for {MC['P']:,}, "
-      f"P+S+T of 6 or more for {MC['P+S+T']:,} and both for {MC['several']:,}." + (' Section 2 has the rest.' if rest else ''))
-w('Extra moves before 2qt on normal are extra moves at the end on inverse, ')
-w('so a cap loses a DR when its solutions need two moves before 2qt on both sides, or more than 5 extra moves before HTR on both sides.')
-w(f"For example, the {e['case']} DR `{e['scramble']}` has a {e['n_total']}-move solution on normal, `{e['n_solution']}`, "
-  f"which reads (P, S, T, N) = ({e['n_tuple']}) on its {e['n_L']}-move skeleton. On inverse, the nearest it gets is `{e['i_solution']}`, "
-  f"which reads ({e['i_tuple']}) on {an(e['i_L'])} {e['i_L']}-move skeleton: 2 extra moves before 2qt again. The meta finds neither"
-  + (', with or without a premove.' if PASS else '.'))
-w()
 
-# ------------------------------------------------------------------------------------------------------- section 2
+# ------------------------------------------------------------------------------------------------------- comparison stats
 HPS = 'first_wg_med'            # HTRs on skeleton #1: median over the within-goal DRs
 CAPS = lambda d: '/'.join(str(GOAL[m] - d) for m in (2, 3, 4))      # a cap d below the goal, for 2qt/3qt/4qt
-w('## 2. Stats for the recommended meta')
-w()
-r1 = [over(LIM[k]['b1'][HPS], LIM[k]['app'][HPS]) for _, k in ALL]
-w(f'Filtering by the DR Bounding lower limit **reduces the number of HTRs to finish on the first skeleton by {span(r1)}x**, with no change in missed within-goal finishes, or in the skeleton they are found on. '
-  'The bound\'s N is never more than an HTR\'s shortest finish, so it only takes away HTRs that are no good.')
-w()
-r2 = [over(LIM[k]['b2'][HPS], LIM[k]['app'][HPS]) for _, k in ALL]
-d2 = [100 * (LIM[k]['b2']['miss'] - LIM[k]['app']['miss']) for _, k in ALL]
-r4 = [over(LIM[k]['b4'][HPS], LIM[k]['app'][HPS]) for _, k in ALL]
-m4 = [100 * LIM[k]['b4']['miss'] for _, k in ALL if AP[k]['wg']]
-w('A cap on the moves to HTR (H) doesn\'t do the bound\'s job. '
-  f"Without the bound, H ≤ {CAPS(2)} for 2qt/3qt/4qt, two below the goal, still has {span(r2)}x the HTRs on skeleton #1 and misses {span(d2, dec1)} points more often. "
-  f"H ≤ {CAPS(4)} has {span(r4, dec1)}x the bound\'s, and misses {span(m4)}% of the within-goal DRs.")
-w()
-w(f'The stats below use the "corner-case-aware" bound from [*Advanced DR Bounding*]({DOC}) as the doc has it on 9 Dec 2026, with its +2 for reflected slices. See the doc for details.')
-w()
-w(f'**What is measured.** What the [Annotated DR Solver]({APP_LINK}) does on every DR of the sample with its default options, the way the [example solves]({EXA_LINK}) are made, '
-  'except that all of a DR\'s skeletons are gone through where the solver stops at 8. The solver:')
-w()
-w('- goes through a DR one skeleton at a time. A skeleton and its mirror, the skeleton the other side reads the same solutions on, count as one. '
-  'Skeletons with the DR\'s own quarter turns come before the ones with two more. Among those, the skeleton whose own HTR is nearest goes first, and among skeletons equally far, the one with the most pairs after its first quarter turn.')
-w('- numbers the skeletons that have 2 or more spare moves. Skeletons with three quarter turns in a row are left out.')
-w('- takes to HTR, on each of them, every variant with P ≤ 1 and L+P+S+T+N ≤ G whose HTR is at most G−1 moves away, with step 4 and the premove pass as in section 1.')
-w()
-w('That is the meta of section 1 with two differences: there is no cap on P+S+T, and the HTRs are finished skeleton by skeleton, not in the order of step 6. '
-  'A skeleton is on the solver\'s list when one of its variants with P ≤ 1 fits the spare moves before any bound, so it has its number whether or not the bound leaves anything to finish on it.')
-w()
-w('How to read the columns:')
-w()
-w('- **Limit.** The last row is the solver as it is: the bound, and HTRs at most G−1 moves away. A baseline row is the solver without the bound, where the only N is step 4\'s, with a cap on H, the moves to HTR (a premove counts as one). The skeletons and their order are the same in every row.')
-w('- **Within-goal on #1.** The share of within-goal DRs, the ones whose optimal is within goal, with a within-goal finish on the first skeleton.')
-w('- **Skeletons checked for 75% and for 90%.** How many skeletons it takes, from #1 on, for 75% or 90% of the within-goal DRs to have a within-goal finish on one of them. '
-  'A dash means the limit never gets that far, however many skeletons are checked.')
-w('- **HTRs on skeleton #1.** The HTRs the row\'s limit leaves to finish on the first skeleton, as a median over the within-goal DRs.')
-w('- **Missed within-goal.** The share of within-goal DRs with no within-goal finish on any skeleton.')
-w()
-# the solver's own #K goes by its shortest solution.  The example was read off the solver's output on this DR (10 Dec 2026)
-DIF = "F2 L2 U2 R2 U F2 D2 U' R2 D F2 D'"
-assert any(e['scramble'] == DIF and (e['first_any'], e['first'], e['len_any'], e['found']) == (1, 2, 12, 11) for e in AP['4b2']['differ']), 'another example: run the solver on it'
-ndif = sum(S8[k]['app']['differ'] for k in ORDER); nfound8 = sum(S8[k]['app']['found'] for k in ORDER)
-_run8 = [TAPP[m]['cases'][k]['lim']['app'] for m, k in ALL]
-assert pct(ndif / nfound8, 0) == pct(sum(x['differ'] for x in _run8) / sum(x['found'] for x in _run8), 0), 'the #K share: the records and the run'
-w('The skeleton that counts here is the first one with a within-goal finish. The solver\'s last line, "Found N on skeleton #K", goes by its shortest solution, which can be on a later skeleton. '
-  f"For example, on the 4b2 DR `{DIF}`, skeleton #1 has `U2 L2 U F2 L2 D' L2 B2 U2 F2 B2 L2` (12 moves) and skeleton #2 has `D F2 D' R2 U' B2 U' L2 D2 L2 F2` (11). "
-  f"The solver prints \"Found 11 on skeleton #2\", and this section counts #1. The two differ on {pct(ndif / nfound8, 0)} of the within-goal DRs with a finish on the solver's 8 skeletons.")
-w()
 for m in (2, 3, 4):
     g = GOAL[m]
     w(f'### {m}qt DRs (goal {g})')
@@ -336,12 +212,12 @@ for m in (2, 3, 4):
           + (f"The bound leaves {r:.0f}× fewer HTRs on skeleton #1 than the baseline with the same cap, and finds the same on the same skeletons." if r else
              'The bound finds the same on the same skeletons as the baseline with the same cap.'))
         w()
-        w('| Limit | Within-goal on #1 | Skeletons checked for 75% | Skeletons checked for 90% | HTRs on skeleton #1 (median) | Missed within-goal |')
+        w('| Threshold | Within-goal on first skeleton | HTRs on first skeleton | Misses within-goal solution | Skeletons checked for 75% | Skeletons checked for 90% |')
         w('|---|---|---|---|---|---|')
         for d in (4, 3, 2, 1):
             v = x[f'b{d}']
-            w(f"| Baseline, H ≤ {g - d} | {pct(v['within_any']['1'])} | {med(v['any_p75'])} | {med(v['any_p90'])} | {med(v[HPS])} | {pct(v['miss'])} |")
-        w(f"| **{BN['cca']} bound, H ≤ {g - 1}** | {pct(b1['within_any']['1'])} | {med(b1['any_p75'])} | {med(b1['any_p90'])} | {med(b1[HPS])} | {pct(b1['miss'])} |")
+            w(f"| Baseline, HTR ≤ {g - d} | {pct(v['within_any']['1'])} | {med(v[HPS])} | {pct(v['miss'])} | {med(v['any_p75'])} | {med(v['any_p90'])} |")
+        w(f"| **DR Bounding** | {pct(b1['within_any']['1'])} | {med(b1[HPS])} | {pct(b1['miss'])} | {med(b1['any_p75'])} | {med(b1['any_p90'])} |")
         w()
 
 # ---- found within k skeletons

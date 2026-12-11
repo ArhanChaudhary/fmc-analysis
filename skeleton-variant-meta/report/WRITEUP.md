@@ -74,87 +74,87 @@ Below are stats on how many skeletons must be checked to find a within-goal solu
 
 **4a2** · 376 DRs, 120 within-goal · 7 skeletons with 2 or more spare moves per DR (median). The bound leaves 21× fewer HTRs on skeleton #1 than the baseline with the same cap, and finds the same on the same skeletons.
 
-| Threshold                                      | Within-goal on first skeleton | Skeletons checked for 75% | Skeletons checked for 90% | HTRs on first skeleton | Misses within-goal solution |
-|------------------------------------------------|-------------------------------|---|---|------------------------------------|-----------------------------|
-| Baseline, HTR ≤ 8                              | 60.8%                         | — | — | 24                                 | 34.2%                       |
-| Baseline, HTR ≤ 9                              | 75.0%                         | 1 | — | 82                                 | 14.2%                       |
-| Baseline, HTR ≤ 10                             | 78.3%                         | 1 | 4 | 258                                | 5.8%                        |
-| Baseline, HTR ≤ 11                             | 79.2%                         | 1 | 4 | 512                                | 3.3%                        |
-| **DR Bounding** | 79.2%                         | 1 | 4 | 24                                 | 3.3%                        |
+| Threshold | Within-goal on first skeleton | HTRs on first skeleton | Misses within-goal solution | Skeletons checked for 75% | Skeletons checked for 90% |
+|---|---|---|---|---|---|
+| Baseline, HTR ≤ 8 | 60.8% | 24 | 34.2% | — | — |
+| Baseline, HTR ≤ 9 | 75.0% | 82 | 14.2% | 1 | — |
+| Baseline, HTR ≤ 10 | 78.3% | 258 | 5.8% | 1 | 4 |
+| Baseline, HTR ≤ 11 | 79.2% | 512 | 3.3% | 1 | 4 |
+| **DR Bounding** | 79.2% | 24 | 3.3% | 1 | 4 |
 
 **4b2** · 1,584 DRs, 953 within-goal · 14 skeletons with 2 or more spare moves per DR (median). The bound leaves 18× fewer HTRs on skeleton #1 than the baseline with the same cap, and finds the same on the same skeletons.
 
-| Limit | Within-goal on #1 | Skeletons checked for 75% | Skeletons checked for 90% | HTRs on skeleton #1 (median) | Missed within-goal |
+| Threshold | Within-goal on first skeleton | HTRs on first skeleton | Misses within-goal solution | Skeletons checked for 75% | Skeletons checked for 90% |
 |---|---|---|---|---|---|
-| Baseline, H ≤ 8 | 59.7% | — | — | 24 | 29.4% |
-| Baseline, H ≤ 9 | 64.0% | 5 | — | 70 | 13.9% |
-| Baseline, H ≤ 10 | 66.0% | 3 | 9 | 164 | 4.5% |
-| Baseline, H ≤ 11 | 66.1% | 3 | 8 | 282 | 1.7% |
-| **Corner-case-aware bound, H ≤ 11** | 66.1% | 3 | 8 | 16 | 1.7% |
+| Baseline, HTR ≤ 8 | 59.7% | 24 | 29.4% | — | — |
+| Baseline, HTR ≤ 9 | 64.0% | 70 | 13.9% | 5 | — |
+| Baseline, HTR ≤ 10 | 66.0% | 164 | 4.5% | 3 | 9 |
+| Baseline, HTR ≤ 11 | 66.1% | 282 | 1.7% | 3 | 8 |
+| **DR Bounding** | 66.1% | 16 | 1.7% | 3 | 8 |
 
 ### 3qt DRs (goal 13)
 
 **0c3** · 101 DRs, 15 within-goal (a small sample) · 1 skeleton with 2 or more spare moves per DR (median). The bound leaves 16× fewer HTRs on skeleton #1 than the baseline with the same cap, and finds the same on the same skeletons.
 
-| Limit | Within-goal on #1 | Skeletons checked for 75% | Skeletons checked for 90% | HTRs on skeleton #1 (median) | Missed within-goal |
+| Threshold | Within-goal on first skeleton | HTRs on first skeleton | Misses within-goal solution | Skeletons checked for 75% | Skeletons checked for 90% |
 |---|---|---|---|---|---|
-| Baseline, H ≤ 9 | 66.7% | — | — | 28 | 33.3% |
-| Baseline, H ≤ 10 | 66.7% | — | — | 110 | 33.3% |
-| Baseline, H ≤ 11 | 73.3% | — | — | 296 | 26.7% |
-| Baseline, H ≤ 12 | 86.7% | 1 | — | 1,016 | 13.3% |
-| **Corner-case-aware bound, H ≤ 12** | 86.7% | 1 | — | 62 | 13.3% |
+| Baseline, HTR ≤ 9 | 66.7% | 28 | 33.3% | — | — |
+| Baseline, HTR ≤ 10 | 66.7% | 110 | 33.3% | — | — |
+| Baseline, HTR ≤ 11 | 73.3% | 296 | 26.7% | — | — |
+| Baseline, HTR ≤ 12 | 86.7% | 1,016 | 13.3% | 1 | — |
+| **DR Bounding** | 86.7% | 62 | 13.3% | 1 | — |
 
 **2c3** · 1,048 DRs, 901 within-goal · 29 skeletons with 2 or more spare moves per DR (median). The bound leaves 24× fewer HTRs on skeleton #1 than the baseline with the same cap, and finds the same on the same skeletons.
 
-| Limit | Within-goal on #1 | Skeletons checked for 75% | Skeletons checked for 90% | HTRs on skeleton #1 (median) | Missed within-goal |
+| Threshold | Within-goal on first skeleton | HTRs on first skeleton | Misses within-goal solution | Skeletons checked for 75% | Skeletons checked for 90% |
 |---|---|---|---|---|---|
-| Baseline, H ≤ 9 | 52.2% | 3 | — | 37 | 21.6% |
-| Baseline, H ≤ 10 | 59.6% | 2 | — | 159 | 10.7% |
-| Baseline, H ≤ 11 | 62.8% | 2 | 3 | 577 | 3.6% |
-| Baseline, H ≤ 12 | 63.5% | 2 | 3 | 1,540 | 1.2% |
-| **Corner-case-aware bound, H ≤ 12** | 63.5% | 2 | 3 | 64 | 1.2% |
+| Baseline, HTR ≤ 9 | 52.2% | 37 | 21.6% | 3 | — |
+| Baseline, HTR ≤ 10 | 59.6% | 159 | 10.7% | 2 | — |
+| Baseline, HTR ≤ 11 | 62.8% | 577 | 3.6% | 2 | 3 |
+| Baseline, HTR ≤ 12 | 63.5% | 1,540 | 1.2% | 2 | 3 |
+| **DR Bounding** | 63.5% | 64 | 1.2% | 2 | 3 |
 
 **4c3** · 851 DRs, 511 within-goal · 14 skeletons with 2 or more spare moves per DR (median). The bound leaves 27× fewer HTRs on skeleton #1 than the baseline with the same cap, and finds the same on the same skeletons.
 
-| Limit | Within-goal on #1 | Skeletons checked for 75% | Skeletons checked for 90% | HTRs on skeleton #1 (median) | Missed within-goal |
+| Threshold | Within-goal on first skeleton | HTRs on first skeleton | Misses within-goal solution | Skeletons checked for 75% | Skeletons checked for 90% |
 |---|---|---|---|---|---|
-| Baseline, H ≤ 9 | 43.6% | — | — | 24 | 44.6% |
-| Baseline, H ≤ 10 | 53.8% | 13 | — | 104 | 24.7% |
-| Baseline, H ≤ 11 | 60.1% | 2 | 16 | 352 | 10.0% |
-| Baseline, H ≤ 12 | 60.9% | 2 | 7 | 1,008 | 3.3% |
-| **Corner-case-aware bound, H ≤ 12** | 60.9% | 2 | 7 | 38 | 3.3% |
+| Baseline, HTR ≤ 9 | 43.6% | 24 | 44.6% | — | — |
+| Baseline, HTR ≤ 10 | 53.8% | 104 | 24.7% | 13 | — |
+| Baseline, HTR ≤ 11 | 60.1% | 352 | 10.0% | 2 | 16 |
+| Baseline, HTR ≤ 12 | 60.9% | 1,008 | 3.3% | 2 | 7 |
+| **DR Bounding** | 60.9% | 38 | 3.3% | 2 | 7 |
 
 ### 4qt DRs (goal 14)
 
 **0c4** · 66 DRs, 66 within-goal (a small sample) · 33 skeletons with 2 or more spare moves per DR (median). The bound leaves 38× fewer HTRs on skeleton #1 than the baseline with the same cap, and finds the same on the same skeletons.
 
-| Limit | Within-goal on #1 | Skeletons checked for 75% | Skeletons checked for 90% | HTRs on skeleton #1 (median) | Missed within-goal |
+| Threshold | Within-goal on first skeleton | HTRs on first skeleton | Misses within-goal solution | Skeletons checked for 75% | Skeletons checked for 90% |
 |---|---|---|---|---|---|
-| Baseline, H ≤ 10 | 22.7% | — | — | 12 | 48.5% |
-| Baseline, H ≤ 11 | 31.8% | — | — | 72 | 25.8% |
-| Baseline, H ≤ 12 | 45.5% | 3 | 6 | 334 | 1.5% |
-| Baseline, H ≤ 13 | 45.5% | 3 | 6 | 1,403 | 0.0% |
-| **Corner-case-aware bound, H ≤ 13** | 45.5% | 3 | 6 | 36.5 | 0.0% |
+| Baseline, HTR ≤ 10 | 22.7% | 12 | 48.5% | — | — |
+| Baseline, HTR ≤ 11 | 31.8% | 72 | 25.8% | — | — |
+| Baseline, HTR ≤ 12 | 45.5% | 334 | 1.5% | 3 | 6 |
+| Baseline, HTR ≤ 13 | 45.5% | 1,403 | 0.0% | 3 | 6 |
+| **DR Bounding** | 45.5% | 36.5 | 0.0% | 3 | 6 |
 
 **2c4** · 1,243 DRs, 1,123 within-goal · 33 skeletons with 2 or more spare moves per DR (median). The bound leaves 22× fewer HTRs on skeleton #1 than the baseline with the same cap, and finds the same on the same skeletons.
 
-| Limit | Within-goal on #1 | Skeletons checked for 75% | Skeletons checked for 90% | HTRs on skeleton #1 (median) | Missed within-goal |
+| Threshold | Within-goal on first skeleton | HTRs on first skeleton | Misses within-goal solution | Skeletons checked for 75% | Skeletons checked for 90% |
 |---|---|---|---|---|---|
-| Baseline, H ≤ 10 | 37.0% | 6 | — | 19 | 23.2% |
-| Baseline, H ≤ 11 | 47.2% | 3 | — | 81 | 10.8% |
-| Baseline, H ≤ 12 | 54.4% | 2 | 5 | 313 | 2.8% |
-| Baseline, H ≤ 13 | 56.9% | 2 | 4 | 818 | 1.1% |
-| **Corner-case-aware bound, H ≤ 13** | 56.9% | 2 | 4 | 38 | 1.1% |
+| Baseline, HTR ≤ 10 | 37.0% | 19 | 23.2% | 6 | — |
+| Baseline, HTR ≤ 11 | 47.2% | 81 | 10.8% | 3 | — |
+| Baseline, HTR ≤ 12 | 54.4% | 313 | 2.8% | 2 | 5 |
+| Baseline, HTR ≤ 13 | 56.9% | 818 | 1.1% | 2 | 4 |
+| **DR Bounding** | 56.9% | 38 | 1.1% | 2 | 4 |
 
 **4c4** · 691 DRs, 397 within-goal · 11 skeletons with 2 or more spare moves per DR (median). The bound leaves 27× fewer HTRs on skeleton #1 than the baseline with the same cap, and finds the same on the same skeletons.
 
-| Limit | Within-goal on #1 | Skeletons checked for 75% | Skeletons checked for 90% | HTRs on skeleton #1 (median) | Missed within-goal |
+| Threshold | Within-goal on first skeleton | HTRs on first skeleton | Misses within-goal solution | Skeletons checked for 75% | Skeletons checked for 90% |
 |---|---|---|---|---|---|
-| Baseline, H ≤ 10 | 18.4% | — | — | 6 | 73.0% |
-| Baseline, H ≤ 11 | 33.5% | — | — | 46 | 49.4% |
-| Baseline, H ≤ 12 | 47.1% | 10 | — | 224 | 23.9% |
-| Baseline, H ≤ 13 | 50.4% | 4 | — | 736 | 12.8% |
-| **Corner-case-aware bound, H ≤ 13** | 50.4% | 4 | — | 27 | 12.8% |
+| Baseline, HTR ≤ 10 | 18.4% | 6 | 73.0% | — | — |
+| Baseline, HTR ≤ 11 | 33.5% | 46 | 49.4% | — | — |
+| Baseline, HTR ≤ 12 | 47.1% | 224 | 23.9% | 10 | — |
+| Baseline, HTR ≤ 13 | 50.4% | 736 | 12.8% | 4 | — |
+| **DR Bounding** | 50.4% | 27 | 12.8% | 4 | — |
 
 ### Found within k skeletons
 
