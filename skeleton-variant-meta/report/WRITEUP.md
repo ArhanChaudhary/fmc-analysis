@@ -2,133 +2,85 @@
 
 9 Dec 2026
 
-A meta for finding DR finishes within a certain goal move count, based on [*Advanced DR Bounding*](https://docs.google.com/document/d/13F8HonrKJyHjU9EwfiHDRyY4X77vPriYeaVSrh5guq0).
-The meta is based on the extra moves needed on top of a corner skeleton: any algorithm that solves corners, modulo corner swaps and rotations. Its length L is counted after removing any corner swaps.
-The extra moves are broken down as in the doc:
+This study compares the suggested meta for finding DR finishes from [*Advanced DR Bounding*](https://docs.google.com/document/d/13F8HonrKJyHjU9EwfiHDRyY4X77vPriYeaVSrh5guq0) to a 
+standard approach based on absolute moves to HTR.
 
- - **P**: Additional moves used to reach 2qt
- - **S**: Additional moves used to set up the 2qt trigger
- - **T**: Additional moves in the trigger
- - **N**: Additional moves after reaching HTR 
+We start with a goal move count **G**, which is 12/13/14 for 2qt/3qt/4qt skeletons.
 
-With L the length of the skeleton and G the goal, a solution has L+P+S+T+N moves, and G−L is the number of spare moves.
+Both metas have the same basic structure:
+- Check corner skeletons in order of their shortest HTR  
+- For each skeleton, check all HTRs with move counts within some threshold
+- If a skeleton ends with a quarter turn, also try applying (U) as a pre-move
+- Repeat on inverse
 
-These stats use a goal of 12/13/14 moves for 2qt/3qt/4qt cases, counting the moves from DR to a leave-slice finish.
+The only difference between them is how the threshold is defined. 
 
-**What a skeleton looks like.** Between two quarter turns it has a single half turn, an X2 U2 Y2 sequence, or nothing. Before its first quarter turn it has nothing, X2, U2 X2 or X2 U2 Y2, and after its last one nothing, X2, X2 U2 or X2 U2 Y2 (X and Y are side faces on different axes). Whatever else a solution has is extra moves:
+The **Baseline** uses a fixed move-count threshold.
+A typical choice would be G-4, i.e. up to 8/9/10 for 2qt/3qt/4qt. We also show results for other choices. 
+ 
+## The suggested meta
 
-- `U R2 F2 U` is a 3-move skeleton with T=1. `R2 F2` is `R2` with a corner swap in it (`R2 F2 R2` then `R2`), so the skeleton is `U R2 U`.
-- `U R2 U R2 F2 R2` is also a 3-move skeleton, with N=3.
-- On the 4b2 DR `F2 D' L2 R2 U B2 D R2 D U2 L2`, the solution `L2 U B2 U' F2 D' F2 B2 U F2` has the 8-move skeleton `L2 U B2 U' F2 D' U F2` and T=2: the slice `F2 B2` sits between two quarter turns that have nothing between them in the skeleton (a cancelling pair).
+The meta suggested in [*Advanced DR Bounding*](https://docs.google.com/document/d/13F8HonrKJyHjU9EwfiHDRyY4X77vPriYeaVSrh5guq0) is based on the extra moves used on top of a corner skeleton. 
+It allows at most one extra move before reaching 2qt, and requires that the solution's
+lower bound is ≤ G, where the "corner-case-aware" estimate is used as a lower bound for the 
+extra moves after reaching HTR.
 
-Every corner solution of that shape is a skeleton, with its own L, so a DR has many of them (section 2 counts them). Every solution in these stats is read against its own skeleton, section by section (appendix C).
+The meta is implemented in the [Annotated DR Solver](app/)
 
-**The inverse reads a solution backwards**, so the values swap places:
+### Skeleton definition 
 
-| Skeleton | On normal | On inverse |
+A skeleton is any algorithm that solves corners, modulo corner swaps and rotations. It will have
+
+ - Before the first quarter turn:
+   - nothing, X2, U2 X2, or X2 U2 Y2
+  - Between each quarter turn:
+    - nothing, X2, or X2 U2 Y2
+  - After the final quarter turn:
+    - nothing, X2, X2 U2, or X2 U2 Y2
+
+Examples:
+- `U R2 F2 U` is a 3-move skeleton (`U F2 U'`) with one extra move
+- `U R2 U R2 F2 R2` is a 3-move skeleton (`U R2 U`), with three extra moves
+- `L2 U B2 U' F2 D' F2 B2 U F2` is an 8-move skeleton (`L2 U B2 U' F2 D' D B2`) with two extra moves
+
+
+### Prior chance of within-goal finish
+
+These stats are based on a random sample of 2qt/3qt/4qt DRs, 2,000 of each. This table gives the chance that 
+a corner case has a within-goal solution at all. Of course, it is easy to adjust the goal depending on the situation. 
+
+| Corner case | Within-goal DRs | DRs in the sample |
 |---|---|---|
-| 2qt | (S, T, N) | (N, T, S) |
-| 3qt | (P, S, T, N) | (N, T, S, P) |
-| 4qt | (P, P, S, T, N) | (N, T, S, P, P) |
-| 5qt | (P, P, P, S, T, N) | (N, T, S, P, P, P) |
+| 4b2 | 60.2% | 1,584 |
+| 4a2 | 31.9% | 376 |
+| 2c3 | 86.0% | 1,048 |
+| 4c3 | 60.0% | 851 |
+| 2c4 | 90.3% | 1,243 |
+| 0c3 | 14.9% | 101 |
+| 0c4 | 100.0% | 66 |
+| 4c4 | 57.5% | 691 |
 
-For example, on the 2c3 DR `F2 L2 F2 L2 R2 D' F2 D2 U' B2 D' R2`, the solution `B2 R2 U' B2 U R2 L2 F2 D' R2 L2 F2 B2` has a 6-move skeleton and reads (P, S, T, N) = (1, 0, 2, 4). Its inverse, `B2 F2 L2 R2 D F2 L2 R2 U' B2 U R2 B2`, solves the inverse scramble and reads (4, 2, 0, 1).
+## Comparison stats
 
-## 1. The meta
+Below are stats on how many skeletons must be checked to find a within-goal solution, if possible.
 
-The standard meta, roughly speaking, is to spam HTRs whose length is not too far from the goal, on both normal and inverse.
-You don't want too many extra moves early in the skeleton, and block building is of limited value, because preserving blocks is often incompatible
-with the approach to HTR.  
-
-Here, we formalize the meta in terms of skeletons and their variants. We quantify "not too far from the goal"
-and "too many extra early moves" as follows:
-
-1. **Sort the attempt's DRs by corner case**, shortest skeleton first, in the order of the table below.
-2. **Within a DR, find the skeletons on normal and inverse.** Skeletons with two more quarter turns than the DR count too.
-3. **For each skeleton, take the variants with P ≤ 1 and P+S+T ≤ 5 whose HTR is at most G−1 moves away.** At G moves there is no move left for a finish.
-4. **Leave a variant to the other side when it comes earlier there.** A variant's early extra moves on one side are its late extra moves on the other, so each side only needs the variants with:
-    - N ≥ S on a 2qt skeleton
-    - N ≥ P on a 3qt skeleton
-    - T+N ≥ P on a 4qt skeleton
-    - S+T+N ≥ P on a 5qt skeleton
-5. **Discard a variant when L+P+S+T+N > G**, where N is the bound's N, or the smallest N step 4 allows if that is larger.
-6. **Finish the rest in order of moves to HTR, fewest first**, with the skeletons and the two sides mixed. Among HTRs equally far, take the ones with the most pairs first. Count the corner/edge pairs in the U and D layers right after the variant's last insertion, before the next quarter turn.
-
-For example, a 2qt skeleton of 6 moves has 6 spare moves at goal 12. With step 4, a setup with S=2 can only take a trigger with T ≤ 2, and a setup with S=3 only T=0, whatever the bound says.
-
-The pairs settle which of two HTRs equally far goes first. On the inverse of the 4b2 DR `R2 F2 D F2 R2 D U R2 U R2 B2`, `R2 F2 U L2 F2 D2 R2 U` and `R2 F2 U R2 B2 U2 R2 D'` are variants of the same 5-move skeleton, both with (S, T) = (1, 3), and both reach HTR in 8 moves. There are 8 pairs after `R2 F2 U L2 F2 D2 R2` and 6 after `R2 F2 U R2 B2 U2 R2`, so the first is finished first: `R2 B2` makes it 10 moves. The second can't be finished in fewer than 17.
-
-**A skeleton that ends in HH gets a premove pass as well.** When a skeleton of 3 or more quarter turns ends with its last quarter turn (HH corners), apply that turn as a premove on the other side and NISS. What is left is a one-fewer-qt case with a goal one lower: take its variants with steps 2, 3 and 5. The premove counts as a move to HTR in steps 3 and 6. The skeleton is also checked linearly, as in the steps above. A skeleton that also starts with a quarter turn ends with one on both sides, and gets the pass on both.
-
-Checking a skeleton linearly means going through its variants on the side it is on, with no premove, as in steps 3 to 5. The pass reads the same moves one section later: the last section before 2qt becomes the setup, the setup becomes the trigger, and the trigger becomes the finish. So it gets to solutions that have too many early extra moves on both sides. For example, on the 4b2 DR `U F2 D2 L2 U2 R2 D' L2 D' L2 B2 R2 U'`, the 12-move solution `U R2 B2 L2 U B2 D F2 R2 D2 F2 D` reads (P, P, S, T, N) = (0, 3, 0, 3, 0) on its 4qt skeleton, and the same on inverse: 3 extra moves before 2qt either way. With its last `D` as a premove, what is left reads (P, S, T, N) = (0, 3, 0, 2) on a 3qt skeleton, and steps 3 and 5 let it through.
-
-This is the NISS rule of the Suggested Meta in [*Advanced DR Bounding*](https://docs.google.com/document/d/13F8HonrKJyHjU9EwfiHDRyY4X77vPriYeaVSrh5guq0), with one difference. There the pass takes the place of checking that side linearly. Here the skeleton is still checked linearly as well, because the pass alone loses the solutions that go on after that quarter turn (section 2).
-
-In the **baseline** meta, you do the same without DR Bounding: the only N you have is the one from step 4. The order of step 6 is the same.
-Advanced DR Bounding adds a way to compute N. The stats below show the benefit of using it
-to discard variants. 
-
-The cap of step 3 was chosen by scoring every combination of up to three caps on S, T, N and their partial sums (appendix B). Step 4 cuts the HTRs to finish by 15%. It loses no within-goal DR of the sample. The best two or three caps together finish 5% fewer HTRs than P+S+T ≤ 5 alone without missing more in any corner case, and caps that include N, like S+T+N or T+N, give up more within-goal finishes than they save in HTRs.
-
-### Corner cases
-
-These stats are based on a random sample of 2qt/3qt/4qt DRs, 2,000 of each (1,960 for 2qt; see appendix C). This table gives the chance that 
-a corner case has a within-goal solution, and the chance that the recommended meta will miss it.
-
-| Corner case | Shortest skeleton length | Within-goal DRs | The meta misses a within-goal finish | DRs in the sample |
-|---|---|---|---|---|
-| 4b2 | 3 | 60.2% | 2.2% | 1,584 |
-| 4a2 | 5 | 31.9% | 3.3% | 376 |
-| 2c3 | 5 | 86.0% | 1.8% | 1,048 |
-| 4c3 | 7 | 60.0% | 0.8% | 851 |
-| 2c4 | 7 | 90.3% | 0.4% | 1,243 |
-| 0c3 | 9 | 14.9% | 6.7% | 101 |
-| 0c4 | 9 | 100.0% | 0.0% | 66 |
-| 4c4 | 9 | 57.5% | 0.0% | 691 |
-
-As we'll see below, the miss percentages do not depend on whether you use DR Bounding to prune the search.
-The misses come from the two caps of step 3. Of the 51 within-goal DRs the meta misses in the sample, a second move before 2qt is needed for 23, P+S+T of 6 or more for 21 and both for 0. Section 2 has the rest.
-Extra moves before 2qt on normal are extra moves at the end on inverse, 
-so a cap loses a DR when its solutions need two moves before 2qt on both sides, or more than 5 extra moves before HTR on both sides.
-For example, the 2c3 DR `U L2 U B2 D2 B2 F2 L2 D L2 U F2 U' R2` has a 13-move solution on normal, `L2 U2 F2 L2 U R2 U L2 U' F2 D2 F2 B2`, which reads (P, S, T, N) = (2, 0, 0, 2) on its 9-move skeleton. On inverse, the nearest it gets is `F2 B2 U2 B2 U R2 U' L2 U' R2 B2 D2 L2`, which reads (2, 0, 0, 2) on a 9-move skeleton: 2 extra moves before 2qt again. The meta finds neither, with or without a premove.
-
-## 2. Stats for the recommended meta
-
-Filtering by the DR Bounding lower limit **reduces the number of HTRs to finish on the first skeleton by 16-38x**, with no change in missed within-goal finishes, or in the skeleton they are found on. The bound's N is never more than an HTR's shortest finish, so it only takes away HTRs that are no good.
-
-A cap on the moves to HTR (H) doesn't do the bound's job. Without the bound, H ≤ 10/11/12 for 2qt/3qt/4qt, two below the goal, still has 5-11x the HTRs on skeleton #1 and misses 1.5-13.3 points more often. H ≤ 8/9/10 has 0.2-1.5x the bound's, and misses 22-73% of the within-goal DRs.
-
-The stats below use the "corner-case-aware" bound from [*Advanced DR Bounding*](https://docs.google.com/document/d/13F8HonrKJyHjU9EwfiHDRyY4X77vPriYeaVSrh5guq0) as the doc has it on 9 Dec 2026, with its +2 for reflected slices. See the doc for details.
-
-**What is measured.** What the [Annotated DR Solver](app/) does on every DR of the sample with its default options, the way the [example solves](EXAMPLES.md) are made, except that all of a DR's skeletons are gone through where the solver stops at 8. The solver:
-
-- goes through a DR one skeleton at a time. A skeleton and its mirror, the skeleton the other side reads the same solutions on, count as one. Skeletons with the DR's own quarter turns come before the ones with two more. Among those, the skeleton whose own HTR is nearest goes first, and among skeletons equally far, the one with the most pairs after its first quarter turn.
-- numbers the skeletons that have 2 or more spare moves. Skeletons with three quarter turns in a row are left out.
-- takes to HTR, on each of them, every variant with P ≤ 1 and L+P+S+T+N ≤ G whose HTR is at most G−1 moves away, with step 4 and the premove pass as in section 1.
-
-That is the meta of section 1 with two differences: there is no cap on P+S+T, and the HTRs are finished skeleton by skeleton, not in the order of step 6. A skeleton is on the solver's list when one of its variants with P ≤ 1 fits the spare moves before any bound, so it has its number whether or not the bound leaves anything to finish on it.
-
-How to read the columns:
-
-- **Limit.** The last row is the solver as it is: the bound, and HTRs at most G−1 moves away. A baseline row is the solver without the bound, where the only N is step 4's, with a cap on H, the moves to HTR (a premove counts as one). The skeletons and their order are the same in every row.
-- **Within-goal on #1.** The share of within-goal DRs, the ones whose optimal is within goal, with a within-goal finish on the first skeleton.
-- **Skeletons checked for 75% and for 90%.** How many skeletons it takes, from #1 on, for 75% or 90% of the within-goal DRs to have a within-goal finish on one of them. A dash means the limit never gets that far, however many skeletons are checked.
-- **HTRs on skeleton #1.** The HTRs the row's limit leaves to finish on the first skeleton, as a median over the within-goal DRs.
-- **Missed within-goal.** The share of within-goal DRs with no within-goal finish on any skeleton.
-
-The skeleton that counts here is the first one with a within-goal finish. The solver's last line, "Found N on skeleton #K", goes by its shortest solution, which can be on a later skeleton. For example, on the 4b2 DR `F2 L2 U2 R2 U F2 D2 U' R2 D F2 D'`, skeleton #1 has `U2 L2 U F2 L2 D' L2 B2 U2 F2 B2 L2` (12 moves) and skeleton #2 has `D F2 D' R2 U' B2 U' L2 D2 L2 F2` (11). The solver prints "Found 11 on skeleton #2", and this section counts #1. The two differ on 12% of the within-goal DRs with a finish on the solver's 8 skeletons.
+- **Threshold.** The standard meta with different HTR move-count thresholds, or the DR Bounding meta
+- **Within-goal on first skeleton.** For DRs with a within-goal solution, the chance that it can be found on the first skeleton (the one with the shortest HTR)
+- **HTRs on first skeleton.** The median number of HTRs that the first skeleton has within the threshold
+- **Misses a within-goal solution.** The chance that a within-goal solution does not pass the threshold
+- **Skeletons checked for 75% and for 90%.** How many skeletons it takes, in order of their shortest HTR, to have a 75%/90% chance of finding a within-goal solution, assuming one exists
 
 ### 2qt DRs (goal 12)
 
 **4a2** · 376 DRs, 120 within-goal · 7 skeletons with 2 or more spare moves per DR (median). The bound leaves 21× fewer HTRs on skeleton #1 than the baseline with the same cap, and finds the same on the same skeletons.
 
-| Limit | Within-goal on #1 | Skeletons checked for 75% | Skeletons checked for 90% | HTRs on skeleton #1 (median) | Missed within-goal |
-|---|---|---|---|---|---|
-| Baseline, H ≤ 8 | 60.8% | — | — | 24 | 34.2% |
-| Baseline, H ≤ 9 | 75.0% | 1 | — | 82 | 14.2% |
-| Baseline, H ≤ 10 | 78.3% | 1 | 4 | 258 | 5.8% |
-| Baseline, H ≤ 11 | 79.2% | 1 | 4 | 512 | 3.3% |
-| **Corner-case-aware bound, H ≤ 11** | 79.2% | 1 | 4 | 24 | 3.3% |
+| Threshold                                      | Within-goal on first skeleton | Skeletons checked for 75% | Skeletons checked for 90% | HTRs on first skeleton | Misses within-goal solution |
+|------------------------------------------------|-------------------------------|---|---|------------------------------------|-----------------------------|
+| Baseline, HTR ≤ 8                              | 60.8%                         | — | — | 24                                 | 34.2%                       |
+| Baseline, HTR ≤ 9                              | 75.0%                         | 1 | — | 82                                 | 14.2%                       |
+| Baseline, HTR ≤ 10                             | 78.3%                         | 1 | 4 | 258                                | 5.8%                        |
+| Baseline, HTR ≤ 11                             | 79.2%                         | 1 | 4 | 512                                | 3.3%                        |
+| **DR Bounding** | 79.2%                         | 1 | 4 | 24                                 | 3.3%                        |
 
 **4b2** · 1,584 DRs, 953 within-goal · 14 skeletons with 2 or more spare moves per DR (median). The bound leaves 18× fewer HTRs on skeleton #1 than the baseline with the same cap, and finds the same on the same skeletons.
 
