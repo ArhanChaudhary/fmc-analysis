@@ -1,4 +1,4 @@
-# The skeleton/variant meta: example solves
+# The DR Bounding meta: example solves
 
 9 Dec 2026
 

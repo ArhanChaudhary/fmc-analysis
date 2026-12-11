@@ -79,11 +79,11 @@ Which HTRs are worth finishing when you look for a leave-slice solution from a 2
 
 - [Write-up](dr-variants/): what a search reaches and how fast it finds the solution, the two floors, pairs and HTR-equivalent pairs before HTR, the order of finishing, skeletons, NISS, abandoning, the meta step by step, ten worked scrambles and the claims check. It opens with the short version.
 
-## The skeleton/variant meta
+## The DR Bounding meta
 
-A search meta for DR finishes built on Advanced DR Bounding. On normal and inverse, take the variants of each corner skeleton with P+S+T ≤ 5, at most 1 extra move before 2qt and an HTR at least one move under the goal. Discard the ones whose corner-case-aware bound doesn't fit the goal, and finish the rest shortest HTR first, most pairs first among HTRs equally far. A skeleton that ends in HH gets a premove pass as well. Per corner case, from 4b2 to 4c4: how often it misses a within-goal finish (0–6.7%), how many fewer HTRs it finishes than a search without DR Bounding (11–18×), how soon a finish is found, and what other bounds and caps would change. About 2,000 uniformly random DRs of each kind, every HTR in reach finished exactly.
+The suggested meta of Advanced DR Bounding against the standard meta, for finding a leave-slice finish from a 2qt, 3qt or 4qt DR in 12, 13 or 14. Both check the corner skeletons in order of their shortest HTR, on normal and inverse, with at most 1 extra move before 2qt. The standard meta caps the moves to HTR. The DR Bounding meta takes every HTR at least one move under the goal whose corner-case-aware lower bound fits the goal. It finds as many solutions as the standard meta with the same cap, at the cost of a cap 2–3 moves lower: 16–38× fewer HTRs to check on the first skeleton. About 2,000 uniformly random DRs of each kind.
 
-- [Write-up](skeleton-variant-meta/): the meta step by step, its stats per corner case, where the misses come from, what the cap on the moves to HTR and the premove pass change, the other bounds and caps, and the data and method.
+- [Write-up](skeleton-variant-meta/): DR Meta Comparison. Per corner case, from 4b2 to 4c4: the chance of a within-goal solution on the first skeleton, the HTRs to check on it, the misses and where they come from, the skeletons to check for a 75% or 90% chance, and the doc's three lower bounds side by side.
 - [Example solves](skeleton-variant-meta/examples.html): 46 scrambles from 2c4 to 4a1 solved with the meta, skeleton by skeleton: the 8 skeletons with the fewest moves to HTR, the variants checked on each, the solutions found and some near-misses.
 - [HTR search order and limits](skeleton-variant-meta/order-and-limits.html): what going one skeleton at a time costs against finishing the shortest HTR first, which caps on HTR length keep 95% of the solutions for the fewest HTRs, and how much NISS is needed.
 

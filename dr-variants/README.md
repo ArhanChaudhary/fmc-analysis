@@ -81,11 +81,11 @@ The module is `src/meta.rs`. The other subcommands of `drvar` (`crisp`, `crisp3`
 
 The records (`out/meta/run*.rec`, `run*.ext`, `run*.tsv`, `states*.bin`, `niss*.tsv`) are not in the repository. The links to Discord messages and the 216 cases come from the knowledge base, which is not in the repository either.
 
-## The skeleton/variant meta page (`skeleton-variant-meta/`)
+## The DR Bounding meta: the DR Meta Comparison page (`skeleton-variant-meta/`)
 
-The page [DR Meta Comparison](../skeleton-variant-meta/report/WRITEUP.md) ("The skeleton/variant meta" until 10 Dec 2026) is written from the same samples, with every solution read against its own corner skeleton as (L; P, S, T, N), the numbers of Advanced DR Bounding (version of 9 Dec 2026, with the reflected slices).
+The page [DR Meta Comparison](../skeleton-variant-meta/report/WRITEUP.md) is written from the same samples, with every solution read against its own corner skeleton as (L; P, S, T, N), the numbers of Advanced DR Bounding (version of 9 Dec 2026, with the reflected slices).
 
-Since 10 Dec 2026 the page is a short comparison of the doc's suggested meta with a baseline that has a fixed threshold on the moves to HTR. Its text is written by hand, on the page, and `mkpage_svm.py` keeps a copy of it and fills in the tables: after an edit of the page, `svm_text.py` takes the page's text into the script, or the next rebuild undoes the edit. The tables are read from `trec{M}.json` alone (`trec.py`, `tapp_agg.py`), with `tapp{M}.json`, `tcmp{M}.json` and `tfinal{M}.json` as checks. The other scripts of the table below made the sections the page had before (the meta as six steps, the cap sweep, the order of finishing, the premove pass, the method notes; see the page in the git history) and are kept as they were.
+Since 10 Dec 2026 the page is a short comparison of the doc's suggested meta, the DR Bounding meta, with a baseline that has a fixed threshold on the moves to HTR. Until then the page and the meta were called "the skeleton/variant meta": the folder, the URLs and the comments of the code keep that name. Its text is written by hand, on the page, and `mkpage_svm.py` keeps a copy of it and fills in the tables: after an edit of the page, `svm_text.py` takes the page's text into the script, or the next rebuild undoes the edit. The tables are read from `trec{M}.json` alone (`trec.py`, `tapp_agg.py`), with `tapp{M}.json`, `tcmp{M}.json` and `tfinal{M}.json` as checks. The other scripts of the table below made the sections the page had before (the meta as six steps, the cap sweep, the order of finishing, the premove pass, the method notes; see the page in the git history) and are kept as they were.
 
 | File | What it does |
 |---|---|

@@ -1,4 +1,4 @@
-"""Takes the hand-written text of the skeleton/variant meta page into mkpage_svm.py.
+"""Takes the hand-written text of the DR Meta Comparison page into mkpage_svm.py.
 
 The page's text is edited on the page itself; mkpage_svm.py holds a copy (its strings TOP, MISSES, BOUNDS) and writes it
 out again with the tables.  After an edit of the page, run this on it, then rebuild and compare:

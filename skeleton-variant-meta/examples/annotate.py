@@ -1,5 +1,5 @@
 #!/usr/bin/env python
-"""Annotated example solves with the skeleton/variant meta, in the layout of the "Advanced DR Bounding Examples" doc.
+"""Annotated example solves with the DR Bounding meta, in the layout of the "Advanced DR Bounding Examples" doc.
 
 usage: annotate.py [options] INPUT [INPUT ...]  INPUT: an id as in data/scrambles.jsonl and data/generated.jsonl
                                                 (2c3-01, ...), `all` for all of them, a scramble (any face turns
@@ -1009,7 +1009,7 @@ SAMPLE = """Skeleton #8 based on corner solution D B2 D L2 U R2 B2 U. L=7, 5 spa
             - (B2 L2 B2 L2 U' F2 R2 L2 D) // no good
 """
 
-INTRO = """# The skeleton/variant meta: example solves
+INTRO = """# The DR Bounding meta: example solves
 
 {date}
 
