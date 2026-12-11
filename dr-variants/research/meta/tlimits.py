@@ -18,7 +18,7 @@ the first pass; each by H, most pairs first.  Two passes: at most k HTRs per ske
 the same order.
 
   order   section 1: the HTRs with E <= 5 (normal, inverse, NISS after 1 move) breadth first (by H), depth first
-          (one skeleton at a time), and in two passes with k = 2..6, 8, 10
+          (one skeleton at a time), and in two passes with k = 1..6, 8, 10
   grid    section 2, with FIRST per skeleton (normal, inverse, NISS after 1 move): k, c = E <= k (k = 3..6 or none)
           and H <= c (c = G-5 .. G-1)
   niss    section 3, with FIRST per skeleton, E <= 5 and H <= G-2: no NISS, a NISS after 1 move, after 1-2, after 1-3
@@ -34,7 +34,7 @@ from tcommon import T, BYQT, path
 from torder import places, tier_places
 
 FIRST = 5                         # HTRs per skeleton in the first pass (sections 2 and 3)
-FIRSTS = (0, 2, 3, 4, 5, 6, 8, 10)
+FIRSTS = (0, 1, 2, 3, 4, 5, 6, 8, 10)
 PENK = [3, 4, 5, 6, None]         # P+S+T caps (None: P <= 1 alone)
 DT40 = np.dtype([('dr', '<u4'), ('view', 'u1'), ('lev', 'u1'), ('sid', 'u1'), ('moves', 'u1'), ('total', 'u1'), ('pairs', 'u1'), ('q', 'u1'), ('lc', 'u1'),
                  ('l', 'u1'), ('p', 'u1'), ('s', 'u1'), ('t', 'u1'), ('ipairs', 'u1'), ('ll', 'u1'), ('pad', 'u1', (6,)), ('route', '<u8'), ('lroute', '<u8')])
