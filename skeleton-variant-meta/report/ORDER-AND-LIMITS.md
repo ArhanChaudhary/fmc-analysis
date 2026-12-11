@@ -21,9 +21,9 @@ See [Advanced DR Bounding](https://docs.google.com/document/d/13F8HonrKJyHjU9Ewf
 
 ## Conclusions
 
-- **Shallow first pass** Check up to 5 HTRs on each skeleton before moving to the next one. Then make a second depth-first pass
-- **Both relative and absolute cap on HTR length** Restrict to E ≤ 5 and H ≤ G−2, with ≤ 1 extra move before 2qt
-- **NISS after a single QT is enough for all but 0c3, 4c3, and 4c4**
+- **Shallow first pass** Check up to 3 HTRs on each skeleton before moving to the next one. Then make a second depth-first pass
+- **Both relative and absolute cap on HTR length** Restrict to E ≤ 5 and H ≤ G−1, with ≤ 1 extra move before 2qt. This is not the DR Bounding meta: it ignores the post-HTR lower bound
+- **NISS after a single QT is enough**
 
 ## 1. Breadth vs Depth
 
@@ -41,7 +41,7 @@ For all DRs that have a within-goal solution, we compute
 - **Median place.** How many HTRs must be checked to find the first within-goal finish, median over all DRs
 
 Across all corner cases, a two-pass strategy works best, but the depth matters. Too deep is wasteful,
-while too shallow falls back to overall depth-first. Trying 5 HTRs per skeleton gives the best trade-off, roughly doubling the median place compared to the optimal.
+while too shallow falls back to overall depth-first. Trying 3 HTRs per skeleton gives the best trade-off, roughly doubling the median place compared to the optimal.
 
 ### 2qt DRs (goal 12)
 
@@ -153,11 +153,10 @@ An HTR too close to the goal has a very small chance of hitting the goal. We enf
  - **H < G** Must reach HTR with at least one move to spare
  - **≤ 1 extra move before 2qt** Usually unnecessary because we are checking both directions
 
-We use the k=5, two-pass strategy from section 1 and consider three kinds of additional restrictions
+We use the k=3, two-pass strategy from section 1 and consider two kinds of additional restrictions
 
 - **H** Cap on the total moves to reach HTR
-- **E** Cap on the extra moves to reach HTR
-- **Combined** Cap both separately
+- **E, H** Cap on the extra moves to reach HTR, with H ≤ G−1
 
 For each corner case, the tables below show
 
@@ -167,42 +166,39 @@ For each corner case, the tables below show
 
 The rows in bold are, the loosest restriction that still misses 5% or less.
 
-Across corner cases, a combined restriction gives the best tradeoff: E ≤ 5, H ≤ G−2, which trims the HTR count
-by 2x-4x while keeping misses below 5%.
+Across corner cases, a combined restriction gives the best tradeoff: E ≤ 5, H ≤ G−1, which trims the HTR count
+by up to 2x while keeping misses below 5% in every corner case but 0c3.
+
+Note that this is not the DR Bounding meta of [*DR Meta Comparison*](https://fmc.arhan.sh/skeleton-variant-meta/), because it ignores the post-HTR lower bound:
+that meta also requires that the lower bound on the total solution is ≤ G.
 
 ### 2qt DRs (goal 12)
 
-**4a2** · 376 DRs, 120 within-goal. The tightest restrictions that miss 5% or less: H ≤ 10 (17x the HTRs); E ≤ 4 (28x); and E ≤ 4 with H ≤ 10 (14x).
+**4a2** · 376 DRs, 120 within-goal. The tightest restrictions that miss 5% or less: H ≤ 10 (17x the HTRs) and E ≤ 4 with H ≤ 11 (28x).
 
 | Restriction | HTR count multiplier | Misses within-goal solution | Median place |
 |---|---|---|---|
 | H ≤ 8 | 1x | 29.2% | 11 |
-| H ≤ 9 | 4.7x | 12.5% | 10 |
-| **H ≤ 10** | **17x** | **4.2%** | **9** |
-| H ≤ 11 | 48x | 2.5% | 9 |
-| E ≤ 3 | 13x | 7.5% | 9 |
-| **E ≤ 4** | **28x** | **2.5%** | **9** |
-| E ≤ 5 | 43x | 2.5% | 9 |
-| E ≤ 6 | 48x | 2.5% | 9 |
-| **E ≤ 4, H ≤ 10** | **14x** | **4.2%** | **9** |
-| E ≤ 5, H ≤ 10 | 17x | 4.2% | 9 |
-| E ≤ 6, H ≤ 10 | 17x | 4.2% | 9 |
+| H ≤ 9 | 4.7x | 12.5% | 11 |
+| **H ≤ 10** | **17x** | **4.2%** | **13** |
+| H ≤ 11 | 48x | 2.5% | 14 |
+| E ≤ 3, H ≤ 11 | 13x | 7.5% | 13 |
+| **E ≤ 4, H ≤ 11** | **28x** | **2.5%** | **14** |
+| E ≤ 5, H ≤ 11 | 43x | 2.5% | 14 |
+| E ≤ 6, H ≤ 11 | 48x | 2.5% | 14 |
 
-**4b2** · 1,584 DRs, 953 within-goal. The tightest restrictions that miss 5% or less: H ≤ 10 (17x the HTRs); E ≤ 4 (19x); and E ≤ 5 with H ≤ 10 (11x).
+**4b2** · 1,584 DRs, 953 within-goal. The tightest restrictions that miss 5% or less: H ≤ 10 (17x the HTRs) and E ≤ 4 with H ≤ 11 (19x).
 
 | Restriction | HTR count multiplier | Misses within-goal solution | Median place |
 |---|---|---|---|
-| H ≤ 8 | 1x | 28.3% | 7 |
-| H ≤ 9 | 4.5x | 12.8% | 8 |
-| **H ≤ 10** | **17x** | **3.8%** | **8** |
-| H ≤ 11 | 54x | 0.9% | 8 |
-| E ≤ 3 | 10x | 12.1% | 8 |
-| **E ≤ 4** | **19x** | **3.7%** | **7** |
-| E ≤ 5 | 27x | 2.0% | 8 |
-| E ≤ 6 | 37x | 1.0% | 8 |
-| E ≤ 4, H ≤ 10 | 7.7x | 6.3% | 7 |
-| **E ≤ 5, H ≤ 10** | **11x** | **4.8%** | **8** |
-| E ≤ 6, H ≤ 10 | 15x | 3.8% | 8 |
+| H ≤ 8 | 1x | 28.3% | 6 |
+| H ≤ 9 | 4.5x | 12.8% | 7 |
+| **H ≤ 10** | **17x** | **3.8%** | **7** |
+| H ≤ 11 | 54x | 0.9% | 7 |
+| E ≤ 3, H ≤ 11 | 10x | 12.1% | 8 |
+| **E ≤ 4, H ≤ 11** | **19x** | **3.7%** | **7** |
+| E ≤ 5, H ≤ 11 | 27x | 2.0% | 7 |
+| E ≤ 6, H ≤ 11 | 37x | 1.0% | 7 |
 
 ### 3qt DRs (goal 13)
 
@@ -211,99 +207,80 @@ by 2x-4x while keeping misses below 5%.
 | Restriction | HTR count multiplier | Misses within-goal solution | Median place |
 |---|---|---|---|
 | H ≤ 9 | 1x | 33.3% | 6 |
-| H ≤ 10 | 7.9x | 33.3% | 7 |
-| H ≤ 11 | 33x | 20.0% | 6 |
-| H ≤ 12 | 107x | 6.7% | 6 |
-| E ≤ 3 | 106x | 6.7% | 6 |
-| E ≤ 4 | 107x | 6.7% | 6 |
-| E ≤ 5 | 107x | 6.7% | 6 |
-| E ≤ 6 | 107x | 6.7% | 6 |
-| E ≤ 4, H ≤ 11 | 33x | 20.0% | 6 |
-| E ≤ 5, H ≤ 11 | 33x | 20.0% | 6 |
-| E ≤ 6, H ≤ 11 | 33x | 20.0% | 6 |
+| H ≤ 10 | 7.9x | 33.3% | 6 |
+| H ≤ 11 | 33x | 20.0% | 4 |
+| H ≤ 12 | 107x | 6.7% | 4 |
+| E ≤ 3, H ≤ 12 | 106x | 6.7% | 4 |
+| E ≤ 4, H ≤ 12 | 107x | 6.7% | 4 |
+| E ≤ 5, H ≤ 12 | 107x | 6.7% | 4 |
+| E ≤ 6, H ≤ 12 | 107x | 6.7% | 4 |
 
-**2c3** · 1,048 DRs, 901 within-goal. The tightest restrictions that miss 5% or less: H ≤ 11 (18x the HTRs); E ≤ 4 (21x); and E ≤ 5 with H ≤ 11 (14x).
+**2c3** · 1,048 DRs, 901 within-goal. The tightest restrictions that miss 5% or less: H ≤ 11 (18x the HTRs) and E ≤ 4 with H ≤ 12 (21x).
 
 | Restriction | HTR count multiplier | Misses within-goal solution | Median place |
 |---|---|---|---|
-| H ≤ 9 | 1x | 21.4% | 11 |
-| H ≤ 10 | 4.6x | 10.1% | 12 |
-| **H ≤ 11** | **18x** | **3.4%** | **12** |
-| H ≤ 12 | 60x | 1.0% | 12 |
-| E ≤ 3 | 13x | 9.8% | 12 |
-| **E ≤ 4** | **21x** | **4.1%** | **12** |
-| E ≤ 5 | 32x | 1.8% | 12 |
-| E ≤ 6 | 47x | 1.0% | 12 |
-| E ≤ 4, H ≤ 11 | 8.4x | 6.4% | 12 |
-| **E ≤ 5, H ≤ 11** | **14x** | **3.8%** | **12** |
-| E ≤ 6, H ≤ 11 | 18x | 3.4% | 12 |
+| H ≤ 9 | 1x | 21.4% | 10 |
+| H ≤ 10 | 4.6x | 10.1% | 10 |
+| **H ≤ 11** | **18x** | **3.4%** | **10** |
+| H ≤ 12 | 60x | 1.0% | 10 |
+| E ≤ 3, H ≤ 12 | 13x | 9.8% | 10 |
+| **E ≤ 4, H ≤ 12** | **21x** | **4.1%** | **10** |
+| E ≤ 5, H ≤ 12 | 32x | 1.8% | 10 |
+| E ≤ 6, H ≤ 12 | 47x | 1.0% | 10 |
 
-**4c3** · 851 DRs, 511 within-goal. The tightest restrictions that miss 5% or less: H ≤ 12 (68x the HTRs); and E ≤ 3 (33x). With H ≤ 11 everything misses more than 5%.
+**4c3** · 851 DRs, 511 within-goal. The tightest restrictions that miss 5% or less: H ≤ 12 (68x the HTRs) and E ≤ 3 with H ≤ 12 (33x).
 
 | Restriction | HTR count multiplier | Misses within-goal solution | Median place |
 |---|---|---|---|
 | H ≤ 9 | 1x | 44.4% | 22 |
-| H ≤ 10 | 5.2x | 22.5% | 20 |
-| H ≤ 11 | 21x | 8.2% | 27 |
+| H ≤ 10 | 5.2x | 22.5% | 19 |
+| H ≤ 11 | 21x | 8.2% | 26 |
 | **H ≤ 12** | **68x** | **0.8%** | **31** |
-| **E ≤ 3** | **33x** | **3.3%** | **31** |
-| E ≤ 4 | 54x | 0.8% | 31 |
-| E ≤ 5 | 67x | 0.8% | 30 |
-| E ≤ 6 | 68x | 0.8% | 31 |
-| E ≤ 4, H ≤ 11 | 20x | 8.2% | 27 |
-| E ≤ 5, H ≤ 11 | 21x | 8.2% | 27 |
-| E ≤ 6, H ≤ 11 | 21x | 8.2% | 27 |
+| **E ≤ 3, H ≤ 12** | **33x** | **3.3%** | **31** |
+| E ≤ 4, H ≤ 12 | 54x | 0.8% | 31 |
+| E ≤ 5, H ≤ 12 | 67x | 0.8% | 31 |
+| E ≤ 6, H ≤ 12 | 68x | 0.8% | 31 |
 
 ### 4qt DRs (goal 14)
 
-**0c4** · 66 DRs, 66 within-goal (a small sample). The tightest restrictions that miss 5% or less: H ≤ 12 (31x the HTRs); E ≤ 3 (74x); and E ≤ 3 with H ≤ 12 (28x).
+**0c4** · 66 DRs, 66 within-goal (a small sample). The tightest restrictions that miss 5% or less: H ≤ 12 (31x the HTRs) and E ≤ 3 with H ≤ 13 (74x).
 
 | Restriction | HTR count multiplier | Misses within-goal solution | Median place |
 |---|---|---|---|
-| H ≤ 10 | 1x | 48.5% | 79 |
-| H ≤ 11 | 6.4x | 24.2% | 64 |
-| **H ≤ 12** | **31x** | **1.5%** | **85** |
-| H ≤ 13 | 113x | 0.0% | 86 |
-| **E ≤ 3** | **74x** | **1.5%** | **86** |
-| E ≤ 4 | 102x | 0.0% | 86 |
-| E ≤ 5 | 113x | 0.0% | 86 |
-| E ≤ 6 | 113x | 0.0% | 86 |
-| **E ≤ 3, H ≤ 12** | **28x** | **1.5%** | **79** |
-| E ≤ 4, H ≤ 12 | 31x | 1.5% | 85 |
-| E ≤ 5, H ≤ 12 | 31x | 1.5% | 85 |
-| E ≤ 6, H ≤ 12 | 31x | 1.5% | 85 |
+| H ≤ 10 | 1x | 48.5% | 78 |
+| H ≤ 11 | 6.4x | 24.2% | 51 |
+| **H ≤ 12** | **31x** | **1.5%** | **65** |
+| H ≤ 13 | 113x | 0.0% | 76 |
+| **E ≤ 3, H ≤ 13** | **74x** | **1.5%** | **70** |
+| E ≤ 4, H ≤ 13 | 102x | 0.0% | 76 |
+| E ≤ 5, H ≤ 13 | 113x | 0.0% | 76 |
+| E ≤ 6, H ≤ 13 | 113x | 0.0% | 76 |
 
-**2c4** · 1,243 DRs, 1,123 within-goal. The tightest restrictions that miss 5% or less: H ≤ 12 (20x the HTRs); E ≤ 3 (29x); and E ≤ 4 with H ≤ 12 (16x).
+**2c4** · 1,243 DRs, 1,123 within-goal. The tightest restrictions that miss 5% or less: H ≤ 12 (20x the HTRs) and E ≤ 3 with H ≤ 13 (29x).
 
 | Restriction | HTR count multiplier | Misses within-goal solution | Median place |
 |---|---|---|---|
-| H ≤ 10 | 1x | 23.1% | 16 |
-| H ≤ 11 | 5.0x | 10.0% | 19 |
-| **H ≤ 12** | **20x** | **2.1%** | **20** |
-| H ≤ 13 | 69x | 0.4% | 21 |
-| **E ≤ 3** | **29x** | **3.5%** | **20** |
-| E ≤ 4 | 43x | 0.7% | 21 |
-| E ≤ 5 | 57x | 0.4% | 21 |
-| E ≤ 6 | 67x | 0.4% | 21 |
-| **E ≤ 4, H ≤ 12** | **16x** | **2.2%** | **20** |
-| E ≤ 5, H ≤ 12 | 20x | 2.1% | 20 |
-| E ≤ 6, H ≤ 12 | 20x | 2.1% | 20 |
+| H ≤ 10 | 1x | 23.1% | 13 |
+| H ≤ 11 | 5.0x | 10.0% | 16 |
+| **H ≤ 12** | **20x** | **2.1%** | **16** |
+| H ≤ 13 | 69x | 0.4% | 16 |
+| **E ≤ 3, H ≤ 13** | **29x** | **3.5%** | **16** |
+| E ≤ 4, H ≤ 13 | 43x | 0.7% | 16 |
+| E ≤ 5, H ≤ 13 | 57x | 0.4% | 16 |
+| E ≤ 6, H ≤ 13 | 67x | 0.4% | 16 |
 
-**4c4** · 691 DRs, 397 within-goal. The tightest restrictions that miss 5% or less: H ≤ 13 (162x the HTRs); and E ≤ 3 (129x). With H ≤ 12 everything misses more than 5%.
+**4c4** · 691 DRs, 397 within-goal. The tightest restrictions that miss 5% or less: H ≤ 13 (162x the HTRs) and E ≤ 3 with H ≤ 13 (129x).
 
 | Restriction | HTR count multiplier | Misses within-goal solution | Median place |
 |---|---|---|---|
 | H ≤ 10 | 1x | 70.0% | — |
-| H ≤ 11 | 7.4x | 43.3% | 75 |
-| H ≤ 12 | 39x | 13.1% | 80 |
-| **H ≤ 13** | **162x** | **0.0%** | **81** |
-| **E ≤ 3** | **129x** | **1.0%** | **82** |
-| E ≤ 4 | 155x | 0.0% | 81 |
-| E ≤ 5 | 162x | 0.0% | 81 |
-| E ≤ 6 | 162x | 0.0% | 81 |
-| E ≤ 4, H ≤ 12 | 39x | 13.1% | 80 |
-| E ≤ 5, H ≤ 12 | 39x | 13.1% | 80 |
-| E ≤ 6, H ≤ 12 | 39x | 13.1% | 80 |
+| H ≤ 11 | 7.4x | 43.3% | 72 |
+| H ≤ 12 | 39x | 13.1% | 72 |
+| **H ≤ 13** | **162x** | **0.0%** | **67** |
+| **E ≤ 3, H ≤ 13** | **129x** | **1.0%** | **69** |
+| E ≤ 4, H ≤ 13 | 155x | 0.0% | 67 |
+| E ≤ 5, H ≤ 13 | 162x | 0.0% | 67 |
+| E ≤ 6, H ≤ 13 | 162x | 0.0% | 67 |
 
 ## 3. NISS Strategy
 
@@ -318,40 +295,40 @@ This section shows the effect of different NISS strategies:
 The statistics use the ordering of Section 1 and the restrictions of Section 2. 
 Within each skeleton, the order is: 1) after-1 NISS 2) linear 3) after-2 NISS 4) after-3 NISS 
 
-A NISS after 1 move is important. For most corner cases, it's enough to get the misses below 5%.
-The exceptions are 0c3, 4c3, and 4c4, which get another boost at 1-2 moves.
+A NISS after 1 move is important: it lowers both the misses and the median place in every corner case.
+NISS after more moves adds little: the misses drop by at most 0.8 points (2c3) and the median place stays the same. 0c3 misses 6.7% with any NISS (see Section 1).
 
 | Corner case | NISS | HTR count multiplier | Misses within-goal solution | Median place |
 |---|---|---|---|---|
-| 4b2 | None | 8.9x | 12.5% | 8 |
-| 4b2 | After 1 move | 11x | 4.8% | 8 |
-| 4b2 | After 1-2 moves | 13x | 1.7% | 8 |
-| 4b2 | After 1-3 moves | 15x | 1.5% | 8 |
-| 4a2 | None | 16x | 8.3% | 10 |
-| 4a2 | After 1 move | 17x | 4.2% | 9 |
-| 4a2 | After 1-2 moves | 18x | 2.5% | 9 |
-| 4a2 | After 1-3 moves | 19x | 2.5% | 9 |
-| 2c3 | None | 11x | 7.2% | 16 |
-| 2c3 | After 1 move | 14x | 3.8% | 12 |
-| 2c3 | After 1-2 moves | 17x | 1.9% | 12 |
-| 2c3 | After 1-3 moves | 20x | 1.1% | 12 |
-| 4c3 | None | 16x | 13.9% | 46 |
-| 4c3 | After 1 move | 21x | 8.2% | 27 |
-| 4c3 | After 1-2 moves | 24x | 4.1% | 27 |
-| 4c3 | After 1-3 moves | 26x | 2.7% | 27 |
-| 2c4 | None | 15x | 5.7% | 24 |
-| 2c4 | After 1 move | 20x | 2.1% | 20 |
-| 2c4 | After 1-2 moves | 24x | 0.8% | 20 |
-| 2c4 | After 1-3 moves | 28x | 0.6% | 20 |
-| 0c3 | None | 30x | 46.7% | 257 |
-| 0c3 | After 1 move | 33x | 20.0% | 7 |
-| 0c3 | After 1-2 moves | 37x | 6.7% | 7 |
-| 0c3 | After 1-3 moves | 38x | 6.7% | 7 |
-| 0c4 | None | 22x | 12.1% | 126 |
-| 0c4 | After 1 move | 31x | 1.5% | 84 |
-| 0c4 | After 1-2 moves | 37x | 0.0% | 84 |
-| 0c4 | After 1-3 moves | 41x | 0.0% | 84 |
-| 4c4 | None | 27x | 30.7% | 124 |
-| 4c4 | After 1 move | 39x | 13.1% | 80 |
-| 4c4 | After 1-2 moves | 47x | 5.0% | 80 |
-| 4c4 | After 1-3 moves | 53x | 3.0% | 79 |
+| 4b2 | None | 19x | 7.3% | 8 |
+| 4b2 | After 1 move | 27x | 2.0% | 7 |
+| 4b2 | After 1-2 moves | 35x | 1.5% | 7 |
+| 4b2 | After 1-3 moves | 41x | 1.5% | 7 |
+| 4a2 | None | 39x | 5.8% | 19 |
+| 4a2 | After 1 move | 43x | 2.5% | 13 |
+| 4a2 | After 1-2 moves | 47x | 2.5% | 13 |
+| 4a2 | After 1-3 moves | 49x | 2.5% | 13 |
+| 2c3 | None | 23x | 5.0% | 15 |
+| 2c3 | After 1 move | 32x | 1.8% | 10 |
+| 2c3 | After 1-2 moves | 42x | 1.3% | 10 |
+| 2c3 | After 1-3 moves | 50x | 1.0% | 10 |
+| 4c3 | None | 51x | 5.7% | 52 |
+| 4c3 | After 1 move | 67x | 0.8% | 31 |
+| 4c3 | After 1-2 moves | 81x | 0.8% | 31 |
+| 4c3 | After 1-3 moves | 90x | 0.8% | 31 |
+| 2c4 | None | 42x | 2.9% | 23 |
+| 2c4 | After 1 move | 57x | 0.4% | 16 |
+| 2c4 | After 1-2 moves | 73x | 0.4% | 16 |
+| 2c4 | After 1-3 moves | 88x | 0.3% | 16 |
+| 0c3 | None | 100x | 13.3% | 132 |
+| 0c3 | After 1 move | 107x | 6.7% | 5 |
+| 0c3 | After 1-2 moves | 111x | 6.7% | 5 |
+| 0c3 | After 1-3 moves | 115x | 6.7% | 5 |
+| 0c4 | None | 71x | 4.5% | 157 |
+| 0c4 | After 1 move | 113x | 0.0% | 76 |
+| 0c4 | After 1-2 moves | 144x | 0.0% | 76 |
+| 0c4 | After 1-3 moves | 160x | 0.0% | 76 |
+| 4c4 | None | 103x | 11.8% | 169 |
+| 4c4 | After 1 move | 162x | 0.0% | 69 |
+| 4c4 | After 1-2 moves | 206x | 0.0% | 69 |
+| 4c4 | After 1-3 moves | 234x | 0.0% | 69 |

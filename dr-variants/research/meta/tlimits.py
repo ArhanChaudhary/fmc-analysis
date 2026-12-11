@@ -22,6 +22,7 @@ the same order.
   grid    section 2, with FIRST per skeleton (normal, inverse, NISS after 1 move): k, c = E <= k (k = 3..6 or none)
           and H <= c (c = G-5 .. G-1)
   niss    section 3, with FIRST per skeleton, E <= 5 and H <= G-2: no NISS, a NISS after 1 move, after 1-2, after 1-3
+  niss_g1 the same under E <= 5 and H <= G-1
 
 Per entry: HTRs per DR, reach (within-goal DRs with a within-goal HTR among the kept ones), and how many HTRs are
 finished before 50% and 95% of within-goal DRs have a within-goal finish (None where the kept HTRs don't reach that
@@ -33,7 +34,7 @@ import numpy as np
 from tcommon import T, BYQT, path
 from torder import places, tier_places
 
-FIRST = 5                         # HTRs per skeleton in the first pass (sections 2 and 3)
+FIRST = 3                         # HTRs per skeleton in the first pass (sections 2 and 3)
 FIRSTS = (0, 1, 2, 3, 4, 5, 6, 8, 10)
 PENK = [3, 4, 5, 6, None]         # P+S+T caps (None: P <= 1 alone)
 DT40 = np.dtype([('dr', '<u4'), ('view', 'u1'), ('lev', 'u1'), ('sid', 'u1'), ('moves', 'u1'), ('total', 'u1'), ('pairs', 'u1'), ('q', 'u1'), ('lc', 'u1'),
@@ -124,12 +125,13 @@ if __name__ == '__main__':
             # what the limit of 1 extra move before 2qt takes out: the same with any number of them (H+L <= G-1, any H)
             anyp = oc & one
             R['anyp'] = dict(htr_med=float(np.median(o.per_dr(anyp)[sel])), reach=float(o.found(anyp)[w].mean()) if w.any() else 0.0, found=int(o.found(anyp)[w].sum()))
-            # ---- section 3: NISS, under H <= 5 and H+L <= G-2; a longer start's HTRs never in the first pass
-            cap = oc & pen[5] & (o.wl <= g - 2)
+            # ---- section 3: NISS, under E <= 5 and H <= G-2 (niss) or H <= G-1 (niss_g1); a longer start's HTRs never in the first pass
             opts = [('none', lin), ('n1', o.lev <= 1), ('n2', o.lev <= 2), ('n3', o.lev <= 3)]
-            masks = [cap & k for _, k in opts]
-            ft = tier_places(o, masks, firsts=(FIRST,), late2=True)
-            R['niss'] = {nm: summary(o, mk, sel, w, b[0]) for (nm, _), mk, b in zip(opts, masks, ft)}
+            for nkey, c in (('niss', g - 2), ('niss_g1', g - 1)):
+                cap = oc & pen[5] & (o.wl <= c)
+                masks = [cap & k for _, k in opts]
+                ft = tier_places(o, masks, firsts=(FIRST,), late2=True)
+                R[nkey] = {nm: summary(o, mk, sel, w, b[0]) for (nm, _), mk, b in zip(opts, masks, ft)}
             out[case] = R
             x = R['order']; b = R['grid'][f'5_{g - 1}']; c2 = R['grid'][f'5_{g - 2}']
             print(case, 'order', x['htr_med'], round(x['reach'], 4), {k: (x[k]['p50'], x[k]['p95']) for k in ('len', 'skel', 'two3', 'two5', 'two10')},
