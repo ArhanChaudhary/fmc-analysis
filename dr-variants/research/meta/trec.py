@@ -19,6 +19,9 @@ their mirrors).  This script reads the app's rules (skeleton-variant-meta/exampl
     count the premove in L, wl and total, which gives the app's reading with its goal one lower: the same spare
     moves, the same cap on the moves to HTR, no step 4.
 
+Each line also has, per skeleton and limit, where the skeleton's first within-goal HTR stands when its HTRs are
+checked shortest first (`first`, see ORDER_DOC below): tpass.py reads the two-pass searches off it.
+
 What the records cannot follow: the app hands the HTRs of a left-over DR to the first skeleton that leaves it (by L,
 quarter turns, shape, route) and to no other; a record of rest{M} is on the skeleton its own shortest path spells.
 `tcmp.py` counts where that, or anything else, makes the two differ.
@@ -33,6 +36,11 @@ DTS = np.dtype([('dr', '<u4'), ('side', 'u1'), ('q', 'u1'), ('L', 'u1'), ('last'
                 ('pq', 'u1', (6,)), ('run', 'u1'), ('pad2', 'u1', (5,))])
 assert DTS.itemsize == 40
 PMAX, CCA = 1, 1          # the app's defaults: P <= 1, the corner-case-aware bound (column 1 of `nb`)
+# The order of the HTRs on one skeleton, for a search that takes only some of them before it moves on (tpass.py; the
+# app itself takes them all): fewest moves to HTR first, a premove counted; among those, the ones after a premove before
+# the linear ones; then the most pairs after the last insertion.  HTRs alike in all three share a place.
+ORDER_DOC = 'moves to HTR, premove before linear, most pairs'
+FIRST_FOR = ('b4', 'b3', 'b2', 'b1', 'app', 'simple', 'comp', 'nopass')
 
 
 def limits(t, hh_of_rec):
@@ -95,6 +103,33 @@ def main(m):
         sel &= t.ok
         np.minimum.at(b, rg[sel], t.total[sel].astype(np.int64))
         B[name] = np.where(b == 99, 0, b)
+    # where a skeleton's first within-goal HTR stands when its HTRs are checked shortest first (`ORDER_DOC`): the HTRs
+    # before its place, the HTRs that share the place, and how many of those are within goal (0, 0, 0: none is)
+    assert t.pairs is not None and t.pairs.max() < 64 and t.wl.max() < 64
+    code = t.wl.astype(np.int64) * 128 + np.where(t.pre, 0, 64) + (63 - t.pairs.astype(np.int64))
+    F = {}
+    for name in FIRST_FOR:
+        sel = M[name] & on
+        good = sel & t.ok
+        c0 = np.full(nrow, 1 << 30, np.int64)
+        np.minimum.at(c0, rg[good], code[good])
+        at = c0[rg]
+        has = c0 < (1 << 30)
+        F[name] = (np.where(has, np.bincount(rg[sel & (code < at)], minlength=nrow), 0), np.bincount(rg[sel & (code == at)], minlength=nrow),
+                   np.bincount(rg[good & (code == at)], minlength=nrow))
+        assert ((F[name][2] > 0) == (B[name] > 0)).all() and (F[name][0] + F[name][1] <= N[name]).all()
+    # ... checked on a sample of skeletons by going through their HTRs one at a time
+    rng = np.random.default_rng(1)
+    for name in ('b1', 'app'):
+        have = np.nonzero(N[name] > 0)[0]
+        pick = rng.choice(have, size=min(400, len(have)), replace=False)
+        rows_of = {int(k): [] for k in pick}
+        for r in np.nonzero(M[name] & on & np.isin(rg, pick))[0]: rows_of[int(rg[r])].append(int(r))
+        for k, rows in rows_of.items():
+            place = lambda r: (int(t.wl[r]), not t.pre[r], -int(t.pairs[r]))
+            goods = [place(r) for r in rows if t.ok[r]]
+            want = (0, 0, 0) if not goods else (sum(place(r) < min(goods) for r in rows), sum(place(r) == min(goods) for r in rows), goods.count(min(goods)))
+            assert len(rows) == N[name][k] and want == tuple(int(a[k]) for a in F[name]), (name, k, want, len(rows), int(N[name][k]), [int(a[k]) for a in F[name]], int(B[name][k]))
     gl = np.bincount(rg[listed & on], minlength=nrow)                      # variants listed on the skeleton
     # the left-out skeletons: the shortest within-goal solution the app's limits would find on them
     lb = np.full(nrow, 99, np.int64)
@@ -127,8 +162,9 @@ def main(m):
             lim = {name: [[int(N[name][k]) for k in order], [int(B[name][k]) for k in order]] for name in names}
             lgroups = {int(gid[r]) for r in range(lo, hi) if left[r]}
             lbest = [int(lb[k]) for k in lgroups if lb[k] < 99]
+            first = {name: [[int(a[k]) for a in F[name]] for k in order] for name in FIRST_FOR}
             rec = dict(dr=int(dr), m=m, case=t.case[dr], subset=t.d.subset[dr], goal=g, opt=int(t.d.ls[dr]), scramble=t.d.scramble[dr],
-                       groups=gs, lim=lim, left_out=len(lgroups), left_best=min(lbest) if lbest else 0,
+                       groups=gs, lim=lim, first=first, left_out=len(lgroups), left_best=min(lbest) if lbest else 0,
                        rec_best=int(rb[dr]) if rb[dr] < 99 else 0)
             out.write(json.dumps(rec, separators=(',', ':')) + '\n')
     print(f'{m}qt: {len(t.d)} DRs, {t.n:,} records, {int(live.sum()):,} skeleton sides on the list -> trec{m}.jsonl')
