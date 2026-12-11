@@ -1,188 +1,381 @@
 # HTR search order and limits
 
-11 Dec 2026
+24 Nov 2026
 
-## Overview
+This is an analysis of different metas for prioritizing HTRs when searching for a DR finish.
+The key decisions that the meta needs to make are:
+ - **Breadth vs depth**: how many HTRs to check on a skeleton before moving to another skeleton
+ - **Length restriction**: limits on the HTRs to check
+ - **NISS strategy**: when to use NISS
 
-This study looks at how many HTRs to check on a skeleton before moving to another skeleton.
-It uses the sample, the skeletons and the two metas of [DR Meta Comparison](./): a random sample of 2qt/3qt/4qt DRs, 2,000 of each, a goal move count **G** of
-12/13/14, and corner skeletons checked in order of their shortest HTR.
+The analysis is based on a sample of 2,000 random DRs for each 2qt/3qt/4qt corner case. The goal is
+to find leave-slice in 12/13/14 for 2qt/3qt/4qt.
 
-Two orders are compared:
-- **Depth first** Check all of a skeleton's HTRs within the threshold, then move to the next skeleton. This is the order used in DR Meta Comparison
-- **Two pass** Check up to k HTRs on each skeleton, then go through the skeletons a second time for the HTRs that are left
+The analysis uses the following definitions:
+ - **G** goal total move count to leave-slice: 12, 13, or 14
+ - **L** length of the corner skeleton
+ - **E** extra moves that must be added to the corner skeleton to reach HTR
+ - **H** total moves to reach HTR
 
-On a skeleton, HTRs are checked shortest first. Among HTRs of the same length, those after a (U) pre-move come before the others, then those with more pairs.
-
-Each order is shown for two thresholds:
-- **Baseline** HTR in ≤ G-1
-- **DR Bounding** HTR in ≤ G-1, and the corner-case-aware lower bound on the total solution is ≤ G
-
-The order does not change which solutions can be found, and these two thresholds find the same ones. The chance of missing a within-goal solution
-is the one given in DR Meta Comparison for each corner case.
+See [Advanced DR Bounding](https://docs.google.com/document/d/13F8HonrKJyHjU9EwfiHDRyY4X77vPriYeaVSrh5guq0/edit?usp=sharing) for definition of a corner skeleton, its length, and extra moves. In that doc's notation, E=P+S+T
 
 ## Conclusions
 
-- **Depth first checks the fewest skeletons.** With DR Bounding it finds 75% of the within-goal solutions within 1-4 skeletons and 90% within 3-8, with 16-64 HTRs on the first skeleton
-- **A shallow first pass takes more skeletons.** With DR Bounding and 10 HTRs per skeleton, 75% takes 2-13 skeletons and 90% takes 7-37
-- **DR Bounding helps the first pass.** With 5 HTRs per skeleton, 75% takes 2-23 skeletons with DR Bounding and 2-36 with the Baseline
-- **The (U) pre-move finds solutions that are otherwise missed.** Without it, the chance of missing a within-goal solution is 2.9% to 25.2%, with it 0.0% to 13.3%
+- **Shallow first pass** Check up to 5 HTRs on each skeleton before moving to the next one. Then make a second depth-first pass
+- **Both relative and absolute cap on HTR length** Restrict to E ≤ 5 and H ≤ G−2, with ≤ 1 extra move before 2qt
+- **NISS after a single QT is enough for all but 0c3, 4c3, and 4c4**
 
-## Breadth vs depth
+## 1. Breadth vs Depth
 
-The tables show:
+Finishing the shortest HTR first should find a solution soonest. But that order mixes the skeletons, and by hand it is easier to go through one skeleton at a time.
+This section measures what that costs by comparing three strategies:
 
-- **Threshold.** The Baseline with HTR ≤ G-1, or the DR Bounding meta
-- **Order.** Depth first, or two pass with up to k HTRs per skeleton in the first pass
-- **Within-goal on first skeleton.** The chance that an existing within-goal solution is found on the first skeleton, among the HTRs checked there in the first pass
-- **HTRs on first skeleton.** The median number of HTRs checked on the first skeleton in the first pass
-- **Skeletons checked for 75% or 90%.** How many skeletons it takes to have a 75% or 90% chance of finding a within-goal solution. Each skeleton returned to in the second pass counts as one more skeleton. A skeleton with no HTRs left is not returned to
+- **Breadth first** Strict ordering by H, mixing together all skeletons on both sides. The a-priori optimal ordering
+- **Depth first** Order skeletons by L, then check all of a skeleton's HTRs before moving to the next
+- **Two pass** Order skeletons by L, then check up to k HTRs per skeleton. Finish with a depth-first second pass through the skeletons
+
+The HTRs found include linear in both directions, plus NISS after an initial U move.
+
+For all DRs that have a within-goal solution, we compute
+
+- **Median place.** How many HTRs must be checked to find the first within-goal finish, median over all DRs
+- **HTRs to finish for 95%.** How many HTRs have to be finished to have a 95% chance of finding a within-goal finish. 0c3 never reaches 95%.
+
+Across all corner cases, a two-pass strategy works best, but the depth matters. Too deep is wasteful,
+while too shallow falls back to overall depth-first. Trying 5 HTRs per skeleton gives the best trade-off, roughly doubling both numbers compared to the optimal.
 
 ### 2qt DRs (goal 12)
 
-#### 4a2
+**4a2** · 376 DRs, 120 within-goal · E ≤ 5, H ≤ 11 · 12 skeletons per DR (median) · reach 97.5%. Depth first puts the first solution at place 13 instead of 7. Of the two-pass orders, 4 per skeleton has the best median place (9), and 8 per skeleton needs the fewest HTRs for 95% (203, against 188 breadth first).
 
-| Threshold | Order | Within-goal on first skeleton | HTRs on first skeleton | Skeletons checked for 75% | Skeletons checked for 90% |
-|---|---|---|---|---|---|
-| Baseline, HTR ≤ 11 | Depth first | 79.2% | 512 | 1 | 4 |
-| Baseline, HTR ≤ 11 | Two pass, 3 per skeleton | 28.8% | 3 | 8 | 10 |
-| Baseline, HTR ≤ 11 | Two pass, 5 per skeleton | 40.9% | 5 | 8 | 10 |
-| Baseline, HTR ≤ 11 | Two pass, 10 per skeleton | 57.2% | 10 | 6 | 9 |
-| Baseline, HTR ≤ 11 | Two pass, 20 per skeleton | 64.8% | 20 | 4 | 8 |
-| **DR Bounding** | Depth first | 79.2% | 24 | 1 | 4 |
-| **DR Bounding** | Two pass, 3 per skeleton | 37.3% | 3 | 8 | 9 |
-| **DR Bounding** | Two pass, 5 per skeleton | 47.6% | 5 | 8 | 9 |
-| **DR Bounding** | Two pass, 10 per skeleton | 64.5% | 10 | 4 | 8 |
-| **DR Bounding** | Two pass, 20 per skeleton | 73.3% | 20 | 2 | 7 |
+| Order | Median place | HTRs to finish for 95% |
+|---|---|---|
+| Breadth first | 7 | 188 |
+| Depth first | 13 | 1,250 |
+| Two pass, 2 per skeleton | 19 | 637 |
+| Two pass, 3 per skeleton | 13 | 649 |
+| Two pass, 4 per skeleton | 9 | 340 |
+| Two pass, 5 per skeleton | 9 | 269 |
+| Two pass, 6 per skeleton | 9 | 267 |
+| Two pass, 8 per skeleton | 10 | 203 |
+| Two pass, 10 per skeleton | 11 | 207 |
 
-#### 4b2
+**4b2** · 1,584 DRs, 953 within-goal · E ≤ 5, H ≤ 11 · 26 skeletons per DR (median) · reach 98.0%. Depth first puts the first solution at place 23 instead of 4. Of the two-pass orders, 3 per skeleton has the best median place (7), and 10 per skeleton needs the fewest HTRs for 95% (332, against 206 breadth first).
 
-| Threshold | Order | Within-goal on first skeleton | HTRs on first skeleton | Skeletons checked for 75% | Skeletons checked for 90% |
-|---|---|---|---|---|---|
-| Baseline, HTR ≤ 11 | Depth first | 66.1% | 282 | 3 | 8 |
-| Baseline, HTR ≤ 11 | Two pass, 3 per skeleton | 42.5% | 3 | 15 | 20 |
-| Baseline, HTR ≤ 11 | Two pass, 5 per skeleton | 49.4% | 5 | 11 | 18 |
-| Baseline, HTR ≤ 11 | Two pass, 10 per skeleton | 56.0% | 10 | 6 | 15 |
-| Baseline, HTR ≤ 11 | Two pass, 20 per skeleton | 60.0% | 20 | 5 | 11 |
-| **DR Bounding** | Depth first | 66.1% | 16 | 3 | 8 |
-| **DR Bounding** | Two pass, 3 per skeleton | 45.7% | 3 | 10 | 16 |
-| **DR Bounding** | Two pass, 5 per skeleton | 52.3% | 5 | 7 | 15 |
-| **DR Bounding** | Two pass, 10 per skeleton | 58.6% | 10 | 5 | 11 |
-| **DR Bounding** | Two pass, 20 per skeleton | 62.8% | 16 | 4 | 9 |
+| Order | Median place | HTRs to finish for 95% |
+|---|---|---|
+| Breadth first | 4 | 206 |
+| Depth first | 23 | 1,002 |
+| Two pass, 2 per skeleton | 8 | 664 |
+| Two pass, 3 per skeleton | 7 | 600 |
+| Two pass, 4 per skeleton | 7 | 559 |
+| Two pass, 5 per skeleton | 8 | 448 |
+| Two pass, 6 per skeleton | 8 | 428 |
+| Two pass, 8 per skeleton | 10 | 336 |
+| Two pass, 10 per skeleton | 11 | 332 |
 
 ### 3qt DRs (goal 13)
 
-#### 0c3
+**0c3** · 101 DRs, 15 within-goal (a small sample) · E ≤ 5, H ≤ 12 · 4 skeletons per DR (median) · reach 93.3%. Depth first puts the first solution at place 17 instead of 5. Of the two-pass orders, 3 per skeleton has the best median place (4).
 
-| Threshold | Order | Within-goal on first skeleton | HTRs on first skeleton | Skeletons checked for 75% | Skeletons checked for 90% |
-|---|---|---|---|---|---|
-| Baseline, HTR ≤ 12 | Depth first | 86.7% | 1,016 | 1 | — |
-| Baseline, HTR ≤ 12 | Two pass, 3 per skeleton | 49.5% | 3 | 2 | — |
-| Baseline, HTR ≤ 12 | Two pass, 5 per skeleton | 57.8% | 5 | 2 | — |
-| Baseline, HTR ≤ 12 | Two pass, 10 per skeleton | 66.7% | 10 | 2 | — |
-| Baseline, HTR ≤ 12 | Two pass, 20 per skeleton | 73.3% | 20 | 2 | — |
-| **DR Bounding** | Depth first | 86.7% | 62 | 1 | — |
-| **DR Bounding** | Two pass, 3 per skeleton | 63.3% | 3 | 2 | — |
-| **DR Bounding** | Two pass, 5 per skeleton | 66.7% | 5 | 2 | — |
-| **DR Bounding** | Two pass, 10 per skeleton | 73.3% | 10 | 2 | — |
-| **DR Bounding** | Two pass, 20 per skeleton | 73.3% | 20 | 2 | — |
+The analysis only extends skeletons to 2 extra qt, and 1 of the 15 within-goal DRs needs more, so the success rate stops at 93.3% and 95% is never reached.
 
-#### 2c3
+| Order | Median place | HTRs to finish for 95% |
+|---|---|---|
+| Breadth first | 5 | — |
+| Depth first | 17 | — |
+| Two pass, 2 per skeleton | 15 | — |
+| Two pass, 3 per skeleton | 4 | — |
+| Two pass, 4 per skeleton | 5 | — |
+| Two pass, 5 per skeleton | 6 | — |
+| Two pass, 6 per skeleton | 7 | — |
+| Two pass, 8 per skeleton | 9 | — |
+| Two pass, 10 per skeleton | 11 | — |
 
-| Threshold | Order | Within-goal on first skeleton | HTRs on first skeleton | Skeletons checked for 75% | Skeletons checked for 90% |
-|---|---|---|---|---|---|
-| Baseline, HTR ≤ 12 | Depth first | 63.5% | 1,540 | 2 | 3 |
-| Baseline, HTR ≤ 12 | Two pass, 3 per skeleton | 33.5% | 3 | 23 | 36 |
-| Baseline, HTR ≤ 12 | Two pass, 5 per skeleton | 38.5% | 5 | 18 | 32 |
-| Baseline, HTR ≤ 12 | Two pass, 10 per skeleton | 46.2% | 10 | 4 | 27 |
-| Baseline, HTR ≤ 12 | Two pass, 20 per skeleton | 51.2% | 20 | 3 | 21 |
-| **DR Bounding** | Depth first | 63.5% | 64 | 2 | 3 |
-| **DR Bounding** | Two pass, 3 per skeleton | 36.5% | 3 | 17 | 30 |
-| **DR Bounding** | Two pass, 5 per skeleton | 42.3% | 5 | 8 | 26 |
-| **DR Bounding** | Two pass, 10 per skeleton | 49.8% | 10 | 3 | 18 |
-| **DR Bounding** | Two pass, 20 per skeleton | 55.9% | 20 | 2 | 11 |
+**2c3** · 1,048 DRs, 901 within-goal · E ≤ 5, H ≤ 12 · 63 skeletons per DR (median) · reach 98.2%. Depth first puts the first solution at place 69 instead of 6. Of the two-pass orders, 2 per skeleton has the best median place (10), and 10 per skeleton needs the fewest HTRs for 95% (685, against 427 breadth first).
 
-#### 4c3
+| Order | Median place | HTRs to finish for 95% |
+|---|---|---|
+| Breadth first | 6 | 427 |
+| Depth first | 69 | 1,804 |
+| Two pass, 2 per skeleton | 10 | 1,289 |
+| Two pass, 3 per skeleton | 10 | 1,056 |
+| Two pass, 4 per skeleton | 11 | 990 |
+| Two pass, 5 per skeleton | 12 | 926 |
+| Two pass, 6 per skeleton | 14 | 861 |
+| Two pass, 8 per skeleton | 17 | 858 |
+| Two pass, 10 per skeleton | 20 | 685 |
 
-| Threshold | Order | Within-goal on first skeleton | HTRs on first skeleton | Skeletons checked for 75% | Skeletons checked for 90% |
-|---|---|---|---|---|---|
-| Baseline, HTR ≤ 12 | Depth first | 60.9% | 1,008 | 2 | 7 |
-| Baseline, HTR ≤ 12 | Two pass, 3 per skeleton | 25.8% | 3 | 19 | 25 |
-| Baseline, HTR ≤ 12 | Two pass, 5 per skeleton | 31.5% | 5 | 15 | 25 |
-| Baseline, HTR ≤ 12 | Two pass, 10 per skeleton | 39.1% | 10 | 12 | 21 |
-| Baseline, HTR ≤ 12 | Two pass, 20 per skeleton | 44.4% | 20 | 9 | 19 |
-| **DR Bounding** | Depth first | 60.9% | 38 | 2 | 7 |
-| **DR Bounding** | Two pass, 3 per skeleton | 32.6% | 3 | 12 | 22 |
-| **DR Bounding** | Two pass, 5 per skeleton | 39.2% | 5 | 9 | 19 |
-| **DR Bounding** | Two pass, 10 per skeleton | 48.8% | 10 | 7 | 16 |
-| **DR Bounding** | Two pass, 20 per skeleton | 54.1% | 20 | 4 | 11 |
+**4c3** · 851 DRs, 511 within-goal · E ≤ 5, H ≤ 12 · 37 skeletons per DR (median) · reach 99.2%. Depth first puts the first solution at place 118 instead of 15. Of the two-pass orders, 4 per skeleton has the best median place (30), and 10 per skeleton needs the fewest HTRs for 95% (1,142, against 565 breadth first).
+
+| Order | Median place | HTRs to finish for 95% |
+|---|---|---|
+| Breadth first | 15 | 565 |
+| Depth first | 118 | 2,383 |
+| Two pass, 2 per skeleton | 33 | 1,731 |
+| Two pass, 3 per skeleton | 31 | 1,523 |
+| Two pass, 4 per skeleton | 30 | 1,428 |
+| Two pass, 5 per skeleton | 31 | 1,256 |
+| Two pass, 6 per skeleton | 32 | 1,229 |
+| Two pass, 8 per skeleton | 35 | 1,221 |
+| Two pass, 10 per skeleton | 41 | 1,142 |
 
 ### 4qt DRs (goal 14)
 
-#### 0c4
+**0c4** · 66 DRs, 66 within-goal (a small sample) · E ≤ 5, H ≤ 13 · 134 skeletons per DR (median) · reach 100.0%. Depth first puts the first solution at place 894 instead of 40. Of the two-pass orders, 2 per skeleton has the best median place (72), and 5 per skeleton needs the fewest HTRs for 95% (2,790, against 600 breadth first).
 
-| Threshold | Order | Within-goal on first skeleton | HTRs on first skeleton | Skeletons checked for 75% | Skeletons checked for 90% |
-|---|---|---|---|---|---|
-| Baseline, HTR ≤ 13 | Depth first | 45.5% | 1,403 | 3 | 6 |
-| Baseline, HTR ≤ 13 | Two pass, 3 per skeleton | 9.1% | 3 | 37 | 39 |
-| Baseline, HTR ≤ 13 | Two pass, 5 per skeleton | 10.9% | 5 | 36 | 39 |
-| Baseline, HTR ≤ 13 | Two pass, 10 per skeleton | 15.1% | 10 | 34 | 39 |
-| Baseline, HTR ≤ 13 | Two pass, 20 per skeleton | 20.9% | 20 | 34 | 39 |
-| **DR Bounding** | Depth first | 45.5% | 36.5 | 3 | 6 |
-| **DR Bounding** | Two pass, 3 per skeleton | 10.5% | 3 | 34 | 39 |
-| **DR Bounding** | Two pass, 5 per skeleton | 15.0% | 5 | 23 | 39 |
-| **DR Bounding** | Two pass, 10 per skeleton | 19.9% | 10 | 9 | 37 |
-| **DR Bounding** | Two pass, 20 per skeleton | 31.0% | 20 | 6 | 34 |
+| Order | Median place | HTRs to finish for 95% |
+|---|---|---|
+| Breadth first | 40 | 600 |
+| Depth first | 894 | 4,984 |
+| Two pass, 2 per skeleton | 72 | 3,510 |
+| Two pass, 3 per skeleton | 76 | 3,356 |
+| Two pass, 4 per skeleton | 88 | 3,236 |
+| Two pass, 5 per skeleton | 86 | 2,790 |
+| Two pass, 6 per skeleton | 85 | 2,855 |
+| Two pass, 8 per skeleton | 98 | 3,022 |
+| Two pass, 10 per skeleton | 96 | 3,162 |
 
-#### 2c4
+**2c4** · 1,243 DRs, 1,123 within-goal · E ≤ 5, H ≤ 13 · 98 skeletons per DR (median) · reach 99.6%. Depth first puts the first solution at place 241 instead of 9. Of the two-pass orders, 2 per skeleton has the best median place (16), and 10 per skeleton needs the fewest HTRs for 95% (950, against 350 breadth first).
 
-| Threshold | Order | Within-goal on first skeleton | HTRs on first skeleton | Skeletons checked for 75% | Skeletons checked for 90% |
-|---|---|---|---|---|---|
-| Baseline, HTR ≤ 13 | Depth first | 56.9% | 818 | 2 | 4 |
-| Baseline, HTR ≤ 13 | Two pass, 3 per skeleton | 20.9% | 3 | 26 | 41 |
-| Baseline, HTR ≤ 13 | Two pass, 5 per skeleton | 25.3% | 5 | 20 | 38 |
-| Baseline, HTR ≤ 13 | Two pass, 10 per skeleton | 32.7% | 10 | 6 | 29 |
-| Baseline, HTR ≤ 13 | Two pass, 20 per skeleton | 38.1% | 20 | 4 | 21 |
-| **DR Bounding** | Depth first | 56.9% | 38 | 2 | 4 |
-| **DR Bounding** | Two pass, 3 per skeleton | 24.5% | 3 | 15 | 35 |
-| **DR Bounding** | Two pass, 5 per skeleton | 30.9% | 5 | 5 | 27 |
-| **DR Bounding** | Two pass, 10 per skeleton | 39.6% | 10 | 4 | 7 |
-| **DR Bounding** | Two pass, 20 per skeleton | 49.4% | 20 | 3 | 5 |
+| Order | Median place | HTRs to finish for 95% |
+|---|---|---|
+| Breadth first | 9 | 350 |
+| Depth first | 241 | 2,605 |
+| Two pass, 2 per skeleton | 16 | 1,815 |
+| Two pass, 3 per skeleton | 16 | 1,587 |
+| Two pass, 4 per skeleton | 18 | 1,470 |
+| Two pass, 5 per skeleton | 20 | 1,268 |
+| Two pass, 6 per skeleton | 21 | 1,164 |
+| Two pass, 8 per skeleton | 25 | 1,013 |
+| Two pass, 10 per skeleton | 29 | 950 |
 
-#### 4c4
+**4c4** · 691 DRs, 397 within-goal · E ≤ 5, H ≤ 13 · 73 skeletons per DR (median) · reach 100.0%. Depth first puts the first solution at place 236 instead of 39. Of the two-pass orders, 3 per skeleton has the best median place (67), and 10 per skeleton needs the fewest HTRs for 95% (1,128, against 584 breadth first).
 
-| Threshold | Order | Within-goal on first skeleton | HTRs on first skeleton | Skeletons checked for 75% | Skeletons checked for 90% |
-|---|---|---|---|---|---|
-| Baseline, HTR ≤ 13 | Depth first | 50.4% | 736 | 4 | — |
-| Baseline, HTR ≤ 13 | Two pass, 3 per skeleton | 10.2% | 3 | 21 | — |
-| Baseline, HTR ≤ 13 | Two pass, 5 per skeleton | 13.0% | 5 | 20 | — |
-| Baseline, HTR ≤ 13 | Two pass, 10 per skeleton | 17.8% | 10 | 18 | — |
-| Baseline, HTR ≤ 13 | Two pass, 20 per skeleton | 23.7% | 20 | 14 | — |
-| **DR Bounding** | Depth first | 50.4% | 27 | 4 | — |
-| **DR Bounding** | Two pass, 3 per skeleton | 14.9% | 3 | 15 | — |
-| **DR Bounding** | Two pass, 5 per skeleton | 21.2% | 5 | 14 | — |
-| **DR Bounding** | Two pass, 10 per skeleton | 31.7% | 10 | 13 | — |
-| **DR Bounding** | Two pass, 20 per skeleton | 42.5% | 20 | 7 | — |
+| Order | Median place | HTRs to finish for 95% |
+|---|---|---|
+| Breadth first | 39 | 584 |
+| Depth first | 236 | 2,242 |
+| Two pass, 2 per skeleton | 70 | 1,696 |
+| Two pass, 3 per skeleton | 67 | 1,593 |
+| Two pass, 4 per skeleton | 77 | 1,539 |
+| Two pass, 5 per skeleton | 81 | 1,406 |
+| Two pass, 6 per skeleton | 91 | 1,406 |
+| Two pass, 8 per skeleton | 97 | 1,163 |
+| Two pass, 10 per skeleton | 102 | 1,128 |
 
-## NISS
+## 2. Length Restrictions
 
-Both metas apply (U) as a pre-move when a skeleton ends with a quarter turn. This table shows the DR Bounding meta, depth first, with and without the pre-move.
+An HTR too close to the goal has a very small chance of hitting the goal. We enforce these limits always, including for the analysis in Section 1:
+ - **H < G** Must reach HTR with at least one move to spare
+ - **≤ 1 extra move before 2qt** Usually unnecessary because we are checking both directions
 
-| Corner case | Pre-move | Within-goal on first skeleton | HTRs on first skeleton | Misses within-goal solution | Skeletons checked for 75% | Skeletons checked for 90% |
-|---|---|---|---|---|---|---|
-| 4b2 | None | 66.1% | 16 | 7.5% | 4 | 11 |
-| 4b2 | (U) | 66.1% | 16 | 1.7% | 3 | 8 |
-| 4a2 | None | 79.2% | 24 | 5.0% | 1 | 4 |
-| 4a2 | (U) | 79.2% | 24 | 3.3% | 1 | 4 |
-| 2c3 | None | 63.4% | 41 | 2.9% | 2 | 3 |
-| 2c3 | (U) | 63.5% | 64 | 1.2% | 2 | 3 |
-| 4c3 | None | 60.1% | 30 | 8.4% | 2 | 11 |
-| 4c3 | (U) | 60.9% | 38 | 3.3% | 2 | 7 |
-| 2c4 | None | 53.4% | 26 | 3.3% | 2 | 5 |
-| 2c4 | (U) | 56.9% | 38 | 1.1% | 2 | 4 |
-| 0c3 | None | 80.0% | 40 | 20.0% | 1 | — |
-| 0c3 | (U) | 86.7% | 62 | 13.3% | 1 | — |
-| 0c4 | None | 43.9% | 27 | 6.1% | 4 | 16 |
-| 0c4 | (U) | 45.5% | 36.5 | 0.0% | 3 | 6 |
-| 4c4 | None | 45.3% | 19 | 25.2% | — | — |
-| 4c4 | (U) | 50.4% | 27 | 12.8% | 4 | — |
+We use the k=5, two-pass strategy from section 1 and consider three kinds of additional restrictions
+
+- **H** Cap on the total moves to reach HTR
+- **E** Cap on the extra moves to reach HTR
+- **Combined** Cap both separately
+
+For each corner case, the tables below show
+
+- **Reach.** The fraction of within-goal finishes that satisfy the restriction
+- **Median place.** How many HTRs must be checked to find the first within-goal finish. A dash means fewer than half of the within-goal DRs are reached
+
+The rows in bold are, the loosest restriction that still has 95% reach.
+
+Across corner cases, a combined restriction gives the best tradeoff: E ≤ 5, H ≤ G−2, which trims the HTR count
+by 2x-4x while keeping reach above 95%.
+
+### 2qt DRs (goal 12)
+
+**4a2** · 376 DRs, 120 within-goal. The tightest restrictions with 95% reach: H ≤ 10; E ≤ 4; and E ≤ 4 with H ≤ 10.
+
+| Restriction | Reach | Median place |
+|---|---|---|
+| H ≤ 7 | 42.5% | — |
+| H ≤ 8 | 70.8% | 11 |
+| H ≤ 9 | 87.5% | 10 |
+| **H ≤ 10** | **95.8%** | **9** |
+| H ≤ 11 | 97.5% | 9 |
+| E ≤ 3 | 92.5% | 9 |
+| **E ≤ 4** | **97.5%** | **9** |
+| E ≤ 5 | 97.5% | 9 |
+| E ≤ 6 | 97.5% | 9 |
+| **E ≤ 4, H ≤ 10** | **95.8%** | **9** |
+| E ≤ 5, H ≤ 10 | 95.8% | 9 |
+| E ≤ 6, H ≤ 10 | 95.8% | 9 |
+
+**4b2** · 1,584 DRs, 953 within-goal. The tightest restrictions with 95% reach: H ≤ 10; E ≤ 4; and E ≤ 5 with H ≤ 10.
+
+| Restriction | Reach | Median place |
+|---|---|---|
+| H ≤ 7 | 56.0% | 6 |
+| H ≤ 8 | 71.7% | 7 |
+| H ≤ 9 | 87.2% | 8 |
+| **H ≤ 10** | **96.2%** | **8** |
+| H ≤ 11 | 99.1% | 8 |
+| E ≤ 3 | 87.9% | 8 |
+| **E ≤ 4** | **96.3%** | **7** |
+| E ≤ 5 | 98.0% | 8 |
+| E ≤ 6 | 99.0% | 8 |
+| E ≤ 4, H ≤ 10 | 93.7% | 7 |
+| **E ≤ 5, H ≤ 10** | **95.2%** | **8** |
+| E ≤ 6, H ≤ 10 | 96.2% | 8 |
+
+### 3qt DRs (goal 13)
+
+**0c3** · 101 DRs, 15 within-goal (a small sample). No restriction reaches 95% of the within-goal DRs here, so no row is in bold.
+
+| Restriction | Reach | Median place |
+|---|---|---|
+| H ≤ 8 | 33.3% | — |
+| H ≤ 9 | 66.7% | 6 |
+| H ≤ 10 | 66.7% | 7 |
+| H ≤ 11 | 80.0% | 6 |
+| H ≤ 12 | 93.3% | 6 |
+| E ≤ 3 | 93.3% | 6 |
+| E ≤ 4 | 93.3% | 6 |
+| E ≤ 5 | 93.3% | 6 |
+| E ≤ 6 | 93.3% | 6 |
+| E ≤ 4, H ≤ 11 | 80.0% | 6 |
+| E ≤ 5, H ≤ 11 | 80.0% | 6 |
+| E ≤ 6, H ≤ 11 | 80.0% | 6 |
+
+**2c3** · 1,048 DRs, 901 within-goal. The tightest restrictions with 95% reach: H ≤ 11; E ≤ 4; and E ≤ 5 with H ≤ 11.
+
+| Restriction | Reach | Median place |
+|---|---|---|
+| H ≤ 8 | 61.9% | 10 |
+| H ≤ 9 | 78.6% | 11 |
+| H ≤ 10 | 89.9% | 12 |
+| **H ≤ 11** | **96.6%** | **12** |
+| H ≤ 12 | 99.0% | 12 |
+| E ≤ 3 | 90.2% | 12 |
+| **E ≤ 4** | **95.9%** | **12** |
+| E ≤ 5 | 98.2% | 12 |
+| E ≤ 6 | 99.0% | 12 |
+| E ≤ 4, H ≤ 11 | 93.6% | 12 |
+| **E ≤ 5, H ≤ 11** | **96.2%** | **12** |
+| E ≤ 6, H ≤ 11 | 96.6% | 12 |
+
+**4c3** · 851 DRs, 511 within-goal. The tightest restrictions with 95% reach: H ≤ 12; and E ≤ 3. With H ≤ 11 nothing reaches 95%.
+
+| Restriction | Reach | Median place |
+|---|---|---|
+| H ≤ 8 | 32.3% | — |
+| H ≤ 9 | 55.6% | 22 |
+| H ≤ 10 | 77.5% | 20 |
+| H ≤ 11 | 91.8% | 27 |
+| **H ≤ 12** | **99.2%** | **31** |
+| **E ≤ 3** | **96.7%** | **31** |
+| E ≤ 4 | 99.2% | 31 |
+| E ≤ 5 | 99.2% | 30 |
+| E ≤ 6 | 99.2% | 31 |
+| E ≤ 4, H ≤ 11 | 91.8% | 27 |
+| E ≤ 5, H ≤ 11 | 91.8% | 27 |
+| E ≤ 6, H ≤ 11 | 91.8% | 27 |
+
+### 4qt DRs (goal 14)
+
+**0c4** · 66 DRs, 66 within-goal (a small sample). The tightest restrictions with 95% reach: H ≤ 12; E ≤ 3; and E ≤ 3 with H ≤ 12.
+
+| Restriction | Reach | Median place |
+|---|---|---|
+| H ≤ 9 | 18.2% | — |
+| H ≤ 10 | 51.5% | 79 |
+| H ≤ 11 | 75.8% | 64 |
+| **H ≤ 12** | **98.5%** | **85** |
+| H ≤ 13 | 100.0% | 86 |
+| **E ≤ 3** | **98.5%** | **86** |
+| E ≤ 4 | 100.0% | 86 |
+| E ≤ 5 | 100.0% | 86 |
+| E ≤ 6 | 100.0% | 86 |
+| **E ≤ 3, H ≤ 12** | **98.5%** | **79** |
+| E ≤ 4, H ≤ 12 | 98.5% | 85 |
+| E ≤ 5, H ≤ 12 | 98.5% | 85 |
+| E ≤ 6, H ≤ 12 | 98.5% | 85 |
+
+**2c4** · 1,243 DRs, 1,123 within-goal. The tightest restrictions with 95% reach: H ≤ 12; E ≤ 3; and E ≤ 4 with H ≤ 12.
+
+| Restriction | Reach | Median place |
+|---|---|---|
+| H ≤ 9 | 54.2% | 16 |
+| H ≤ 10 | 76.9% | 16 |
+| H ≤ 11 | 90.0% | 19 |
+| **H ≤ 12** | **97.9%** | **20** |
+| H ≤ 13 | 99.6% | 21 |
+| **E ≤ 3** | **96.5%** | **20** |
+| E ≤ 4 | 99.3% | 21 |
+| E ≤ 5 | 99.6% | 21 |
+| E ≤ 6 | 99.6% | 21 |
+| **E ≤ 4, H ≤ 12** | **97.8%** | **20** |
+| E ≤ 5, H ≤ 12 | 97.9% | 20 |
+| E ≤ 6, H ≤ 12 | 97.9% | 20 |
+
+**4c4** · 691 DRs, 397 within-goal. The tightest restrictions with 95% reach: H ≤ 13; and E ≤ 3. With H ≤ 12 nothing reaches 95%.
+
+| Restriction | Reach | Median place |
+|---|---|---|
+| H ≤ 9 | 7.1% | — |
+| H ≤ 10 | 30.0% | — |
+| H ≤ 11 | 56.7% | 75 |
+| H ≤ 12 | 86.9% | 80 |
+| **H ≤ 13** | **100.0%** | **81** |
+| **E ≤ 3** | **99.0%** | **82** |
+| E ≤ 4 | 100.0% | 81 |
+| E ≤ 5 | 100.0% | 81 |
+| E ≤ 6 | 100.0% | 81 |
+| E ≤ 4, H ≤ 12 | 86.9% | 80 |
+| E ≤ 5, H ≤ 12 | 86.9% | 80 |
+| E ≤ 6, H ≤ 12 | 86.9% | 80 |
+
+## 3. NISS Strategy
+
+The search strategy used above always uses linear search on both normal and inverse, and also checks NISS for skeletons that begin or end with a qt.
+This section shows the effect of different NISS strategies:
+
+- **None** No NISS on any skeleton
+- **After 1 move** NISS only after a single qt (as in Sections 1 and 2)
+- **After 1-2 moves** Also NISS after `X2 U`
+- **After 1-3 moves** Also NISS after `U X2 U`
+
+The statistics use the ordering of Section 1 and the restrictions of Section 2. 
+Within each skeleton, the order is: 1) after-1 NISS 2) linear 3) after-2 NISS 4) after-3 NISS 
+
+A NISS after 1 move is important. For most corner cases, it's enough to get the reach above 95%.
+The exceptions are 0c3, 4c3, and 4c4, which get another boost at 1-2 moves.
+
+| Corner case | NISS | Reach | Median place |
+|---|---|---|---|
+| 4b2 | None | 87.5% | 8 |
+| 4b2 | After 1 move | 95.2% | 8 |
+| 4b2 | After 1-2 moves | 98.3% | 8 |
+| 4b2 | After 1-3 moves | 98.5% | 8 |
+| 4a2 | None | 91.7% | 10 |
+| 4a2 | After 1 move | 95.8% | 9 |
+| 4a2 | After 1-2 moves | 97.5% | 9 |
+| 4a2 | After 1-3 moves | 97.5% | 9 |
+| 2c3 | None | 92.8% | 16 |
+| 2c3 | After 1 move | 96.2% | 12 |
+| 2c3 | After 1-2 moves | 98.1% | 12 |
+| 2c3 | After 1-3 moves | 98.9% | 12 |
+| 4c3 | None | 86.1% | 46 |
+| 4c3 | After 1 move | 91.8% | 27 |
+| 4c3 | After 1-2 moves | 95.9% | 27 |
+| 4c3 | After 1-3 moves | 97.3% | 27 |
+| 2c4 | None | 94.3% | 24 |
+| 2c4 | After 1 move | 97.9% | 20 |
+| 2c4 | After 1-2 moves | 99.2% | 20 |
+| 2c4 | After 1-3 moves | 99.4% | 20 |
+| 0c3 | None | 53.3% | 257 |
+| 0c3 | After 1 move | 80.0% | 7 |
+| 0c3 | After 1-2 moves | 93.3% | 7 |
+| 0c3 | After 1-3 moves | 93.3% | 7 |
+| 0c4 | None | 87.9% | 126 |
+| 0c4 | After 1 move | 98.5% | 84 |
+| 0c4 | After 1-2 moves | 100.0% | 84 |
+| 0c4 | After 1-3 moves | 100.0% | 84 |
+| 4c4 | None | 69.3% | 124 |
+| 4c4 | After 1 move | 86.9% | 80 |
+| 4c4 | After 1-2 moves | 95.0% | 80 |
+| 4c4 | After 1-3 moves | 97.0% | 79 |
