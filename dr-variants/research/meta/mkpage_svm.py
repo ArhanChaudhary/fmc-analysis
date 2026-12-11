@@ -1,8 +1,8 @@
 """Writes the skeleton/variant meta page (skeleton-variant-meta/report/WRITEUP.md).
 
-The page's text is written by hand and is kept here as it stands on the page (edited there on 10 Dec 2026): the strings
-TOP, MISSES and BOUNDS.  A rebuild writes them out again, so a change made on the page has to be made here too, or it
-is lost.  This script fills in the tables and the numbers the text quotes (the {...} of the strings).
+The page's text is written by hand, on the page, and is kept here as it stands there: the strings TOP, MISSES and
+BOUNDS.  A rebuild writes them out again, so after an edit of the page run svm_text.py on it, which takes its text
+into these strings.  This script fills in the tables and the numbers the text quotes (the {...} of the strings).
 
 The numbers are what the solver app (skeleton-variant-meta/examples/annotate.py) does on every DR of the sample with
 its default options, on every skeleton of its list where it stops at 8: ../out/meta/trec{2,3,4}.json (trec.py and
@@ -90,12 +90,12 @@ def text(block, **fill):
 
 # ------------------------------------------------------------------------------------------------------- the page's text
 # down to the per-case tables; only the rows of the within-goal table are read from the data
-TOP = r'''# The skeleton/variant meta
+TOP = r'''# DR Meta Comparison
 
 9 Dec 2026
 
-This study compares the suggested meta for finding DR finishes from [*Advanced DR Bounding*]({DOC}) to a 
-standard approach based on absolute moves to HTR.
+This study compares the two metas for finding DR finishes, based on a random sample of 2qt/3qt/4qt DRs, 2,000 of each.  
+The **Baseline** represents the standard meta. The other is the suggested meta from [*Advanced DR Bounding*]({DOC}).
 
 We start with a goal move count **G**, which is 12/13/14 for 2qt/3qt/4qt skeletons.
 
@@ -111,18 +111,15 @@ Both metas discard HTRs using > 1 extra move in the approach to 2qt. Because we 
 this does not significantly raise the chance of missing a within-goal solution, but significantly
 reduces the number of HTRs to check.
 
-The difference between the metas is how the threshold is defined. The **Baseline** uses a fixed move-count threshold
-between G-4 and G-1. Using G-4 implies an 8/9/10-move HTR for 2qt/3qt/4qt. Higher thresholds
+The **Baseline** is based on the absolute moves to HTR. It enforces HTR in ≤ G-4, which corresponds
+to 8/9/10-move HTR for 2qt/3qt/4qt. Higher thresholds, up to G-1, are also shown. These 
 decrease the chance of missing a within-goal solution, but increase the number of 
 HTRs that must be checked. 
  
-## The DR Bounding suggested meta
-
-The meta suggested in [*Advanced DR Bounding*]({DOC}) is based on the extra moves used on top of a corner skeleton. 
-It enforces moves to HTR ≤ G-1, but also requires that the lower bound on the total solution (given by DR Bounding)
-is ≤ G, using the "corner-case-aware" estimate defined in the doc.
-
-The DR Bounding suggested meta is implemented in the [Annotated DR Solver]({APP})
+The **DR Bounding** meta is based on extra moves added to the corner skeleton. 
+It enforces HTR in ≤ G-1, but also requires that the lower bound on the total solution
+is ≤ G, using the "corner-case-aware" estimate defined in the doc. This meta is implemented in the [Annotated DR Solver]({APP}), 
+with configurable options for these thresholds
 
 ### Skeleton definition 
 
@@ -143,8 +140,7 @@ Examples:
 
 ### Prior chance of within-goal finish
 
-These stats are based on a random sample of 2qt/3qt/4qt DRs, 2,000 of each. This table gives the chance that 
-a corner case has a within-goal solution at all. Of course, it is easy to adjust the goal depending on the situation. 
+This table gives the chance that a corner case has a within-goal solution at all. 
 
 | Corner case | Within-goal DRs | DRs in the sample |
 |---|---|---|
@@ -152,17 +148,19 @@ a corner case has a within-goal solution at all. Of course, it is easy to adjust
 
 ## Comparison stats
 
-Below are stats on how many skeletons must be checked to find a within-goal solution, if possible.
+Below are stats on how many skeletons must be checked to find a within-goal solution, if one exists.
+
+The tables show:
 
 - **Threshold.** The standard meta with different HTR move-count thresholds, or the DR Bounding meta
-- **Within-goal on first skeleton.** For DRs with a within-goal solution, the chance that it can be found on the first skeleton (the one with the shortest HTR)
+- **Within-goal on first skeleton.** The chance that a within-goal solution exists on the first skeleton (the one with the shortest HTR)
 - **HTRs on first skeleton.** The median number of HTRs that the first skeleton has within the threshold
-- **Misses a within-goal solution.** The chance that a within-goal solution does not pass the threshold
-- **Skeletons checked for 75% and for 90%.** How many skeletons it takes, in order of their shortest HTR, to have a 75%/90% chance of finding a within-goal solution, assuming one exists
+- **Misses a within-goal solution.** The chance that a within-goal solution cannot be found using the meta
+- **Skeletons checked for 75% or 90%.** How many skeletons it takes, in order of their shortest HTR, to have a 75% or 90% chance of finding a within-goal solution
 '''
 MISSES = r'''### Where the misses come from
 
-Here we show the reason why the suggested meta misses an existing within-bound solution. We include the effect
+Here we show the reason why the DR Bounding meta misses an existing within-bound solution. We include the effect
 of not checking skeletons with two additional qt, even though the metas allow them
 '''
 BOUNDS = r'''### Varying the lower-bound rules
@@ -200,23 +198,19 @@ for m in (2, 3, 4):
 
 # ------------------------------------------------------------------------------------------------------- where the misses come from
 # Shares of the within-goal DRs.  "Needs two extra qt": found, but on no skeleton with the DR's own quarter turns.
-# The columns after "Missed": what a missed DR needs (checked above against the run and against tfinal.py).
+# The columns after "Missed": what a missed DR needs (checked above against the run and against tfinal.py).  They add
+# up to "Missed" but for the DRs that need a skeleton with three quarter turns in a row, which the solver skips as well
+# (one 4b2 DR of the sample): the page has no column for those.
 text(MISSES)
 w('| Corner case | Needs two extra qt | Missed | Needs a second pre-2qt move | Needs four extra qt | Needs a skeleton of length ≥ G-1 |')
 w('|---|---|---|---|---|---|')
-run3 = []
 for k in ORDER:
     x = LIM[k]['app']; n = max(x['wg'], 1); y = x['why']
     two = x['found'] - AP[k]['opts_all']['no_ext']['found']
     assert two >= 0
-    if y.get('run3'): run3.append((k, y['run3']))
     w(f"| {k} | {pct(two / n)} | {pct(x['miss'])} | {pct(y.get('p2', 0) / n)} | {pct(y.get('outside', 0) / n)} | {pct(y.get('spare', 0) / n)} |")
 w()
-w('Cells are shares of the within-goal DRs. The DRs of the first column are found, but only on a skeleton with two extra qt. '
-  'The three columns after Missed add up to it, up to rounding'
-  + (', except for ' + ', '.join(f"{'one' if n == 1 else n} {k} DR{'s' if n != 1 else ''}" for k, n in run3)
-     + f" that need{'s' if sum(n for _, n in run3) == 1 else ''} a skeleton with three quarter turns in a row, which the solver skips as well." if run3 else '.'))
-w()
+assert sum(LIM[k]['app']['why'].get('run3', 0) for k in ORDER) <= 1, 'more DRs missed for three quarter turns in a row: the table needs a column for them'
 
 # ------------------------------------------------------------------------------------------------------- varying the lower-bound rules
 # the three bounds of the doc in the solver's place, HTR <= G-1 each: the HTRs they leave on the first skeleton
