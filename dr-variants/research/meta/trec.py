@@ -100,6 +100,10 @@ def main(m):
     lb = np.full(nrow, 99, np.int64)
     sel = M['app'] & left[i] & t.ok
     np.minimum.at(lb, rg[sel], t.total[sel].astype(np.int64))
+    # the shortest within-goal solution among all of a DR's records, whatever its P and its skeleton (0: none, so the
+    # DR's within-goal solutions are on skeletons with four or more quarter turns more than the DR)
+    rb = np.full(t.ndr + 1, 99, np.int64)
+    np.minimum.at(rb, t.dr[t.ok], t.total[t.ok].astype(np.int64))
     hexr = [format(int(r), 'x') for r in s['route']]
     start = np.searchsorted(s['dr'], np.arange(t.ndr + 1))
     sub = t.d.subset if 'subset' in t.d else None
@@ -124,7 +128,8 @@ def main(m):
             lgroups = {int(gid[r]) for r in range(lo, hi) if left[r]}
             lbest = [int(lb[k]) for k in lgroups if lb[k] < 99]
             rec = dict(dr=int(dr), m=m, case=t.case[dr], subset=t.d.subset[dr], goal=g, opt=int(t.d.ls[dr]), scramble=t.d.scramble[dr],
-                       groups=gs, lim=lim, left_out=len(lgroups), left_best=min(lbest) if lbest else 0)
+                       groups=gs, lim=lim, left_out=len(lgroups), left_best=min(lbest) if lbest else 0,
+                       rec_best=int(rb[dr]) if rb[dr] < 99 else 0)
             out.write(json.dumps(rec, separators=(',', ':')) + '\n')
     print(f'{m}qt: {len(t.d)} DRs, {t.n:,} records, {int(live.sum()):,} skeleton sides on the list -> trec{m}.jsonl')
 

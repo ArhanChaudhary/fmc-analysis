@@ -10,6 +10,7 @@ We start with a goal move count **G**, which is 12/13/14 for 2qt/3qt/4qt skeleto
 Both metas have the same basic structure:
 - Check corner skeletons in order of their shortest HTR
   - Include skeletons with up to 2 extra qt
+  - Skip skeletons of length ≥ G-1
 - For each skeleton, check all HTRs with move counts within some threshold
 - If a skeleton ends with a quarter turn, also try applying (U) as a pre-move
 - Repeat on inverse
@@ -165,23 +166,92 @@ Below are stats on how many skeletons must be checked to find a within-goal solu
 Here we show the reason why the suggested meta misses an existing within-bound solution. We include the effect
 of not checking skeletons with two additional qt, even though the metas allow them
 
-| Corner case | Needs two extra qt | Missed | Needs a second pre-2qt move | Needs four extra qt |
-|---|--------------------------------|---|---|---|
+| Corner case | Needs two extra qt | Missed | Needs a second pre-2qt move | Needs four extra qt | Needs a skeleton of length ≥ G-1 |
+|---|---|---|---|---|---|
+| 4b2 | 32.2% | 1.7% | 0.7% | 0.2% | 0.6% |
+| 4a2 | 17.5% | 3.3% | 0.0% | 2.5% | 0.8% |
+| 2c3 | 7.9% | 1.2% | 1.0% | 0.0% | 0.2% |
+| 4c3 | 21.1% | 3.3% | 0.6% | 0.2% | 2.5% |
+| 2c4 | 1.7% | 1.1% | 0.4% | 0.0% | 0.7% |
+| 0c3 | 0.0% | 13.3% | 0.0% | 6.7% | 6.7% |
+| 0c4 | 6.1% | 0.0% | 0.0% | 0.0% | 0.0% |
+| 4c4 | 21.2% | 12.8% | 0.0% | 0.0% | 12.8% |
+
+Cells are shares of the within-goal DRs. The DRs of the first column are found, but only on a skeleton with two extra qt. The three columns after Missed add up to it, up to rounding, except for one 4b2 DR that needs a skeleton with three quarter turns in a row, which the solver skips as well.
 
 ### Varying the lower-bound rules
 
 [*Advanced DR Bounding*](https://docs.google.com/document/d/13F8HonrKJyHjU9EwfiHDRyY4X77vPriYeaVSrh5guq0) doc 
 defines three estimates for the lower bound: simple, corner-case-aware, and comprehensive. We have chosen
-the middle one. Simple prunes the HTRs by a factor of 5-7x over the baseline, corner-case-aware by 4-8x over simple,
-and comprehensive by 2x over corner-case-aware, each at the cost of more complicated recognition.
+the middle one. Simple prunes the HTRs by a factor of 4-10x over the baseline, corner-case-aware by 2-5x over simple,
+and comprehensive by 1.5-2.1x over corner-case-aware, each at the cost of more complicated recognition.
 
-### 2qt DRs (goal 12)
+#### 2qt DRs (goal 12)
 
-**4a2** · 376 DRs, 120 within-goal. Corner-case-aware makes a finished HTR 17.3× likelier to be within goal than the baseline does; comprehensive adds 1.9× on top.
+**4a2** · 376 DRs, 120 within-goal. Corner-case-aware leaves 2.2× fewer HTRs on the first skeleton than simple, and comprehensive 1.5× fewer again.
 
 | Bound | HTRs on first skeleton | Chance of missing a within-goal finish |
-|---|-------------------------------------------------|---|---|
-| Simple | 43                                              | 1 in 94 | 8.3% |
-| **Corner-case-aware** | 12                                              | 1 in 25 | 3.3% |
-| Comprehensive | 6                                               | 1 in 13 | 3.3% |
+|---|---|---|
+| Simple | 52 | 8.3% |
+| **Corner-case-aware** | 24 | 3.3% |
+| Comprehensive | 16 | 3.3% |
 
+**4b2** · 1,584 DRs, 953 within-goal. Corner-case-aware leaves 2× fewer HTRs on the first skeleton than simple, and comprehensive 1.6× fewer again.
+
+| Bound | HTRs on first skeleton | Chance of missing a within-goal finish |
+|---|---|---|
+| Simple | 32 | 1.8% |
+| **Corner-case-aware** | 16 | 1.7% |
+| Comprehensive | 10 | 1.7% |
+
+#### 3qt DRs (goal 13)
+
+**0c3** · 101 DRs, 15 within-goal (a small sample). Corner-case-aware leaves 4× fewer HTRs on the first skeleton than simple, and comprehensive 1.8× fewer again.
+
+| Bound | HTRs on first skeleton | Chance of missing a within-goal finish |
+|---|---|---|
+| Simple | 249 | 13.3% |
+| **Corner-case-aware** | 62 | 13.3% |
+| Comprehensive | 34 | 13.3% |
+
+**2c3** · 1,048 DRs, 901 within-goal. Corner-case-aware leaves 5× fewer HTRs on the first skeleton than simple, and comprehensive 2.1× fewer again.
+
+| Bound | HTRs on first skeleton | Chance of missing a within-goal finish |
+|---|---|---|
+| Simple | 294 | 1.3% |
+| **Corner-case-aware** | 64 | 1.2% |
+| Comprehensive | 31 | 1.2% |
+
+**4c3** · 851 DRs, 511 within-goal. Corner-case-aware leaves 4× fewer HTRs on the first skeleton than simple, and comprehensive 1.9× fewer again.
+
+| Bound | HTRs on first skeleton | Chance of missing a within-goal finish |
+|---|---|---|
+| Simple | 150 | 4.1% |
+| **Corner-case-aware** | 38 | 3.3% |
+| Comprehensive | 20 | 3.3% |
+
+#### 4qt DRs (goal 14)
+
+**0c4** · 66 DRs, 66 within-goal (a small sample). Corner-case-aware leaves 5× fewer HTRs on the first skeleton than simple, and comprehensive 2.1× fewer again.
+
+| Bound | HTRs on first skeleton | Chance of missing a within-goal finish |
+|---|---|---|
+| Simple | 174.5 | 0.0% |
+| **Corner-case-aware** | 36.5 | 0.0% |
+| Comprehensive | 17 | 0.0% |
+
+**2c4** · 1,243 DRs, 1,123 within-goal. Corner-case-aware leaves 5× fewer HTRs on the first skeleton than simple, and comprehensive 2× fewer again.
+
+| Bound | HTRs on first skeleton | Chance of missing a within-goal finish |
+|---|---|---|
+| Simple | 172 | 1.4% |
+| **Corner-case-aware** | 38 | 1.1% |
+| Comprehensive | 19 | 1.1% |
+
+**4c4** · 691 DRs, 397 within-goal. Corner-case-aware leaves 5× fewer HTRs on the first skeleton than simple, and comprehensive 2.1× fewer again.
+
+| Bound | HTRs on first skeleton | Chance of missing a within-goal finish |
+|---|---|---|
+| Simple | 132 | 12.8% |
+| **Corner-case-aware** | 27 | 12.8% |
+| Comprehensive | 13 | 12.8% |

@@ -28,12 +28,13 @@ GRID_K = (2, 4, 6, 8, 12, 16, None)
 GRID_SPARE = (2, 1, 0)
 
 
-def walk(rec, name, K=K_APP, spare=SPARE_APP, null_ext=True, by_length=False):
+def walk(rec, name, K=K_APP, spare=SPARE_APP, null_ext=True, by_length=False, ext=True):
     """The app's answer under a limit: K skeletons checked, among the ones with `spare` or more spare moves; without
     the extensions that have a cancelling pair (`null_ext` off); with the extensions among the other skeletons, by
-    the length of their HTR (`by_length`), instead of after them."""
+    the length of their HTR (`by_length`), instead of after them; without any extension, on the skeletons with the
+    DR's own quarter turns only (`ext` off)."""
     G = rec['groups']
-    idx = [i for i, g in enumerate(G) if g[0] >= spare and (null_ext or not (g[1] and g[4] == 2))]
+    idx = [i for i, g in enumerate(G) if g[0] >= spare and (null_ext or not (g[1] and g[4] == 2)) and (ext or not g[1])]
     if by_length: idx.sort(key=lambda i: G[i][6])
     rest = idx[K:] if K else []
     if K: idx = idx[:K]
@@ -103,7 +104,11 @@ def why(rec, w, name):
     n, best = rec['lim'][name]
     if any(b for g, b in zip(rec['groups'], best) if g[0] < SPARE_APP): return 'spare'      # on one with fewer spare moves
     if name == 'app' and rec['left_best']: return 'run3'        # on one with three quarter turns in a row
-    return 'none'                                               # on no skeleton of the list
+    # on no skeleton of the list among the variants with P <= 1.  The records (trec.py) say more: they hold a
+    # within-goal solution with a second move before 2qt ('p2'), or none at all ('outside': the DR's within-goal
+    # solutions are on skeletons with four or more quarter turns more than the DR)
+    if 'rec_best' in rec: return 'p2' if rec['rec_best'] else 'outside'
+    return 'none'
 
 
 def versus(recs, a, b, **how):
@@ -145,7 +150,8 @@ def main(m, src='tapp'):
         for name in ('app', 'b1', 'b2'):
             C['grid'][name] = {f"{K or 'all'}/{sp}": summary(rs, name, full=False, K=K, spare=sp) for K in GRID_K for sp in GRID_SPARE}
         C['opts'] = dict(no_null=summary(rs, 'app', null_ext=False), by_length=summary(rs, 'app', by_length=True))
-        C['opts_all'] = dict(no_null=summary(rs, 'app', null_ext=False, K=None), by_length=summary(rs, 'app', by_length=True, K=None))
+        C['opts_all'] = dict(no_null=summary(rs, 'app', null_ext=False, K=None), by_length=summary(rs, 'app', by_length=True, K=None),
+                             no_ext=summary(rs, 'app', ext=False, K=None))
         C['versus_all'] = dict(pass_added=versus(rs, 'nopass', 'app', K=None), pass_instead=versus(rs, 'nopass', 'preonly', K=None),
                                hcap=versus(rs, 'a0', 'app', K=None), bound=versus(rs, 'b1', 'app', K=None), cap5=versus(rs, 'app', 'cap5', K=None))
         # DRs where the first skeleton with a within-goal solution is not the solver's #K (the skeleton of its shortest)

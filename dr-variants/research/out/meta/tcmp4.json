@@ -22,10 +22,13 @@
   "b2": 0,
   "b1": 0,
   "app": 0,
+  "simple": 0,
+  "comp": 0,
   "a0": 0,
   "a2": 0,
   "nopass": 0,
-  "preonly": 0
+  "preonly": 0,
+  "app, own quarter turns": 0
  },
  "on1": {
   "b5": 0,
@@ -34,6 +37,8 @@
   "b2": 0,
   "b1": 0,
   "app": 0,
+  "simple": 0,
+  "comp": 0,
   "a0": 0,
   "a2": 0,
   "nopass": 0,

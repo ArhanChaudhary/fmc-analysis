@@ -20,7 +20,7 @@ usage: tcmp.py M [N]      N: print the first N DRs that differ (default 3)"""
 import sys, json, collections
 import tapp_agg as G
 
-PAGE = ('b5', 'b4', 'b3', 'b2', 'b1', 'app', 'a0', 'a2', 'nopass', 'preonly')
+PAGE = ('b5', 'b4', 'b3', 'b2', 'b1', 'app', 'simple', 'comp', 'a0', 'a2', 'nopass', 'preonly')
 
 
 def load(name, m):
@@ -39,7 +39,7 @@ def main(m, show=3):
     both = sorted(set(A) & set(R))
     c = collections.Counter(app_drs=len(A), rec_drs=len(R), both=len(both))
     for k in ('identical', 'list', 'order', 'opt', 'pass', 'elsewhere', 'moved', 'app_more', 'rec_more', 'best', 'left', 'other'): c[k] += 0
-    first = collections.Counter({n: 0 for n in PAGE}); on1 = collections.Counter({n: 0 for n in PAGE})
+    first = collections.Counter({n: 0 for n in PAGE + ('app, own quarter turns',)}); on1 = collections.Counter({n: 0 for n in PAGE})
     shown = 0
     for d in both:
         a, r = A[d], R[d]
@@ -60,6 +60,9 @@ def main(m, show=3):
                 wa, wr = G.walk(a, n, K=None), G.walk(r, n, K=None)
                 first[n] += (wa['first_any'], bool(wa['found'])) != (wr['first_any'], bool(wr['found']))
                 on1[n] += wa['ns'][:1] != wr['ns'][:1]
+            # the solver on the skeletons with the DR's own quarter turns only
+            wa, wr = G.walk(a, 'app', K=None, ext=False), G.walk(r, 'app', K=None, ext=False)
+            first['app, own quarter turns'] += (wa['first_any'], bool(wa['found'])) != (wr['first_any'], bool(wr['found']))
         if (a['left_out'], a['left_best']) != (r['left_out'], r['left_best']): diff.append('left')
         if not diff: c['identical'] += 1
         for x in diff: c[x] += 1
