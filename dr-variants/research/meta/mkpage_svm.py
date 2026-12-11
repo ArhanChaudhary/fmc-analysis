@@ -99,7 +99,7 @@ The **Baseline** represents the standard meta. The other is the suggested meta f
 
 Takeaway: *The DR Bounding meta finds as many solutions as the standard meta, 
 at a cost equivalent to reducing the cap on HTR length by 2-3 moves*. In other words, for the cost 
-of checking all sub-10 HTRs, the DR Bounding meta finds solutions as often as if you had checked all sub-12-to-13 DRs.
+of checking all sub-10 HTRs, the DR Bounding meta finds solutions as often as if you had checked all sub-12-to-13 HTRs.
 
 We start with a goal move count **G**, which is 12/13/14 for 2qt/3qt/4qt skeletons.
 
