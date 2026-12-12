@@ -24,7 +24,6 @@ BIG = [k for k in ORDER if Lm[k]['wg'] >= 100]
 
 def pct(x, dec=1): return f'{100 * x:.{dec}f}%'
 def num(x): return '—' if x is None else (f'{x:,.0f}' if abs(x - round(x)) < 1e-9 else f'{x:,.1f}')
-def who(c): return f"{c['drs']:,} DRs, {c['wg']:,} within-goal" + (' (a small sample)' if c['wg'] < 100 else '')
 def span(vs, f): return f(min(vs)) if f(min(vs)) == f(max(vs)) else f'{f(min(vs))} to {f(max(vs))}'
 def names(ks): return ', '.join(ks[:-1]) + (' and ' if len(ks) > 1 else '') + ks[-1]
 def byqt(ks):
@@ -108,12 +107,7 @@ for m in MS:
     w()
     for k in BYQT[m]:
         c = Lm[k]; x = c['order']
-        lead = (f"**{k}** · {who(c)} · E ≤ 5, H ≤ {c['cap']} · {num(x['skel_med'])} skeletons per DR (median) · misses {miss(x)}. "
-                f"Depth first puts the first solution at place {num(p50(k, 'skel'))} instead of {num(p50(k, 'len'))}. ")
-        m50 = min(KS, key=lambda j: (p50(k, f'two{j}'), j))
-        lead += f"Of the two-pass orders, {m50} per skeleton has the best median place ({num(p50(k, f'two{m50}'))})"
-        lead += '.'
-        w(lead)
+        w(f'#### {k}')
         w()
         if not reaches(x):
             # the DRs out of reach have their within-goal solutions on skeletons with four more quarter turns
@@ -139,12 +133,9 @@ def cap_rows(k):
     """The rows of a corner case's table: (kind, key, name, numbers); kind: 'H' (a cap on H alone), 'EH' (a cap on E, with
     H <= G-1 as everywhere)."""
     g = Lm[k]['goal']
-    rows = [('H', c, f'H ≤ {c}', G(k, 'none', c)) for c in range(g - 4, g)]
-    rows += [('EH', h, f'E ≤ {h}, H ≤ {g - 1}', G(k, h, g - 1)) for h in HK]
+    rows = [('H', c, f'HTR ≤ {c}', G(k, 'none', c)) for c in range(g - 4, g)]
+    rows += [('EH', h, f'E ≤ {h}, HTR ≤ {g - 1}', G(k, h, g - 1)) for h in HK]
     return rows
-def best_name(k, kind):
-    b = best(k, kind)
-    return f'H ≤ {b[0]}' if kind == 'H' else f"E ≤ {b[0]} with H ≤ {Lm[k]['goal'] - 1}"
 KINDS = ('H', 'EH')
 BEST = {k: {kind: best(k, kind) for kind in KINDS} for k in ORDER}
 
@@ -191,13 +182,7 @@ for m in MS:
     for k in BYQT[m]:
         R = Lm[k]
         bold = {(kind, BEST[k][kind][0]) for kind in BEST[k] if BEST[k][kind]}
-        lead = f"**{k}** · {who(R)}. "
-        parts = [f"{best_name(k, kind)} ({mult(k, BEST[k][kind][1])}" + (' the HTRs)' if i == 0 else ')') for i, kind in enumerate(kd for kd in KINDS if BEST[k][kd])]
-        if parts:
-            lead += 'The tightest restrictions that miss 5% or less: ' + ' and '.join(parts) + '.'
-        else:
-            lead += 'Every restriction misses more than 5% of the within-goal solutions here, so no row is in bold.'
-        w(lead)
+        w(f'#### {k}')
         w()
         w('| Restriction | HTR count multiplier | Misses within-goal solution | Median place |')
         w('|---|---|---|---|')

@@ -45,7 +45,7 @@ while too shallow falls back to overall depth-first. Trying 3 HTRs per skeleton 
 
 ### 2qt DRs (goal 12)
 
-**4a2** · 376 DRs, 120 within-goal · E ≤ 5, H ≤ 11 · 12 skeletons per DR (median) · misses 2.5%. Depth first puts the first solution at place 13 instead of 7. Of the two-pass orders, 5 per skeleton has the best median place (9).
+#### 4a2
 
 | Order | Median place |
 |---|---|
@@ -57,7 +57,7 @@ while too shallow falls back to overall depth-first. Trying 3 HTRs per skeleton 
 | Two pass, 5 per skeleton | 9 |
 | Two pass, 10 per skeleton | 11 |
 
-**4b2** · 1,584 DRs, 953 within-goal · E ≤ 5, H ≤ 11 · 26 skeletons per DR (median) · misses 2.0%. Depth first puts the first solution at place 23 instead of 4. Of the two-pass orders, 3 per skeleton has the best median place (7).
+#### 4b2
 
 | Order | Median place |
 |---|---|
@@ -71,7 +71,7 @@ while too shallow falls back to overall depth-first. Trying 3 HTRs per skeleton 
 
 ### 3qt DRs (goal 13)
 
-**0c3** · 101 DRs, 15 within-goal (a small sample) · E ≤ 5, H ≤ 12 · 4 skeletons per DR (median) · misses 6.7%. Depth first puts the first solution at place 17 instead of 5. Of the two-pass orders, 3 per skeleton has the best median place (4).
+#### 0c3
 
 The analysis only extends skeletons to 2 extra qt, and 1 of the 15 within-goal DRs needs more, so 6.7% is always missed.
 
@@ -85,7 +85,7 @@ The analysis only extends skeletons to 2 extra qt, and 1 of the 15 within-goal D
 | Two pass, 5 per skeleton | 6 |
 | Two pass, 10 per skeleton | 11 |
 
-**2c3** · 1,048 DRs, 901 within-goal · E ≤ 5, H ≤ 12 · 63 skeletons per DR (median) · misses 1.8%. Depth first puts the first solution at place 69 instead of 6. Of the two-pass orders, 2 per skeleton has the best median place (10).
+#### 2c3
 
 | Order | Median place |
 |---|---|
@@ -97,7 +97,7 @@ The analysis only extends skeletons to 2 extra qt, and 1 of the 15 within-goal D
 | Two pass, 5 per skeleton | 12 |
 | Two pass, 10 per skeleton | 20 |
 
-**4c3** · 851 DRs, 511 within-goal · E ≤ 5, H ≤ 12 · 37 skeletons per DR (median) · misses 0.8%. Depth first puts the first solution at place 118 instead of 15. Of the two-pass orders, 3 per skeleton has the best median place (31).
+#### 4c3
 
 | Order | Median place |
 |---|---|
@@ -111,7 +111,7 @@ The analysis only extends skeletons to 2 extra qt, and 1 of the 15 within-goal D
 
 ### 4qt DRs (goal 14)
 
-**0c4** · 66 DRs, 66 within-goal (a small sample) · E ≤ 5, H ≤ 13 · 134 skeletons per DR (median) · misses 0.0%. Depth first puts the first solution at place 894 instead of 40. Of the two-pass orders, 1 per skeleton has the best median place (70).
+#### 0c4
 
 | Order | Median place |
 |---|---|
@@ -123,7 +123,7 @@ The analysis only extends skeletons to 2 extra qt, and 1 of the 15 within-goal D
 | Two pass, 5 per skeleton | 86 |
 | Two pass, 10 per skeleton | 96 |
 
-**2c4** · 1,243 DRs, 1,123 within-goal · E ≤ 5, H ≤ 13 · 98 skeletons per DR (median) · misses 0.4%. Depth first puts the first solution at place 241 instead of 9. Of the two-pass orders, 2 per skeleton has the best median place (16).
+#### 2c4
 
 | Order | Median place |
 |---|---|
@@ -135,7 +135,7 @@ The analysis only extends skeletons to 2 extra qt, and 1 of the 15 within-goal D
 | Two pass, 5 per skeleton | 20 |
 | Two pass, 10 per skeleton | 29 |
 
-**4c4** · 691 DRs, 397 within-goal · E ≤ 5, H ≤ 13 · 73 skeletons per DR (median) · misses 0.0%. Depth first puts the first solution at place 236 instead of 39. Of the two-pass orders, 1 per skeleton has the best median place (66).
+#### 4c4
 
 | Order | Median place |
 |---|---|
@@ -174,113 +174,113 @@ that meta also requires that the lower bound on the total solution is ≤ G.
 
 ### 2qt DRs (goal 12)
 
-**4a2** · 376 DRs, 120 within-goal. The tightest restrictions that miss 5% or less: H ≤ 10 (17x the HTRs) and E ≤ 4 with H ≤ 11 (28x).
+#### 4a2
 
 | Restriction | HTR count multiplier | Misses within-goal solution | Median place |
 |---|---|---|---|
-| H ≤ 8 | 1x | 29.2% | 11 |
-| H ≤ 9 | 4.7x | 12.5% | 11 |
-| **H ≤ 10** | **17x** | **4.2%** | **13** |
-| H ≤ 11 | 48x | 2.5% | 14 |
-| E ≤ 3, H ≤ 11 | 13x | 7.5% | 13 |
-| **E ≤ 4, H ≤ 11** | **28x** | **2.5%** | **14** |
-| E ≤ 5, H ≤ 11 | 43x | 2.5% | 14 |
-| E ≤ 6, H ≤ 11 | 48x | 2.5% | 14 |
+| HTR ≤ 8 | 1x | 29.2% | 11 |
+| HTR ≤ 9 | 4.7x | 12.5% | 11 |
+| **HTR ≤ 10** | **17x** | **4.2%** | **13** |
+| HTR ≤ 11 | 48x | 2.5% | 14 |
+| E ≤ 3, HTR ≤ 11 | 13x | 7.5% | 13 |
+| **E ≤ 4, HTR ≤ 11** | **28x** | **2.5%** | **14** |
+| E ≤ 5, HTR ≤ 11 | 43x | 2.5% | 14 |
+| E ≤ 6, HTR ≤ 11 | 48x | 2.5% | 14 |
 
-**4b2** · 1,584 DRs, 953 within-goal. The tightest restrictions that miss 5% or less: H ≤ 10 (17x the HTRs) and E ≤ 4 with H ≤ 11 (19x).
+#### 4b2
 
 | Restriction | HTR count multiplier | Misses within-goal solution | Median place |
 |---|---|---|---|
-| H ≤ 8 | 1x | 28.3% | 6 |
-| H ≤ 9 | 4.5x | 12.8% | 7 |
-| **H ≤ 10** | **17x** | **3.8%** | **7** |
-| H ≤ 11 | 54x | 0.9% | 7 |
-| E ≤ 3, H ≤ 11 | 10x | 12.1% | 8 |
-| **E ≤ 4, H ≤ 11** | **19x** | **3.7%** | **7** |
-| E ≤ 5, H ≤ 11 | 27x | 2.0% | 7 |
-| E ≤ 6, H ≤ 11 | 37x | 1.0% | 7 |
+| HTR ≤ 8 | 1x | 28.3% | 6 |
+| HTR ≤ 9 | 4.5x | 12.8% | 7 |
+| **HTR ≤ 10** | **17x** | **3.8%** | **7** |
+| HTR ≤ 11 | 54x | 0.9% | 7 |
+| E ≤ 3, HTR ≤ 11 | 10x | 12.1% | 8 |
+| **E ≤ 4, HTR ≤ 11** | **19x** | **3.7%** | **7** |
+| E ≤ 5, HTR ≤ 11 | 27x | 2.0% | 7 |
+| E ≤ 6, HTR ≤ 11 | 37x | 1.0% | 7 |
 
 ### 3qt DRs (goal 13)
 
-**0c3** · 101 DRs, 15 within-goal (a small sample). Every restriction misses more than 5% of the within-goal solutions here, so no row is in bold.
+#### 0c3
 
 | Restriction | HTR count multiplier | Misses within-goal solution | Median place |
 |---|---|---|---|
-| H ≤ 9 | 1x | 33.3% | 6 |
-| H ≤ 10 | 7.9x | 33.3% | 6 |
-| H ≤ 11 | 33x | 20.0% | 4 |
-| H ≤ 12 | 107x | 6.7% | 4 |
-| E ≤ 3, H ≤ 12 | 106x | 6.7% | 4 |
-| E ≤ 4, H ≤ 12 | 107x | 6.7% | 4 |
-| E ≤ 5, H ≤ 12 | 107x | 6.7% | 4 |
-| E ≤ 6, H ≤ 12 | 107x | 6.7% | 4 |
+| HTR ≤ 9 | 1x | 33.3% | 6 |
+| HTR ≤ 10 | 7.9x | 33.3% | 6 |
+| HTR ≤ 11 | 33x | 20.0% | 4 |
+| HTR ≤ 12 | 107x | 6.7% | 4 |
+| E ≤ 3, HTR ≤ 12 | 106x | 6.7% | 4 |
+| E ≤ 4, HTR ≤ 12 | 107x | 6.7% | 4 |
+| E ≤ 5, HTR ≤ 12 | 107x | 6.7% | 4 |
+| E ≤ 6, HTR ≤ 12 | 107x | 6.7% | 4 |
 
-**2c3** · 1,048 DRs, 901 within-goal. The tightest restrictions that miss 5% or less: H ≤ 11 (18x the HTRs) and E ≤ 4 with H ≤ 12 (21x).
-
-| Restriction | HTR count multiplier | Misses within-goal solution | Median place |
-|---|---|---|---|
-| H ≤ 9 | 1x | 21.4% | 10 |
-| H ≤ 10 | 4.6x | 10.1% | 10 |
-| **H ≤ 11** | **18x** | **3.4%** | **10** |
-| H ≤ 12 | 60x | 1.0% | 10 |
-| E ≤ 3, H ≤ 12 | 13x | 9.8% | 10 |
-| **E ≤ 4, H ≤ 12** | **21x** | **4.1%** | **10** |
-| E ≤ 5, H ≤ 12 | 32x | 1.8% | 10 |
-| E ≤ 6, H ≤ 12 | 47x | 1.0% | 10 |
-
-**4c3** · 851 DRs, 511 within-goal. The tightest restrictions that miss 5% or less: H ≤ 12 (68x the HTRs) and E ≤ 3 with H ≤ 12 (33x).
+#### 2c3
 
 | Restriction | HTR count multiplier | Misses within-goal solution | Median place |
 |---|---|---|---|
-| H ≤ 9 | 1x | 44.4% | 22 |
-| H ≤ 10 | 5.2x | 22.5% | 19 |
-| H ≤ 11 | 21x | 8.2% | 26 |
-| **H ≤ 12** | **68x** | **0.8%** | **31** |
-| **E ≤ 3, H ≤ 12** | **33x** | **3.3%** | **31** |
-| E ≤ 4, H ≤ 12 | 54x | 0.8% | 31 |
-| E ≤ 5, H ≤ 12 | 67x | 0.8% | 31 |
-| E ≤ 6, H ≤ 12 | 68x | 0.8% | 31 |
+| HTR ≤ 9 | 1x | 21.4% | 10 |
+| HTR ≤ 10 | 4.6x | 10.1% | 10 |
+| **HTR ≤ 11** | **18x** | **3.4%** | **10** |
+| HTR ≤ 12 | 60x | 1.0% | 10 |
+| E ≤ 3, HTR ≤ 12 | 13x | 9.8% | 10 |
+| **E ≤ 4, HTR ≤ 12** | **21x** | **4.1%** | **10** |
+| E ≤ 5, HTR ≤ 12 | 32x | 1.8% | 10 |
+| E ≤ 6, HTR ≤ 12 | 47x | 1.0% | 10 |
+
+#### 4c3
+
+| Restriction | HTR count multiplier | Misses within-goal solution | Median place |
+|---|---|---|---|
+| HTR ≤ 9 | 1x | 44.4% | 22 |
+| HTR ≤ 10 | 5.2x | 22.5% | 19 |
+| HTR ≤ 11 | 21x | 8.2% | 26 |
+| **HTR ≤ 12** | **68x** | **0.8%** | **31** |
+| **E ≤ 3, HTR ≤ 12** | **33x** | **3.3%** | **31** |
+| E ≤ 4, HTR ≤ 12 | 54x | 0.8% | 31 |
+| E ≤ 5, HTR ≤ 12 | 67x | 0.8% | 31 |
+| E ≤ 6, HTR ≤ 12 | 68x | 0.8% | 31 |
 
 ### 4qt DRs (goal 14)
 
-**0c4** · 66 DRs, 66 within-goal (a small sample). The tightest restrictions that miss 5% or less: H ≤ 12 (31x the HTRs) and E ≤ 3 with H ≤ 13 (74x).
+#### 0c4
 
 | Restriction | HTR count multiplier | Misses within-goal solution | Median place |
 |---|---|---|---|
-| H ≤ 10 | 1x | 48.5% | 78 |
-| H ≤ 11 | 6.4x | 24.2% | 51 |
-| **H ≤ 12** | **31x** | **1.5%** | **65** |
-| H ≤ 13 | 113x | 0.0% | 76 |
-| **E ≤ 3, H ≤ 13** | **74x** | **1.5%** | **70** |
-| E ≤ 4, H ≤ 13 | 102x | 0.0% | 76 |
-| E ≤ 5, H ≤ 13 | 113x | 0.0% | 76 |
-| E ≤ 6, H ≤ 13 | 113x | 0.0% | 76 |
+| HTR ≤ 10 | 1x | 48.5% | 78 |
+| HTR ≤ 11 | 6.4x | 24.2% | 51 |
+| **HTR ≤ 12** | **31x** | **1.5%** | **65** |
+| HTR ≤ 13 | 113x | 0.0% | 76 |
+| **E ≤ 3, HTR ≤ 13** | **74x** | **1.5%** | **70** |
+| E ≤ 4, HTR ≤ 13 | 102x | 0.0% | 76 |
+| E ≤ 5, HTR ≤ 13 | 113x | 0.0% | 76 |
+| E ≤ 6, HTR ≤ 13 | 113x | 0.0% | 76 |
 
-**2c4** · 1,243 DRs, 1,123 within-goal. The tightest restrictions that miss 5% or less: H ≤ 12 (20x the HTRs) and E ≤ 3 with H ≤ 13 (29x).
-
-| Restriction | HTR count multiplier | Misses within-goal solution | Median place |
-|---|---|---|---|
-| H ≤ 10 | 1x | 23.1% | 13 |
-| H ≤ 11 | 5.0x | 10.0% | 16 |
-| **H ≤ 12** | **20x** | **2.1%** | **16** |
-| H ≤ 13 | 69x | 0.4% | 16 |
-| **E ≤ 3, H ≤ 13** | **29x** | **3.5%** | **16** |
-| E ≤ 4, H ≤ 13 | 43x | 0.7% | 16 |
-| E ≤ 5, H ≤ 13 | 57x | 0.4% | 16 |
-| E ≤ 6, H ≤ 13 | 67x | 0.4% | 16 |
-
-**4c4** · 691 DRs, 397 within-goal. The tightest restrictions that miss 5% or less: H ≤ 13 (162x the HTRs) and E ≤ 3 with H ≤ 13 (129x).
+#### 2c4
 
 | Restriction | HTR count multiplier | Misses within-goal solution | Median place |
 |---|---|---|---|
-| H ≤ 10 | 1x | 70.0% | — |
-| H ≤ 11 | 7.4x | 43.3% | 72 |
-| H ≤ 12 | 39x | 13.1% | 72 |
-| **H ≤ 13** | **162x** | **0.0%** | **67** |
-| **E ≤ 3, H ≤ 13** | **129x** | **1.0%** | **69** |
-| E ≤ 4, H ≤ 13 | 155x | 0.0% | 67 |
-| E ≤ 5, H ≤ 13 | 162x | 0.0% | 67 |
-| E ≤ 6, H ≤ 13 | 162x | 0.0% | 67 |
+| HTR ≤ 10 | 1x | 23.1% | 13 |
+| HTR ≤ 11 | 5.0x | 10.0% | 16 |
+| **HTR ≤ 12** | **20x** | **2.1%** | **16** |
+| HTR ≤ 13 | 69x | 0.4% | 16 |
+| **E ≤ 3, HTR ≤ 13** | **29x** | **3.5%** | **16** |
+| E ≤ 4, HTR ≤ 13 | 43x | 0.7% | 16 |
+| E ≤ 5, HTR ≤ 13 | 57x | 0.4% | 16 |
+| E ≤ 6, HTR ≤ 13 | 67x | 0.4% | 16 |
+
+#### 4c4
+
+| Restriction | HTR count multiplier | Misses within-goal solution | Median place |
+|---|---|---|---|
+| HTR ≤ 10 | 1x | 70.0% | — |
+| HTR ≤ 11 | 7.4x | 43.3% | 72 |
+| HTR ≤ 12 | 39x | 13.1% | 72 |
+| **HTR ≤ 13** | **162x** | **0.0%** | **67** |
+| **E ≤ 3, HTR ≤ 13** | **129x** | **1.0%** | **69** |
+| E ≤ 4, HTR ≤ 13 | 155x | 0.0% | 67 |
+| E ≤ 5, HTR ≤ 13 | 162x | 0.0% | 67 |
+| E ≤ 6, HTR ≤ 13 | 162x | 0.0% | 67 |
 
 ## 3. NISS Strategy
 
